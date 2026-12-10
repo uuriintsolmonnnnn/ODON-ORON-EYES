@@ -1,0 +1,75 @@
+{
+  "id": "2026-12-22-winter-solstice",
+  "status": "draft",
+  "createdAt": "2026-11-29T09:46:00Z",
+  "eventId": "season-270-2026-12-21",
+  "eventUtc": "2026-12-21T20:50:00Z",
+  "title": {
+    "mn": "Өвлийн туйл — жилийн хамгийн урт шөнө",
+    "en": "Winter solstice — the longest night of the year"
+  },
+  "body": {
+    "mn": "Өвлийн туйл Улаанбаатарын цагаар 12-р сарын 22-ны үүрийн 04:50-д болно. Энэ мөчид Нар тэнгэрийн хамгийн өмнөд цэгтээ хүрч, Хойд хагас бөмбөрцөгт жилийн хамгийн богино өдөр, хамгийн урт шөнө болно.\nУлаанбаатарт 12.22-нд нар 08:38-д мандаж, 17:01-д жаргана — өдөр ердөө 8 цаг 23 минут, шөнө 15 цаг 37 минут. Үд дунд ч Нар тэнгэрийн хаяанаас 19° орчим л дээш гарна (6-р сард 65°).\nСонирхолтой нь: Дэлхий 1-р сарын 3-нд Нартай хамгийн ойр байна. Өвөл хүйтэн байдгийн шалтгаан нь зай биш, Дэлхийн тэнхлэгийн ~23.5°-ын хазайлт юм. Монгол уламжлалаар есөн ес мөн өвлийн туйлаас эхэлж, 81 хоног үргэлжилдэг.",
+    "en": "The December solstice arrives on December 21 at 20:50 UTC (04:50 on Dec 22 in Ulaanbaatar). At that moment the Sun reaches its southernmost point in our sky, giving the Northern Hemisphere its shortest day and longest night.\nIn Ulaanbaatar on Dec 22 the Sun rises at 08:38 and sets at 17:01 — just 8 h 23 min of daylight and 15 h 37 min of night. Even at noon the Sun climbs only about 19° above the horizon (65° in June).\nFun fact: Earth is actually closest to the Sun on January 3. Winter is caused by Earth's ~23.5° axial tilt, not by distance. In Mongolia the solstice also starts the traditional \"Nine Nines\" — 81 days of the deepest winter cold."
+  },
+  "scene": {
+    "mode": "FOCUS",
+    "focus": "earth",
+    "time": "2026-12-21T20:50:00Z",
+    "surface": {
+      "lat": 47.92,
+      "lon": 106.92
+    }
+  },
+  "tags": [
+    "solstice",
+    "season",
+    "earth",
+    "sun"
+  ],
+  "sources": [
+    {
+      "title": "EarthSky — December solstice 2026",
+      "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-december-solstice/"
+    },
+    {
+      "title": "timeanddate.com — Ulaanbaatar sunrise, sunset and day length",
+      "url": "https://www.timeanddate.com/astronomy/mongolia/ulaanbaatar"
+    },
+    {
+      "title": "Eternal Landscapes — Mongolia's Nine Nines of winter",
+      "url": "https://eternal-landscapes.co.uk/mongolias-nine-nines-of-winter/"
+    },
+    {
+      "title": "Sky at Night — Venus as the morning star, Nov–Dec 2026",
+      "url": "https://www.skyatnightmagazine.com/news/venus-morning-star-november-december-2026"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "12.22 · 04:50",
+      "title": "Өвлийн туйл",
+      "sub": "Жилийн хамгийн богино өдөр, хамгийн урт шөнө. Есөн ес эхэлнэ.",
+      "meta": "Улаанбаатар · өдөр 8 ц 23 мин · шөнө 15 ц 37 мин"
+    },
+    "en": {
+      "kicker": "DEC 21 · 20:50 UTC",
+      "title": "Winter solstice",
+      "sub": "The shortest day and longest night of the year in the north.",
+      "meta": "Ulaanbaatar: 8 h 23 min of daylight · 15 h 37 min of night"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌑 Өвлийн туйл — жилийн хамгийн урт шөнө!\n\n📅 12-р сарын 22 (Мягмар), үүрийн 04:50\n🌅 Нар 08:38-д мандаж, 17:01-д жаргана\n⏳ Өдөр 8 цаг 23 минут · шөнө 15 цаг 37 минут\n☀️ Үд дунд ч Нар ердөө 19° өндөрт\n\nЭнэ өдрөөс хойш өдөр аажмаар уртасна. Гэхдээ хамгийн эрт нар жаргах нь 12-р сарын дунд, хамгийн оройтож мандах нь 1-р сарын эхээр тохиодог.\n\n❄️ Монгол уламжлалаар есөн ес өвлийн туйлаас эхэлж, 81 хоног үргэлжилнэ.\n🌍 Дэлхий 1-р сарын 3-нд Нартай хамгийн ойр байна — өвлийг зай биш, тэнхлэгийн хазайлт үүсгэдэг.\n\n🔭 Урт шөнийг ашиглаарай: орой өмнө зүгт Санчир, шөнө дундаас Бархасбадь, Ангараг, үүрээр зүүн өмнө зүгт гэрэлт Сугар харагдана.\n\n🛰 Зураг: өвлийн туйлын мөчид Дэлхий — ODON ORON EYES\n▶ YouTube @TheCosmicStickman\n\n#өвлийнтуйл #есөнес #одонорон #сансар #Монгол #одоншинжлэл",
+      "en": "🌑 Winter solstice — the longest night of the year!\n\n📅 Dec 21 · 20:50 UTC\n⏳ In Ulaanbaatar: 8 h 23 min of daylight, 15 h 37 min of night\n☀️ Even at noon the Sun climbs only ~19°\n\nFrom here the days slowly get longer again 🌱\n\n🌍 Plot twist: Earth is closest to the Sun on January 3. Seasons come from Earth's ~23.5° tilt, not its distance.\n❄️ In Mongolia the solstice starts the \"Nine Nines\" — 81 days of the deepest cold.\n\n🛰 Image: Earth at the moment of the solstice, computed in ODON ORON EYES\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#wintersolstice #solstice #astronomy #space #earth #skywatching #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌍 The December solstice is on Dec 21 at 20:50 UTC — the shortest day and longest night of the year in the Northern Hemisphere (in Ulaanbaatar: just 8 h 23 min of daylight!).\n\nQuick quiz: on the solstice, is Earth closer to the Sun or farther away than in July?\nA) Closer  B) Farther  C) About the same\n\nAnswer in the comments 👇 And what should the stickman explore next?\n🌀 Why Uranus spins on its side\n🌞 A day on Mercury\n🪐 Seasons on Mars"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-12-22-winter-solstice-mn.png",
+    "en": "/posts/2026-12-22-winter-solstice-en.png"
+  }
+}

@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* HSL Color Palette - NASA Inspired / Sci-Fi Premium */
+  --background: 222 47% 7%;
+  /* Deep space blue-black */
+  --foreground: 210 40% 98%;
+  /* Starlight white */
+
+  --primary: 217 91% 60%;
+  /* Electric Blue */
+  --primary-foreground: 222 47% 11%;
+
+  --accent: 262 83% 58%;
+  /* Nebula Purple */
+  --accent-foreground: 210 40% 98%;
+
+  --muted: 217 33% 17%;
+  /* Space debris gray */
+  --muted-foreground: 215 20.2% 65.1%;
+
+  --card: 222 47% 10%;
+  /* Slightly lighter than background */
+  --card-foreground: 210 40% 98%;
+
+  --border: 217 33% 20%;
+  --input: 217 33% 20%;
+
+  --radius: 0.5rem;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Unbounded', 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  /* App-like feel */
+}
+
+/* Glassmorphism Utilities */
+.glass-panel {
+  background: rgba(10, 15, 30, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+}
+
+.text-gradient {
+  background: linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

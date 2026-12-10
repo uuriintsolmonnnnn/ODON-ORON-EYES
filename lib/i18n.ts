@@ -1,0 +1,36 @@
+import type { Lang } from './store';
+import { OBSERVER } from './events';
+
+export const T = {
+    skyNews: { mn: 'Тэнгэрийн мэдээ', en: 'Sky News' },
+    upcoming: { mn: 'Удахгүй', en: 'Upcoming' },
+    stories: { mn: 'Нийтлэл', en: 'Stories' },
+    tonight: { mn: 'Өнөө шөнө', en: 'Tonight' },
+    from: { mn: 'Улаанбаатараас', en: 'From Ulaanbaatar' },
+    look: { mn: 'Харах', en: 'Look' },
+    noStories: { mn: 'Удахгүй нийтлэлүүд энд гарна.', en: 'Stories will appear here soon.' },
+    nothingTonight: { mn: 'Өнөө шөнө нүцгэн нүдээр харагдах гараг алга.', en: 'No bright planets up tonight.' },
+    watchVideos: { mn: 'Сансрын адал явдлыг видеогоор', en: 'Space adventures on video' },
+    viewFromEarth: { mn: 'Дэлхийгээс харахад', en: 'As seen from Earth' },
+    backLive: { mn: 'Одоо руу буцах', en: 'Back to now' },
+    verify: { mn: 'урьдчилсан тооцоо', en: 'preliminary' },
+    tracking: { mn: 'Дагаж байна', en: 'Tracking' },
+    viewing: { mn: 'Харж байна', en: 'Viewing' },
+    solarSystem: { mn: 'Нарны аймаг', en: 'Solar System' },
+    distSurface: { mn: 'Гадаргаас', en: 'Distance to surface' },
+    distSun: { mn: 'Нараас', en: 'Distance to Sun' },
+} as const;
+
+export const t = (key: keyof typeof T, lang: Lang) => T[key][lang];
+
+const WEEKDAYS = { mn: ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Date in Ulaanbaatar time, e.g. "12-р сарын 14, Даваа" / "Mon, Dec 14" */
+export function fmtLocalDate(iso: string, lang: Lang, withTime = false) {
+    const d = new Date(Date.parse(iso) + OBSERVER.utcOffsetH * 3_600_000);
+    const day = d.getUTCDate(), mon = d.getUTCMonth(), wd = d.getUTCDay();
+    const hm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    if (lang === 'mn') return `${mon + 1}-р сарын ${day}, ${WEEKDAYS.mn[wd]}${withTime ? ` · ${hm}` : ''}`;
+    return `${WEEKDAYS.en[wd]}, ${MONTHS_EN[mon]} ${day}${withTime ? ` · ${hm}` : ''}`;
+}

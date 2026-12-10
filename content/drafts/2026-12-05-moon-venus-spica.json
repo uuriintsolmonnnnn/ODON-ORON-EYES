@@ -1,0 +1,67 @@
+{
+  "id": "2026-12-05-moon-venus-spica",
+  "status": "draft",
+  "createdAt": "2026-12-01T02:30:00Z",
+  "eventId": "mconj-venus-2026-12-05",
+  "eventUtc": "2026-12-05T05:00:00Z",
+  "title": {
+    "mn": "Хавирган Сар, Сугар, Спика үүрийн тэнгэрт гурвалжин үүсгэнэ",
+    "en": "Crescent Moon, Venus and Spica form a dawn triangle"
+  },
+  "body": {
+    "mn": "12-р сарын 5-ны (Бямба) үүрээр зүүн өмнө зүгийн тэнгэрт нарийхан хавирган Сар (~15% гэрэлтсэн), тэнгэрийн хамгийн тод гараг Сугар, Охин ордны хамгийн тод од Спика гурвалжин үүсгэнэ.\nУлаанбаатараас 06:00–07:30-д зүүн өмнө зүгт 15–25° өндөрт харна уу: Сар Сугараас ~7°, Спикагаас ~4–5° зайтай. Сугар 11-р сарын сүүлээр хамгийн тод үедээ хүрсэн бөгөөд одоо ч −4.8 орчим одны хэмжигдэхүүнтэй гэрэлтэж байна. Өмнөх өглөө буюу 12.04-нд (Баасан) Сар, Спика, Сугар гурав нэг шугамд жагсана. Бүгд нүцгэн нүдээр харагдана.",
+    "en": "Before sunrise on Saturday, December 5, a thin waning crescent Moon (~15% lit), brilliant Venus and Spica — the brightest star in Virgo — form a triangle in the southeastern sky.\nThe Moon sits about 7° from Venus and 4–5° from Spica. Venus reached its greatest brilliancy in late November and still shines at about magnitude −4.8. The morning before (Dec 4) the Moon, Spica and Venus line up in a row. All visible with the naked eye — look southeast 1–2 hours before sunrise."
+  },
+  "scene": {
+    "mode": "SKY",
+    "targets": [
+      "moon",
+      "venus"
+    ],
+    "time": "2026-12-04T22:45:00Z"
+  },
+  "tags": [
+    "moon",
+    "venus",
+    "spica",
+    "conjunction",
+    "morning-sky"
+  ],
+  "sources": [
+    {
+      "title": "Star Walk — Astronomical Events in December 2026",
+      "url": "https://starwalk.space/en/news/night-sky-tonight-december"
+    },
+    {
+      "title": "BBC Sky at Night — Venus as a morning star, November–December 2026",
+      "url": "https://www.skyatnightmagazine.com/news/venus-morning-star-november-december-2026"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "12.05 · ҮҮР",
+      "title": "Хавирган Сар Сугартай золгоно",
+      "sub": "Бямба гарагийн үүрээр зүүн өмнө зүгт. Ойролцоо нь Спика од.",
+      "meta": "06:00–07:30 · зүүн өмнө зүгт · 15–25° өндөрт"
+    },
+    "en": {
+      "kicker": "DEC 5 · DAWN",
+      "title": "Crescent Moon meets Venus",
+      "sub": "Look southeast before sunrise on Saturday — Spica joins them.",
+      "meta": "1–2 h before sunrise · southeast · low sky"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌘 Хавирган Сар, Сугар, Спика үүрийн тэнгэрт гурвалжин үүсгэнэ!\n\n📅 12-р сарын 5 (Бямба) — 12.04-ний өглөө ч харж болно\n⏰ 06:00–07:30\n🧭 Зүүн өмнө зүг, тэнгэрийн хаяанаас 15–25° дээш\n\nХамгийн тод гэрэлтэх \"од\" нь Сугар гараг — тэнгэрийн хамгийн тод гараг. Сарны хажууд бүдэгхэн цэнхэрдүү од бол Охин ордны Спика. 12.04-нд гурвуулаа нэг шугамд жагсаж, 12.05-нд гурвалжин болно.\n\n🛰 Зураг: ODON ORON EYES — гаригуудын бодит тойрог замаар тооцоолсон дүрслэл.\n▶ Сансрын адал явдлыг видеогоор: YouTube @TheCosmicStickman\n\n#одонорон #сансар #одоншинжлэл #Сар #Сугар #Монгол",
+      "en": "🌘 Crescent Moon, Venus & Spica form a dawn triangle!\n\n📅 Sat Dec 5 (and a line-up on Fri Dec 4)\n⏰ 1–2 hours before sunrise\n🧭 Low in the southeast\n\nThe dazzling \"star\" is Venus — the brightest planet in our sky, just past its peak brilliance. The fainter bluish star near the Moon is Spica in Virgo. On Dec 4 the three stand in a row; on Dec 5 they make a triangle.\n\n🛰 Image: computed from real planetary orbits (ODON ORON EYES)\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#astronomy #space #skywatching #moon #venus #morningstar #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌘✨ Set an alarm for Saturday, Dec 5! Before sunrise a thin crescent Moon, dazzling Venus and the star Spica form a triangle in the southeast — no telescope needed.\n\nQuick quiz: Why does Venus outshine every other planet?\nA) It's the biggest planet\nB) Its thick clouds reflect most of the sunlight — and it comes close to Earth\nC) It makes its own light\n\nAnswer in the comments 👇 — and tell the stickman: should we explore Venus's crushing, acid-cloud surface next?"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-12-05-moon-venus-spica-mn.png",
+    "en": "/posts/2026-12-05-moon-venus-spica-en.png"
+  }
+}

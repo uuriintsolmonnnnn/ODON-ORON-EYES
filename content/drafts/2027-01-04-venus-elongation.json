@@ -1,0 +1,66 @@
+{
+  "id": "2027-01-04-venus-elongation",
+  "status": "draft",
+  "createdAt": "2026-12-09T01:30:00Z",
+  "eventId": "elong-venus-2027-01-03",
+  "eventUtc": "2027-01-03T19:00:00Z",
+  "title": {
+    "mn": "Сугар үүрийн тэнгэрт хамгийн өндөрт",
+    "en": "Venus rules the dawn at greatest elongation"
+  },
+  "body": {
+    "mn": "Сугар гараг 1-р сарын 3-ны 19:00 UTC орчим, Улаанбаатарын цагаар 4-ний шөнө 03:00 орчимд Нараас баруун тийш хамгийн хол буюу 47 градус зайд хүрнэ. Энэ бол Сугарыг үүрийн тэнгэрт харах хамгийн сайн үе.\nУлаанбаатараас Сугар 05:00 орчимд зүүн өмнө зүгээс мандана. 07:00-оос 08:00-ийн хооронд тэнгэрийн хаяанаас 17-оос 22 градус өндөрт гарч, Нар, Сарны дараах хамгийн тод биет болж гэрэлтэнэ. Нар 08:40 орчим мандана.\nБонус болгож 1-р сарын 3, 4-ний үүрээр нимгэн хавирган сар Сугарын доор, 10 градус орчим зайд харагдана.\nДурангаар харвал Сугар яг хагас гэрэлтсэн, жижигхэн хагас сар шиг харагдана. Тэр үед бидээс 101 сая км орчим зайтай.",
+    "en": "Venus reaches greatest western elongation around 19:00 UTC on January 3, 2027, standing 47° from the Sun. This is the best time of its current apparition to see it in the morning sky.\nLook southeast in the hour or two before sunrise. Venus is the brightest point in the sky after the Sun and the Moon, impossible to miss. On the mornings of January 3 and 4, a thin crescent Moon hangs about 10° below it.\nThrough a small telescope Venus now looks exactly half lit, like a tiny half Moon. It is about 101 million km from Earth, so its light takes about 5.6 minutes to reach us."
+  },
+  "scene": {
+    "mode": "SKY",
+    "targets": [
+      "venus",
+      "moon"
+    ],
+    "time": "2027-01-03T23:15:00Z"
+  },
+  "tags": [
+    "venus",
+    "elongation",
+    "moon",
+    "planets"
+  ],
+  "sources": [
+    {
+      "title": "EarthSky — Venus before sunrise, greatest elongation January 3, 2027",
+      "url": "https://earthsky.org/astronomy-essentials/venus-before-sunrise-greatest-elongation/"
+    },
+    {
+      "title": "Hemel.waarnemen.com — Venus greatest elongation, 3 January 2027",
+      "url": "https://hemel.waarnemen.com/venus/elongaties/venuselongatie_20270103.html"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "1.4 · ҮҮР",
+      "title": "Үүрийн тод Сугар",
+      "sub": "Сугар Нараас хамгийн хол. Доор нь хавирган сар.",
+      "meta": "07:00–08:00 · зүүн өмнө · 17–22° өндөрт"
+    },
+    "en": {
+      "kicker": "JAN 4 · DAWN",
+      "title": "Venus rules the dawn",
+      "sub": "Farthest from the Sun, with a crescent Moon below.",
+      "meta": "1–2 h before sunrise · southeast"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "✨ Үүрийн тод Сугар!\n\n📅 1-р сарын 3, 4 (Ням, Даваа гараг)\n⏰ 07:00–08:00, нар мандахаас өмнө\n🧭 Зүүн өмнө зүгт, тэнгэрийн хаяанаас 17–22° өндөрт\n\nЗүүн өмнө зүгт анивчдаггүй, маш тод цагаан \"од\" бол Сугар гараг. Энэ өдрүүдэд тэр Нараас хамгийн хол буюу 47° зайд байгаа тул үүрийн тэнгэрт хамгийн өндөрт гарна. Доор нь нимгэн хавирган сар харагдана.\n\n🔭 Дурантай бол Сугар яг хагас гэрэлтсэн, бяцхан хагас сар шиг харагдана.\n💡 Сугар бидээс 101 сая км орчим зайтай. Гэрэл нь нүдэнд чинь хүрэхэд 5.6 минут аялна.\n\n🛰 Зураг: 1.4-ний үүрийн тэнгэр, ODON ORON EYES\n▶ Сансрын адал явдлыг видеогоор: YouTube @TheCosmicStickman\n\n#Сугар #одонорон #сансар #одоншинжлэл #Монгол #гараг",
+      "en": "✨ Venus rules the dawn!\n\n📅 Jan 3 and 4, 2027\n⏰ 1–2 hours before sunrise\n🧭 Low in the southeast\n\nThat dazzling, steady \"star\" is Venus. On Jan 3 it reaches greatest western elongation, 47° from the Sun, its best morning showing of this apparition. A thin crescent Moon sits just below it on Jan 3 and 4.\n\n🔭 Through a small telescope Venus looks exactly half lit, like a tiny half Moon.\n💡 Venus is about 101 million km away. Its light takes 5.6 minutes to reach your eyes.\n\n🛰 Image: computed from real planetary orbits (ODON ORON EYES)\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#venus #morningstar #astronomy #space #skywatching #planets #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "✨ Look southeast before sunrise on January 3 and 4! Venus is at its greatest distance from the Sun in our sky, blazing above a thin crescent Moon.\n\nQuick quiz: through a telescope this week, what shape will Venus be?\nA) A full round disk  B) Exactly half lit  C) A thin crescent\n\nAnswer in the comments 👇 And tell me: what should the stickman explore next, Venus's acid clouds or its 465 °C surface?"
+    }
+  },
+  "image": {
+    "mn": "/posts/2027-01-04-venus-elongation-mn.png",
+    "en": "/posts/2027-01-04-venus-elongation-en.png"
+  }
+}

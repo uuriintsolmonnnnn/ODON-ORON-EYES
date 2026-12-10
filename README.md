@@ -1,0 +1,32 @@
+# ODON ORON EYES (OOOL)
+
+Mongolia's Open Astronomy Data & Learning Platform — a NASA Eyes–style, real-time 3D Solar System
+with a bilingual (MN/EN) sky-news feed, linked to **The Cosmic Stickman** YouTube channel.
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+## What's inside
+
+| Part | Where | What it does |
+|---|---|---|
+| Ephemeris | `lib/kepler.ts`, `lib/ephemeris.ts` | JPL Keplerian elements (1800–2050) + Moon with perturbations. Opens in **LIVE** real time. |
+| 3D engine | `components/engine/*` | True-scale planets, night lights, atmospheres, ring shadows, Milky Way aligned to the real sky, NASA-Eyes camera, **SKY** mode (view from Earth). |
+| Sky events | `lib/events.ts` | Moon phases, supermoons, oppositions, elongations, conjunctions, seasons, eclipses (candidates), meteor showers + when/where to look from Ulaanbaatar. |
+| Feed | `components/ui/SkyFeed.tsx` | "Тэнгэрийн мэдээ": Upcoming (auto), Stories (`content/posts.json`), Tonight. |
+| Post images | `app/capture/page.tsx` | Renders a 1080×1350 social image of any scene. |
+
+## Post pipeline (drafts → approval → publish)
+
+1. **Find candidates** — `npx tsx scripts/sky-candidates.ts 21 6` (next 21 days, score ≥ 6; skips events already drafted/published).
+2. **Write a draft** — `content/drafts/<id>.json` (facts verified against at least one authoritative source; see existing drafts for the shape: `title`, `body`, `scene`, `capture`, `captions.instagram`, `captions.youtube`, `sources`).
+3. **Render images** — with `npm run dev` running: `node scripts/render-post.mjs content/drafts/<id>.json` (needs Google Chrome; `--chrome=/path` to override) → `public/posts/<id>-mn.png`, `-en.png`.
+4. **Approve** — nothing goes public without the owner's explicit OK.
+5. **Publish to the site** — `node scripts/publish-post.mjs <id>` (adds it to `content/posts.json`; the draft is kept, marked `published`).
+6. **Social** — post the image + `captions.instagram` on Instagram and `captions.youtube` on the YouTube Community tab.
+
+A scheduled task prepares new drafts twice a week and sends a notification for approval.

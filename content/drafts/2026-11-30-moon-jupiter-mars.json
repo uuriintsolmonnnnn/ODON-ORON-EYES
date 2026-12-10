@@ -1,0 +1,67 @@
+{
+  "id": "2026-11-30-moon-jupiter-mars",
+  "status": "draft",
+  "createdAt": "2026-11-26T15:30:00Z",
+  "eventId": "mconj-jupiter-2026-11-30",
+  "eventUtc": "2026-11-30T08:26:00Z",
+  "title": {
+    "mn": "Сар, Бархасбадь, Ангараг үүрийн тэнгэрт нэг дор",
+    "en": "Moon, Jupiter and Mars gather before dawn"
+  },
+  "body": {
+    "mn": "11-р сарын 30, 12-р сарын 1-ний үүрээр өмнө зүгийн тэнгэрт 55–65% гэрэлтсэн Сар, хамгийн тод \"од\" мэт гэрэлтэх Бархасбадь, улбар шар Ангараг гараг нэг хэсэгт цуглана.\nУлаанбаатараас 11.30-ны 06:00 орчимд Сар Бархасбадиас ~6°, маргааш өглөө нь Ангарагаас ~4° зайтай харагдана. Нүцгэн нүдээр харагдана — дуран хэрэггүй.",
+    "en": "Before sunrise on November 30 and December 1, a 55–65%-lit Moon, brilliant Jupiter and orange Mars gather in the southern sky.\nFrom Ulaanbaatar around 06:00 on Nov 30 the Moon sits ~6° from Jupiter; the next morning it is ~4° from Mars. All visible with the naked eye."
+  },
+  "scene": {
+    "mode": "SKY",
+    "targets": [
+      "moon",
+      "jupiter",
+      "mars"
+    ],
+    "time": "2026-11-29T22:00:00Z"
+  },
+  "tags": [
+    "moon",
+    "jupiter",
+    "mars",
+    "conjunction"
+  ],
+  "sources": [
+    {
+      "title": "Star Walk — Moon, Jupiter, Mars, and Regulus: Nov 30, 2026",
+      "url": "https://starwalk.space/en/news/moon-jupiter-mars-regulus-november-30-2026"
+    },
+    {
+      "title": "Telescope Advisor — Moon and Jupiter Nov 29–30, 2026",
+      "url": "https://www.telescopeadvisor.com/moon-jupiter-conjunction-november-2026/"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "11.30 · ҮҮР",
+      "title": "Сар, Бархасбадь, Ангараг нэг дор",
+      "sub": "Даваа гарагийн үүрээр өмнө зүгт нүцгэн нүдээр харагдана.",
+      "meta": "05:30–06:45 · өмнө зүгт · 55° өндөрт"
+    },
+    "en": {
+      "kicker": "NOV 30 · DAWN",
+      "title": "Moon, Jupiter & Mars meet",
+      "sub": "Look south before sunrise on Monday — no telescope needed.",
+      "meta": "05:30–06:45 · due south · 55° up"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌔 Сар, Бархасбадь, Ангараг үүрийн тэнгэрт нэг дор!\n\n📅 11-р сарын 30 (Даваа), 12-р сарын 1 (Мягмар)\n⏰ 05:30–06:45\n🧭 Өмнө зүг, тэнгэрийн дээгүүр (~55°)\n\nХамгийн тод нь Сар. Хажууд нь шар өнгөтэй тод \"од\" — Бархасбадь. Бага зэрэг улбар өнгөтэй нь Ангараг. 12.01-ний өглөө Сар Ангарагт илүү ойртоно.\n\n🛰 Зураг: ODON ORON EYES — гарагуудын бодит тойрог замаар тооцоолсон дүрслэл.\n▶ Сансрын адал явдлыг видеогоор: YouTube @TheCosmicStickman\n\n#одонорон #сансар #одоншинжлэл #Сар #Бархасбадь #Ангараг #Монгол",
+      "en": "🌔 Moon, Jupiter & Mars meet before dawn!\n\n📅 Mon Nov 30 & Tue Dec 1\n⏰ About 1 hour before sunrise\n🧭 High in the south\n\nThe brightest one is the Moon. The bright yellowish \"star\" beside it is Jupiter, and the orange one is Mars. On Dec 1 the Moon slides closer to Mars.\n\n🛰 Image: computed from real planetary orbits (ODON ORON EYES)\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#astronomy #space #skywatching #moon #jupiter #mars #planets #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌔🪐 Look up before sunrise on Nov 30 & Dec 1! The Moon, Jupiter and Mars gather in the southern sky — all visible with just your eyes.\n\nQuick quiz: Jupiter looks like a tiny dot… but how many Earths could fit inside it?\nA) ~13  B) ~130  C) ~1,300\n\nAnswer in the comments 👇"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-11-30-moon-jupiter-mars-mn.png",
+    "en": "/posts/2026-11-30-moon-jupiter-mars-en.png"
+  }
+}

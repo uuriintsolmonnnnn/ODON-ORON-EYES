@@ -1,0 +1,69 @@
+{
+  "id": "2026-12-27-moon-jupiter",
+  "status": "draft",
+  "createdAt": "2026-12-03T04:00:00Z",
+  "eventId": "mconj-jupiter-2026-12-27",
+  "eventUtc": "2026-12-27T16:26:00Z",
+  "title": {
+    "mn": "Сар, Бархасбадь шөнөжин хамт",
+    "en": "The Moon and Jupiter pair up all night"
+  },
+  "body": {
+    "mn": "12-р сарын 27-ны (Ням) орой 21:30 орчимд 82% гэрэлтсэн Сар, Бархасбадь гараг зүүн зүгээс хамт мандаж, шөнөжин бие биеэсээ салалгүй тэнгэрийг хөндлөн гатална.\nУлаанбаатараас 23:00–01:00 цагийн хооронд тэд хамгийн ойр буюу ~2° (Сарны дөрвөн диаметр орчим) зайтай, зүүн өмнө зүгт харагдана. Бархасбадь 2027 оны 2-р сарын 10-нд Нарны яг эсрэг талд ирж, жилийн хамгийн тод үедээ хүрэх тул одоо ч маш тод байна. Нүцгэн нүдээр харагдана — дуран хэрэггүй.",
+    "en": "On the evening of Sunday, December 27, an 82%-lit waning Moon and the planet Jupiter rise together in the east and travel across the sky side by side all night.\nThe Moon passes about 1.4° from Jupiter at 16:26 UTC; from Ulaanbaatar the pair is closest, about 2° apart, between 23:00 and 01:00, low in the east-southeast. Jupiter reaches opposition on February 10, 2027, so it is already one of the brightest points in the night sky. Naked eye is all you need."
+  },
+  "scene": {
+    "mode": "SKY",
+    "targets": [
+      "moon",
+      "jupiter"
+    ],
+    "time": "2026-12-27T16:00:00Z"
+  },
+  "tags": [
+    "moon",
+    "jupiter",
+    "conjunction"
+  ],
+  "sources": [
+    {
+      "title": "Sky Tonight (Star Walk) — Closest approach of Jupiter and Moon, Dec 27, 2026",
+      "url": "https://sky-tonight.com/object/close-approach/Jupiter-Moon-2026-12-27"
+    },
+    {
+      "title": "Derekscope — 2026 Jupiter events",
+      "url": "https://derekscope.co.uk/2026-jupiter-events/"
+    },
+    {
+      "title": "Cambridge Turn Left at Orion — Jupiter and Saturn 2027",
+      "url": "https://www.cambridge.org/turnleft/pages/the_planets/jupiter_and_saturn_2027"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "12.27 · ШӨНӨ",
+      "title": "Сар, Бархасбадь ойртоно",
+      "sub": "Ням гарагийн шөнө зүүн зүгт нүцгэн нүдээр харагдана.",
+      "meta": "23:00–01:00 · зүүн өмнө · ~2° зайтай"
+    },
+    "en": {
+      "kicker": "DEC 27 · NIGHT",
+      "title": "Moon meets Jupiter",
+      "sub": "Look east on Sunday night — no telescope needed.",
+      "meta": "23:00–01:00 · east-southeast · ~2° apart"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌖 Сар, Бархасбадь шөнөжин хамт!\n\n📅 12-р сарын 27 (Ням) – 28 (Даваа) шилжих шөнө\n⏰ Хамгийн ойр: 23:00–01:00\n🧭 Зүүн өмнө зүг, тэнгэрийн хаяанаас ~15–35° өндөрт\n\nСарны хажууд анивчдаггүй, тод цагаан \"од\" бол Бархасбадь. Тэд ердөө ~2° зайтай — сунгасан гарынхаа хоёр хуруугаар халхлахад л хангалттай. Үүр цайх хүртэл хамт явж, 04:00 орчимд өмнө зүгт өндөрт гарна.\n\n💡 Тэр шөнө Бархасбадь бидээс ~700 сая км зайтай. Түүнээс ирж буй гэрэл нүдэнд чинь хүрэхийн тулд ~39 минут аялна!\n\n🛰 Зураг: ODON ORON EYES — гарагуудын бодит тойрог замаар тооцоолсон дүрслэл.\n▶ Сансрын адал явдлыг видеогоор: YouTube @TheCosmicStickman\n\n#одонорон #сансар #одоншинжлэл #Сар #Бархасбадь #Монгол",
+      "en": "🌖 The Moon and Jupiter pair up all night!\n\n📅 Sunday, Dec 27 (evening into Dec 28)\n⏰ From late evening until dawn — closest around 16:26 UTC\n🧭 Rising in the east, high in the south before dawn\n\nThe bright, steady \"star\" next to the Moon is Jupiter. Wherever you are, the two sit only a few degrees apart that night — two fingers at arm's length can cover the gap.\n\n💡 Jupiter will be ~700 million km away. The light you see left it about 39 minutes earlier!\n\n🛰 Image: computed from real planetary orbits (ODON ORON EYES)\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#astronomy #space #skywatching #moon #jupiter #planets #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌖🪐 Look east on the night of Dec 27! The Moon and Jupiter rise together and stay side by side until dawn — no telescope needed.\n\nQuick quiz: Jupiter will be ~700 million km away that night. How long does its light take to reach your eyes?\nA) ~4 seconds  B) ~39 minutes  C) ~6 hours\n\nAnswer in the comments 👇 — and tell me: what should the stickman explore next, Jupiter's moons or its Great Red Spot?"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-12-27-moon-jupiter-mn.png",
+    "en": "/posts/2026-12-27-moon-jupiter-en.png"
+  }
+}

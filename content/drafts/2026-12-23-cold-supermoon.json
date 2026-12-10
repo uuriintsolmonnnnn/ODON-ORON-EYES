@@ -1,0 +1,69 @@
+{
+  "id": "2026-12-23-cold-supermoon",
+  "status": "draft",
+  "createdAt": "2026-11-26T15:30:00Z",
+  "eventId": "phase-180-2026-12-24",
+  "eventUtc": "2026-12-24T01:28:00Z",
+  "title": {
+    "mn": "Оны хамгийн том тэргэл сар — Супер сар",
+    "en": "The biggest full Moon of the year — a supermoon"
+  },
+  "body": {
+    "mn": "12-р сарын 24-нд Улаанбаатарын цагаар 09:28-д Сар бүрэн тэргэл болж, Дэлхийгээс ~357,000 км зайд байна — 2026 оны хамгийн ойр тэргэл сар.\n23-ны орой зүүн хойд зүгээс мандаж, шөнө дунд өмнө зүгт тэнгэрийн оройд (~69°) гарна. Ердийнхөөс бага зэрэг том, илт гэрэлтэй харагдана. 24-ний орой ч бараг бүтэн тэргэл хэвээр.",
+    "en": "The Moon is exactly full on December 24 at 09:28 Ulaanbaatar time (01:28 UTC), about 357,000 km from Earth — the closest full Moon of 2026.\nIt rises in the northeast on the evening of the 23rd and rides high in the south (~69°) at midnight, looking slightly bigger and noticeably brighter than usual. It still looks full on the evening of the 24th."
+  },
+  "scene": {
+    "mode": "SKY",
+    "targets": [
+      "moon"
+    ],
+    "time": "2026-12-23T16:00:00Z",
+    "fov": 1.5
+  },
+  "tags": [
+    "moon",
+    "supermoon",
+    "full-moon"
+  ],
+  "sources": [
+    {
+      "title": "Star Walk — December Full Moon 2026",
+      "url": "https://starwalk.space/en/news/full-moon-december"
+    },
+    {
+      "title": "EarthSky — What is a supermoon? (2026 distances)",
+      "url": "https://earthsky.org/space/what-is-a-supermoon"
+    },
+    {
+      "title": "BBC Sky at Night — Christmas Eve supermoon 2026",
+      "url": "https://skyatnightmagazine.com/news/christmas-eve-supermoon-2026"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "12.23–24",
+      "title": "Оны хамгийн том тэргэл сар",
+      "sub": "Супер сар Дэлхийд ~357,000 км хүртэл ойртоно.",
+      "meta": "23-ны орой мандана · шөнө дунд 69° өндөрт"
+    },
+    "en": {
+      "kicker": "DEC 23–24",
+      "title": "The year's biggest full Moon",
+      "sub": "A supermoon just ~357,000 km from Earth.",
+      "meta": "Rises on the 23rd · 69° high at midnight"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌕 Оны хамгийн том тэргэл сар!\n\n📅 12-р сарын 23-ны орой, 24-ний шөнө\n🌙 Бүрэн тэргэл: 24-ний 09:28 (УБ цаг)\n📏 Дэлхийгээс ~357,000 км — 2026 оны хамгийн ойр тэргэл\n🧭 Зүүн хойд зүгээс мандаж, шөнө дунд өмнө зүгт өндөрт\n\n\"Супер сар\" гэдэг нь Сар тойрог замынхаа Дэлхийд хамгийн ойр цэгийн орчимд тэргэл болохыг хэлдэг. Ердийн тэргэлээс ~7% том, ~15% гэрэлтэй харагддаг.\n\n🛰 Зураг: 12.24-ний шөнө дунд Дэлхийгээс харагдах Сар — ODON ORON EYES\n▶ YouTube @TheCosmicStickman\n\n#суперсар #тэргэлсар #Сар #одонорон #сансар #Монгол",
+      "en": "🌕 The biggest full Moon of 2026!\n\n📅 Evening of Dec 23 into Dec 24\n🌙 Exactly full: Dec 24, 01:28 UTC\n📏 ~357,000 km from Earth — the closest full Moon of the year\n\nA \"supermoon\" is a full Moon near the closest point of its orbit, so it looks up to ~7% bigger and ~15% brighter than an average full Moon.\n\n🛰 Image: the Moon at midnight on Dec 24, computed in ODON ORON EYES\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#supermoon #fullmoon #coldmoon #astronomy #space #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌕 Christmas Eve supermoon! On Dec 24 the Moon is full while just ~357,000 km away — the closest full Moon of 2026.\n\nFun fact: the Moon drifts ~3.8 cm farther from Earth every year. 🌍↔️🌙\nWould you rather visit the Moon or Mars? Vote below 👇"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-12-23-cold-supermoon-mn.png",
+    "en": "/posts/2026-12-23-cold-supermoon-en.png"
+  }
+}

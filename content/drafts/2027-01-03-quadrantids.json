@@ -1,0 +1,70 @@
+{
+  "id": "2027-01-03-quadrantids",
+  "status": "draft",
+  "createdAt": "2026-12-09T01:30:00Z",
+  "eventId": "meteor-quadrantids-2027",
+  "eventUtc": "2027-01-04T03:25:00Z",
+  "title": {
+    "mn": "Квадрантид, шинэ оны анхны солирын бороо",
+    "en": "Quadrantids, the first meteor shower of 2027"
+  },
+  "body": {
+    "mn": "Квадрантид солирын бороо 1-р сарын 4-нд оргилдоо хүрнэ. Олон улсын солирын байгууллага (IMO)-ын тооцоогоор оргил нь 03:25 UTC буюу Улаанбаатарын цагаар 11:25 орчим таарна. Энэ үед манайд өдөр тул хамгийн сайн цаг нь 1-р сарын 3-аас 4-нд шилжих шөнийн үүр, 02:00-оос 06:30-ийн хооронд.\nЭнэ үед солирын цацрах цэг зүүн хойд зүгт, Их Долоон Бурхны бариулын ойролцоо 25-аас 60 градус хүртэл өндөрт гарна. Хавирган сар ердөө 14% гэрэлтэй бөгөөд 06:00 орчим л мандах тул тэнгэр харанхуй байна.\nКвадрантидын оргил богино, хэдхэн цаг үргэлжилдэг. Тиймээс манайд оргилынхоос цөөн солир харагдах ч тод галт солир унах боломжтой. Эх үүсвэр нь 2003 EH1 хэмээх астероид, магадгүй унтарсан сүүлт од.",
+    "en": "The Quadrantid meteor shower peaks on January 4, 2027. The International Meteor Organization predicts the maximum at about 03:25 UTC, with a ZHR of around 80 (up to 120 in strong years). The peak is short, only a few hours, so timing matters.\nFrom the Northern Hemisphere, look in the dark hours before dawn on January 4. The radiant sits near the handle of the Big Dipper and climbs higher toward morning. A thin 14% crescent Moon rises only shortly before dawn, so skies stay dark.\nThe Quadrantids come from asteroid 2003 EH1, possibly a dead comet, and are named after Quadrans Muralis, a constellation that no longer exists."
+  },
+  "scene": {
+    "mode": "FOCUS",
+    "focus": "earth",
+    "time": "2027-01-03T21:00:00Z",
+    "surface": {
+      "lat": 47.92,
+      "lon": 106.92
+    }
+  },
+  "tags": [
+    "meteor-shower",
+    "quadrantids",
+    "earth"
+  ],
+  "sources": [
+    {
+      "title": "IMO Meteor Shower Calendar 2027",
+      "url": "https://imo.net/files/meteor-shower/cal2027.pdf"
+    },
+    {
+      "title": "EarthSky — 2027 Quadrantid meteor shower",
+      "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-quadrantid-meteor-shower/"
+    },
+    {
+      "title": "Star Walk — Quadrantids 2027",
+      "url": "https://starwalk.space/en/news/20056067-5690-9270-BC92-E3218DE7E486"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "1.4 · ҮҮР",
+      "title": "Квадрантид солирын бороо",
+      "sub": "Шинэ оны анхны солирын бороо. Сар бараг гэрэлгүй.",
+      "meta": "02:00–06:30 · зүүн хойд зүгт · хотоос хол"
+    },
+    "en": {
+      "kicker": "JAN 4 · BEFORE DAWN",
+      "title": "Quadrantid meteor shower",
+      "sub": "The first meteor shower of 2027. Dark, nearly Moon-free skies.",
+      "meta": "Peak ~03:25 UTC · look northeast · dark site"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌠 Шинэ оны анхны солирын бороо!\n\n📅 1-р сарын 3-аас 4-нд шилжих шөнө (Ням гарагаас Даваа)\n⏰ Хамгийн сайн цаг 02:00–06:30\n🧭 Зүүн хойд зүгт, Их Долоон Бурхны ойролцоо\n🔭 Дуран хэрэггүй, зүгээр л тэнгэр өөд хар\n\n✅ Хавирган сар ердөө 14% гэрэлтэй, 06:00 орчим л мандана. Тэнгэр харанхуй байна.\n⚡ Оргил нь богино бөгөөд Улаанбаатарын цагаар 11:25 орчим буюу өдөр таарна. Тиймээс үүрээр оргилынхоос цөөн ч гэсэн тод солир харагдах боломжтой.\n🧥 Маш хүйтэн байх тул дулаан хувцаслаж, халуун цай авч яваарай.\n\n💡 Квадрантид нэрээ одоо байхгүй болсон Quadrans Muralis хэмээх эртний одны ордноос авсан.\n\n🛰 Зураг: 1.4-ний үүрээр Монгол дээгүүр, ODON ORON EYES\n▶ Сансрын адал явдлыг видеогоор: YouTube @TheCosmicStickman\n\n#Квадрантид #солир #одонорон #сансар #Монгол #одоншинжлэл",
+      "en": "🌠 The first meteor shower of 2027!\n\n📅 Before dawn on Monday, Jan 4\n⏰ Predicted peak around 03:25 UTC (IMO)\n🧭 Radiant near the handle of the Big Dipper, best from the Northern Hemisphere\n🔭 No telescope needed, just lie back and look up\n\n✅ A thin 14% crescent Moon rises late, so skies stay dark.\n⚡ The peak lasts only a few hours. Under ideal skies the rate can top 100 meteors an hour, and bright fireballs are possible.\n\n💡 The shower is named after Quadrans Muralis, a constellation that no longer exists!\n\n🛰 Image: dawn over Mongolia on Jan 4, computed in ODON ORON EYES\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#quadrantids #meteorshower #astronomy #space #skywatching #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌠 The Quadrantid meteor shower peaks before dawn on January 4, the first big shower of 2027, with a dark, nearly Moon-free sky!\n\nQuick quiz: the Quadrantids are named after a constellation you won't find on any modern star map. Which one?\nA) Quadrans Muralis  B) Ursa Minor  C) Draco\n\nAnswer in the comments 👇 And tell me: what should the stickman explore next?\n☄️ Where meteor showers come from\n🪨 Landing on an asteroid\n🌌 A trip to the edge of the Solar System"
+    }
+  },
+  "image": {
+    "mn": "/posts/2027-01-03-quadrantids-mn.png",
+    "en": "/posts/2027-01-03-quadrantids-en.png"
+  }
+}

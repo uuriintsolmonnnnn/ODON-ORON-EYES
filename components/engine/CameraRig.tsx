@@ -1,0 +1,212 @@
+"use client";
+
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { MOUSE, PerspectiveCamera, Vector3 } from 'three';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useAppStore } from '@/lib/store';
+import { SOLAR_SYSTEM_DATA } from '@/lib/data';
+import { getPositions } from '@/lib/ephemeris';
+import { KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
+
+const UP = new Vector3(0, 1, 0);
+export const DEFAULT_FOV = 45;
+export const OVERVIEW_DISTANCE = 420;      // scene units (~4.2 AU): inner solar system
+export const OVERVIEW_DIR = new Vector3(0, 0.55, 0.835).normalize();
+
+interface Flight {
+    id: string;
+    from: Vector3;
+    fromDir: Vector3;
+    endDir: Vector3;
+    L0: number;
+    L1: number;
+    bump: number;
+    t: number;
+    duration: number;
+}
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Give a direction a minimum elevation above the ecliptic */
+function elevate(dir: Vector3, minY: number) {
+    const d = dir.clone();
+    if (d.y < minY) d.y = minY;
+    return d.normalize();
+}
+
+/** A viewing direction that shows the body mostly lit (Sun behind the camera, a bit to the side) */
+function litDirection(bodyPos: Vector3, elevation: number) {
+    const sunDir = bodyPos.clone().negate().normalize();
+    const side = new Vector3().crossVectors(UP, sunDir).normalize();
+    return sunDir.multiplyScalar(0.55).addScaledVector(side, 0.8).addScaledVector(UP, elevation).normalize();
+}
+
+/** World direction from Earth's centre to a place on its surface at time `days` */
+function earthSurfaceDirection(latDeg: number, lonDeg: number, days: number) {
+    const D = Math.PI / 180;
+    const v = new Vector3(Math.cos(latDeg * D) * Math.cos(lonDeg * D), Math.sin(latDeg * D), -Math.cos(latDeg * D) * Math.sin(lonDeg * D));
+    v.applyAxisAngle(UP, (gmstDeg(days) * D) % (Math.PI * 2));            // Earth's spin (same as Planet.tsx)
+    v.applyAxisAngle(new Vector3(1, 0, 0), -(SOLAR_SYSTEM_DATA.earth.tilt ?? 0) * D); // axial tilt
+    return v.normalize();
+}
+
+/**
+ * NASA-Eyes-style camera: click a body and the camera flies there
+ * (zooming out mid-flight for long trips), then stays locked onto it
+ * as it moves along its orbit. Mouse: drag to orbit, wheel to zoom.
+ */
+export function CameraRig() {
+    const { camera } = useThree();
+    const controls = useRef<OrbitControlsImpl>(null);
+    const flight = useRef<Flight | null>(null);
+    const followId = useRef('sun');
+    const lastTarget = useRef(new Vector3());
+    const lastReport = useRef(0);
+    const flightId = useAppStore(s => s.flightId);
+    const sky = useRef<string[] | null>(null);
+
+    // Start a flight whenever the selection / mode changes
+    useEffect(() => {
+        const ctl = controls.current;
+        if (!ctl || flightId === 0) return;
+        const { selectedObject, cameraMode, time, skyTargets, instantCamera, sceneOpts } = useAppStore.getState();
+        const cam = camera as PerspectiveCamera;
+
+        // SKY: stand on Earth and look toward the targets
+        if (cameraMode === 'SKY' && skyTargets?.length) {
+            sky.current = skyTargets;
+            flight.current = null;
+            followId.current = 'earth';
+            ctl.enabled = false;
+            return;
+        }
+        if (sky.current) {
+            sky.current = null;
+            cam.fov = DEFAULT_FOV;
+            cam.updateProjectionMatrix();
+        }
+
+        const id = selectedObject ?? 'sun';
+        const body = SOLAR_SYSTEM_DATA[id];
+        const target = getPositions(time)[id];
+
+        const from = ctl.target.clone();
+        const offset = camera.position.clone().sub(from);
+        const d0 = Math.max(offset.length(), 1e-6);
+        const fromDir = offset.normalize();
+
+        let d1: number;
+        let endDir: Vector3;
+        if (!selectedObject) {
+            d1 = OVERVIEW_DISTANCE;
+            endDir = OVERVIEW_DIR.clone();
+        } else if (id === 'sun') {
+            d1 = body.radius * 9;
+            endDir = elevate(fromDir, 0.25);
+        } else if (cameraMode === 'LANDING') {
+            d1 = body.radius * 1.9;
+            endDir = litDirection(target, 0.12);
+        } else {
+            const rings = body.ring ? 3.2 : body.rings ? 2.6 : 1;
+            d1 = body.radius * 4.2 * rings;
+            endDir = sceneOpts?.surface && id === 'earth'
+                ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
+                : litDirection(target, 0.3);
+        }
+
+        const L0 = Math.log(d0), L1 = Math.log(d1);
+        const travel = from.distanceTo(target);
+        // Pull back mid-flight so both start and destination fit in view
+        const bump = Math.max(0, Math.log(Math.max(travel * 0.9, 1e-9)) - Math.max(L0, L1));
+        const duration = instantCamera ? 1e-4 : Math.min(5, Math.max(1.6, 1.4 + 0.11 * Math.abs(L1 - L0) + 0.35 * bump));
+
+        flight.current = { id, from, fromDir, endDir, L0, L1, bump, t: 0, duration };
+        followId.current = id;
+        ctl.enabled = false;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [flightId]);
+
+    useFrame((state, delta) => {
+        const ctl = controls.current;
+        if (!ctl) return;
+        const { time, actions } = useAppStore.getState();
+        const id = followId.current;
+        const target = getPositions(time)[id];
+        const body = SOLAR_SYSTEM_DATA[id];
+        const f = flight.current;
+
+        if (sky.current) {
+            lastTarget.current.copy(target);
+            return; // positioned in the sky-view frame callback below
+        }
+
+        if (f) {
+            f.t += Math.min(delta, 0.1) / f.duration;
+            const k = Math.min(f.t, 1);
+            const e = easeInOut(k);
+            const tp = f.from.clone().lerp(target, e);
+            const dist = Math.exp(f.L0 + (f.L1 - f.L0) * e + f.bump * Math.sin(Math.PI * e));
+            const dir = f.fromDir.clone().lerp(f.endDir, e);
+            if (dir.lengthSq() < 1e-6) dir.copy(f.endDir);
+            dir.normalize();
+
+            ctl.target.copy(tp);
+            camera.position.copy(tp).addScaledVector(dir, dist);
+            camera.lookAt(tp);
+            if (k >= 1) {
+                flight.current = null;
+                ctl.enabled = true;
+            }
+        } else {
+            // Lock onto the target as it moves
+            camera.position.add(target.clone().sub(lastTarget.current));
+            ctl.target.copy(target);
+        }
+        lastTarget.current.copy(target);
+        ctl.minDistance = body.radius * (id === 'sun' ? 1.6 : 1.04);
+
+        // Report distance to the HUD a few times per second
+        if (state.clock.elapsedTime - lastReport.current > 0.2) {
+            lastReport.current = state.clock.elapsedTime;
+            const surface = camera.position.distanceTo(target) - body.radius;
+            actions.setCameraDistanceKm(Math.max(0, surface) / KM_TO_UNITS);
+        }
+    }, -3); // after time (-4), before bodies (-2), OrbitControls.update (-1) and HTML labels (0)
+
+    // Sky view runs after OrbitControls.update so nothing nudges the camera
+    useFrame(() => {
+        const targets = sky.current;
+        const ctl = controls.current;
+        if (!targets || !ctl) return;
+        const P = getPositions(useAppStore.getState().time);
+        const E = P.earth;
+        const dirs = targets.map(t => P[t].clone().sub(E).normalize());
+        const dir = dirs.reduce((a, d) => a.add(d), new Vector3()).normalize();
+        let sep = 0;
+        for (const d of dirs) sep = Math.max(sep, d.angleTo(dir) * 2 * 180 / Math.PI);
+        const single: Record<string, number> = { moon: 2.6, sun: 3.2 };
+        const fov = useAppStore.getState().sceneOpts?.fov
+            ?? (targets.length === 1 ? (single[targets[0]] ?? 1.2) : Math.min(70, Math.max(2.8, sep * 1.5 + 1.1)));
+        const cam = camera as PerspectiveCamera;
+        if (Math.abs(cam.fov - fov) > 1e-4) { cam.fov = fov; cam.updateProjectionMatrix(); }
+        camera.position.copy(E);
+        ctl.target.copy(E).addScaledVector(dir, 0.05);
+        camera.lookAt(ctl.target);
+    }, -0.5);
+
+    return (
+        <OrbitControls
+            ref={controls}
+            makeDefault
+            enableDamping
+            dampingFactor={0.08}
+            rotateSpeed={0.5}
+            zoomSpeed={1.1}
+            enablePan={false}
+            maxDistance={8000}
+            mouseButtons={{ LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }}
+        />
+    );
+}

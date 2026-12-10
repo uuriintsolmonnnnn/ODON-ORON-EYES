@@ -1,0 +1,70 @@
+{
+  "id": "2026-12-13-geminids",
+  "status": "draft",
+  "createdAt": "2026-11-26T15:30:00Z",
+  "eventId": "meteor-geminids-2026",
+  "eventUtc": "2026-12-14T05:44:00Z",
+  "title": {
+    "mn": "Геминид — жилийн хамгийн хүчтэй солирын бороо",
+    "en": "Geminids — the year's best meteor shower"
+  },
+  "body": {
+    "mn": "Геминид солирын бороо 12-р сарын 13-аас 14-нд шилжих шөнө оргилдоо хүрнэ. Харанхуй газар цагт 120 хүртэл солир харагдах боломжтой.\nЭнэ жил Улаанбаатарт нөхцөл маш сайн: нимгэн хавирган сар оройн 22:00 гэхэд жаргасан байх тул тэнгэр харанхуй. Шөнө дундаас үүр цайх хүртэл хамгийн сайн — хотын гэрлээс хол гарч, дулаан хувцаслаарай.\nСонирхолтой нь: Геминидийн эх үүсвэр сүүлт од биш, 3200 Фаэтон хэмээх астероид.",
+    "en": "The Geminid meteor shower peaks on the night of December 13–14. Under dark skies you could see up to 120 meteors an hour.\nThis year conditions are excellent from Ulaanbaatar: the thin crescent Moon sets before 22:00, leaving the sky dark. Best from midnight to dawn — get away from city lights and dress warmly.\nFun fact: the Geminids come from an asteroid, 3200 Phaethon, not a comet."
+  },
+  "scene": {
+    "mode": "FOCUS",
+    "focus": "earth",
+    "time": "2026-12-13T16:00:00Z",
+    "surface": {
+      "lat": 47.92,
+      "lon": 106.92
+    }
+  },
+  "tags": [
+    "meteor-shower",
+    "geminids",
+    "earth"
+  ],
+  "sources": [
+    {
+      "title": "EarthSky — Geminid meteor shower 2026",
+      "url": "https://earthsky.org/astronomy-essentials/everything-you-need-to-know-geminid-meteor-shower/"
+    },
+    {
+      "title": "Royal Museums Greenwich — Geminids 2026",
+      "url": "https://www.rmg.co.uk/discover/explore/geminid-meteor-shower-when-and-where-see-it-uk"
+    },
+    {
+      "title": "Star Walk — Geminids 2026",
+      "url": "https://starwalk.space/en/news/see-the-geminid-meteor-shower-possibly-the-best-of-2020"
+    }
+  ],
+  "capture": {
+    "mn": {
+      "kicker": "12.13–14 · ШӨНӨ",
+      "title": "Геминид солирын бороо",
+      "sub": "Цагт 120 хүртэл солир. Сар эрт жаргах тул тэнгэр харанхуй.",
+      "meta": "00:00–06:00 · хотын гэрлээс хол ажигла"
+    },
+    "en": {
+      "kicker": "DEC 13–14 · NIGHT",
+      "title": "Geminid meteor shower",
+      "sub": "Up to 120 meteors an hour. The crescent Moon sets early — dark skies.",
+      "meta": "Midnight–dawn · get away from city lights"
+    }
+  },
+  "captions": {
+    "instagram": {
+      "mn": "🌠 Геминид солирын бороо — жилийн хамгийн гоё нь!\n\n📅 12-р сарын 13-аас 14-нд шилжих шөнө\n⏰ Шөнө 00:00-оос үүр цайх хүртэл\n🔭 Дуран хэрэггүй — зүгээр л хэвтээд тэнгэр рүү хар\n\n✅ Энэ жил нөхцөл маш сайн: хавирган сар оройн 22:00 гэхэд жаргана.\n📍 Хотын гэрлээс хол, харанхуй газар цагт 120 хүртэл солир харагдаж болно.\n🧥 Хүйтэн! Дулаан хувцас, халуун цай авч яваарай.\n\nГеминидийн эх үүсвэр нь 3200 Фаэтон хэмээх астероид — ихэнх солирын бороо сүүлт одноос үүсдэгээс ялгаатай.\n\n🛰 Зураг: 12.14-ний шөнө дунд Монгол дээгүүр — ODON ORON EYES\n▶ YouTube @TheCosmicStickman\n\n#Геминид #солир #одонорон #сансар #Монгол #одоншинжлэл",
+      "en": "🌠 The Geminids — the year's best meteor shower!\n\n📅 Night of Dec 13–14\n⏰ Midnight until dawn\n🔭 No telescope needed — just lie back and look up\n\n✅ Great conditions this year: the crescent Moon sets early in the evening.\n📍 From a dark site, up to 120 meteors an hour.\n\nUnlike most showers, the Geminids come from an asteroid — 3200 Phaethon.\n\n🛰 Image: midnight over Mongolia on Dec 14, computed in ODON ORON EYES\n▶ More space adventures: YouTube @TheCosmicStickman\n\n#geminids #meteorshower #astronomy #space #skywatching #TheCosmicStickman"
+    },
+    "youtube": {
+      "en": "🌠 The Geminid meteor shower peaks on the night of Dec 13–14 — up to 120 meteors an hour from a dark site, and this year the Moon stays out of the way!\n\nMeteors are tiny bits of space rock burning up ~100 km above us. What should our stickman explore next?\n🕳 Falling into a black hole\n☄️ Riding a meteor into Earth\n🪐 Surviving on Jupiter"
+    }
+  },
+  "image": {
+    "mn": "/posts/2026-12-13-geminids-mn.png",
+    "en": "/posts/2026-12-13-geminids-en.png"
+  }
+}
