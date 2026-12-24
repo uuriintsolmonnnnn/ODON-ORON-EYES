@@ -25,7 +25,7 @@ function BodyNav() {
     const select = useAppStore(s => s.actions.selectObject);
     const lang = useAppStore(s => s.lang);
     return (
-        <div className="flex items-center gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
+        <div className="no-scrollbar order-last lg:order-none w-full lg:w-auto min-w-0 overflow-x-auto flex items-center gap-0.5 min-[1440px]:gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
             {BODY_ORDER.map(id => {
                 const b = SOLAR_SYSTEM_DATA[id];
                 const active = selected === id;
@@ -33,10 +33,10 @@ function BodyNav() {
                     <button
                         key={id}
                         onClick={() => select(id)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap transition-all
+                        className={`shrink-0 flex items-center gap-1.5 px-2 min-[1440px]:px-2.5 py-1.5 rounded-full text-[10px] font-bold tracking-[0.04em] min-[1440px]:tracking-[0.08em] uppercase whitespace-nowrap transition-all
                             ${active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10'}`}
                     >
-                        <span className="w-2 h-2 rounded-full" style={{ background: b.color, boxShadow: `0 0 6px ${b.color}` }} />
+                        <span className="hidden min-[1440px]:block w-2 h-2 rounded-full" style={{ background: b.color, boxShadow: `0 0 6px ${b.color}` }} />
                         {NAMES[id]?.[lang] ?? b.name}
                     </button>
                 );
@@ -66,23 +66,23 @@ function TimeController() {
     const timeStr = mounted ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
     const tz = mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
 
-    const btn = 'w-10 h-10 rounded-full flex items-center justify-center transition-all text-white/70 hover:text-white hover:bg-white/10';
+    const btn = 'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all text-white/70 hover:text-white hover:bg-white/10';
 
     return (
-        <div className="pointer-events-auto bg-black/55 backdrop-blur-2xl border border-white/10 rounded-3xl px-6 py-3 flex items-center gap-6 shadow-2xl">
-            <div className="flex flex-col items-center min-w-[190px]">
-                <p className="text-xl font-bold text-white tabular-nums tracking-wide">{dateStr}</p>
-                <p className="text-[11px] text-white/50 tabular-nums tracking-widest">{timeStr} <span className="text-white/30">{tz}</span></p>
+        <div className="pointer-events-auto bg-black/55 backdrop-blur-2xl border border-white/10 rounded-3xl px-3 sm:px-6 py-2 sm:py-3 flex items-center gap-2 sm:gap-6 shadow-2xl">
+            <div className="flex flex-col items-center sm:min-w-[190px]">
+                <p className="text-[11px] sm:text-xl font-bold text-white tabular-nums sm:tracking-wide text-center max-w-[76px] sm:max-w-none sm:whitespace-nowrap">{dateStr}</p>
+                <p className="text-[10px] sm:text-[11px] text-white/50 tabular-nums tracking-widest">{timeStr} <span className="hidden sm:inline text-white/30">{tz}</span></p>
             </div>
 
-            <div className="w-px h-10 bg-white/10" />
+            <div className="hidden sm:block w-px h-10 bg-white/10" />
 
             <div className="flex items-center gap-1">
                 <button className={btn} onClick={actions.slower} title={t('slower', lang)}>
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z" /></svg>
                 </button>
                 <button
-                    className="w-12 h-12 rounded-full flex items-center justify-center bg-white text-black hover:scale-105 transition-all"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center bg-white text-black hover:scale-105 transition-all"
                     onClick={actions.togglePlay}
                     title={isPlaying ? t('pause', lang) : t('play', lang)}
                 >
@@ -95,9 +95,9 @@ function TimeController() {
                 </button>
             </div>
 
-            <div className="flex flex-col min-w-[120px]">
+            <div className="flex flex-col sm:min-w-[120px]">
                 <p className="text-[9px] text-white/40 font-bold uppercase tracking-[0.25em]">{t('rate', lang)}</p>
-                <p className={`text-sm font-bold tabular-nums ${rateIndex < 0 ? 'text-orange-300' : 'text-blue-300'}`}>
+                <p className={`text-[10px] sm:text-sm font-bold tabular-nums whitespace-nowrap ${rateIndex < 0 ? 'text-orange-300' : 'text-blue-300'}`}>
                     {!isPlaying ? t('paused', lang) : `${rateIndex < 0 ? '−' : ''}${lang === 'mn' ? rate.mn : rate.label}`}
                 </p>
                 <input
@@ -110,13 +110,13 @@ function TimeController() {
                         const v = Number(e.target.value);
                         actions.setRateIndex(v === 0 ? (rateIndex > 0 ? -1 : 1) : v);
                     }}
-                    className="w-32 accent-blue-400 mt-1"
+                    className="w-16 sm:w-32 accent-blue-400 mt-1"
                 />
             </div>
 
             <button
                 onClick={actions.goLive}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black tracking-[0.2em] border transition-all flex items-center gap-2
+                className={`px-2 sm:px-3 py-1.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-normal sm:tracking-[0.2em] border transition-all flex items-center gap-1 sm:gap-2
                     ${isLive ? 'border-green-400/60 text-green-300 bg-green-500/10' : 'border-white/15 text-white/60 hover:text-white hover:border-white/40'}`}
                 title={t('liveTitle', lang)}
             >
@@ -139,14 +139,14 @@ export function HUD() {
 
     const selectedBody = selectedObject ? SOLAR_SYSTEM_DATA[selectedObject] : null;
     const modeBtn = (active: boolean) =>
-        `px-3.5 py-1.5 rounded-full text-[10px] font-black tracking-widest whitespace-nowrap transition-all
+        `px-2 sm:px-3.5 py-1.5 rounded-full text-[9px] sm:text-[10px] font-black tracking-normal sm:tracking-widest whitespace-nowrap transition-all
         ${active ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/40' : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white'}`;
 
     return (
-        <div className="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-6 font-mono">
+        <div className="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-3 lg:p-6 font-mono">
             {/* TOP */}
-            <div className="flex justify-between items-start gap-4">
-                <div className="pointer-events-auto whitespace-nowrap">
+            <div className="flex flex-wrap lg:flex-nowrap justify-between items-start gap-x-2 gap-y-2 lg:gap-4">
+                <div className="shrink-0 pointer-events-auto whitespace-nowrap">
                     <p className="text-sm font-black tracking-tighter text-white">ODON ORON <span className="text-blue-400">EYES</span></p>
                     <p className="text-[9px] text-white/40 uppercase tracking-[0.25em]">{t('realTime', lang)}</p>
                     <div className="mt-2 flex items-center gap-2">
@@ -158,7 +158,7 @@ export function HUD() {
 
                 <BodyNav />
 
-                <div className="flex gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
+                <div className="shrink-0 ml-auto lg:ml-0 flex gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
                     <button onClick={() => actions.setCameraMode('UNIVERSE')} className={modeBtn(cameraMode === 'UNIVERSE')}>{t('overview', lang).toUpperCase()}</button>
                     <button onClick={() => actions.setCameraMode('FOCUS')} className={modeBtn(cameraMode === 'FOCUS')}>{t('focus', lang).toUpperCase()}</button>
                     <button
@@ -174,7 +174,7 @@ export function HUD() {
             {/* BOTTOM */}
             <div className="relative flex justify-center items-end">
                 {/* Target readout (bottom-left) */}
-                <div className="absolute left-0 bottom-0">
+                <div className={`absolute left-0 bottom-24 min-[1440px]:bottom-0 ${selectedBody ? 'max-[1439px]:hidden' : ''}`}>
                     <div className="flex items-center gap-2 mb-1">
                         <div className={`w-1.5 h-1.5 rounded-full ${selectedBody ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]' : 'bg-white/40'}`} />
                         <p className="text-[10px] text-blue-300/80 font-bold tracking-[0.3em] uppercase">

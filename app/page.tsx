@@ -31,7 +31,7 @@ export default function Home() {
             <PythonLab />
 
             {/* Branding Overlay - Fades out or stays in corner */}
-            <div className="absolute bottom-8 right-8 z-10 pointer-events-none text-right opacity-50">
+            <div className="hidden xl:block absolute bottom-8 right-8 z-10 pointer-events-none text-right opacity-50">
                 <h1 className="text-xl font-bold tracking-tighter text-white">
                     ODON ORON <span className="text-blue-400">OPEN LAB</span>
                 </h1>

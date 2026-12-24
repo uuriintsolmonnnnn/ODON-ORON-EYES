@@ -76,7 +76,7 @@ export function InfoPanel() {
     const isPlanet = body.type === 'planet';
 
     return (
-        <div className="absolute top-28 bottom-32 left-0 w-96 z-20 pointer-events-none px-6 flex flex-col justify-center">
+        <div className="absolute top-[52%] sm:top-28 bottom-24 sm:bottom-32 left-0 w-full sm:w-96 z-20 pointer-events-none px-3 sm:px-6 flex flex-col justify-end sm:justify-center">
             <div className="bg-black/40 backdrop-blur-2xl border border-white/10 relative rounded-3xl p-6 max-h-full overflow-y-auto pointer-events-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in slide-in-from-left duration-500">
                 <button
                     onClick={() => actions.selectObject(null)}
