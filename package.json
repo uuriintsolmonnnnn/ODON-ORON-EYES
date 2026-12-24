@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "fetch:nasa": "node scripts/fetch-nasa.mjs",
+    "check:glossary": "node scripts/check-glossary.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

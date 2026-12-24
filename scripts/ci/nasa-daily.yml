@@ -1,0 +1,35 @@
+# Move this file to .github/workflows/nasa-daily.yml (Claude's remote tools cannot write into .github).
+# Refreshes the cached NASA data (content/nasa/*.json) once a day and commits it.
+# Add a free key from https://api.nasa.gov as the repository secret NASA_API_KEY
+# (without it the job falls back to DEMO_KEY, which has a low rate limit).
+# This only updates data in the repo; it does not deploy anything.
+name: NASA daily data
+
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 09:17 Ulaanbaatar time (UTC+8)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch NASA data
+        run: node scripts/fetch-nasa.mjs
+        env:
+          NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
+      - name: Commit if changed
+        run: |
+          git config user.name "nasa-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add content/nasa
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "data: NASA daily refresh $(date -u +%F)"
+          git push

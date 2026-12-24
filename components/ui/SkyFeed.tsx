@@ -7,6 +7,7 @@ import { sceneForEvent } from '@/lib/scenes';
 import { POSTS, STICKMAN_CHANNEL } from '@/lib/posts';
 import { fmtLocalDate, t } from '@/lib/i18n';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
+import { LangSwitch } from './LangSwitch';
 
 type Tab = 'upcoming' | 'stories' | 'tonight';
 
@@ -75,12 +76,7 @@ export function SkyFeed() {
                         <p className="text-[10px] text-white/40 uppercase tracking-[0.2em]">{t('from', lang)} · 47.9°N</p>
                     </div>
                     <div className="flex items-center gap-1">
-                        <div className="flex rounded-full border border-white/15 p-0.5 text-[10px] font-bold">
-                            {(['mn', 'en'] as const).map(l => (
-                                <button key={l} onClick={() => actions.setLang(l)}
-                                    className={`px-2 py-0.5 rounded-full uppercase ${lang === l ? 'bg-white text-black' : 'text-white/50 hover:text-white'}`}>{l}</button>
-                            ))}
-                        </div>
+                        <LangSwitch size="sm" />
                         <button onClick={() => setOpen(false)} className="w-7 h-7 rounded-full text-white/40 hover:text-white hover:bg-white/10">✕</button>
                     </div>
                 </div>
@@ -165,6 +161,16 @@ export function SkyFeed() {
                             </button>
                         )))}
                 </div>
+
+                {/* NASA picture of the day (cached static data, /today) */}
+                <a href="/today"
+                    className="m-3 mb-2 p-3 rounded-2xl bg-gradient-to-r from-blue-600/25 to-cyan-500/15 border border-white/10 flex items-center gap-3 hover:from-blue-600/35 transition-all">
+                    <span className="w-9 h-9 rounded-full bg-white/90 flex items-center justify-center text-black text-lg">🔭</span>
+                    <div className="flex-1">
+                        <p className="text-[12px] font-bold text-white">{t('nasaTodayShort', lang)}</p>
+                        <p className="text-[10px] text-white/60">NASA APOD · Mars →</p>
+                    </div>
+                </a>
 
                 {/* Cosmic Stickman CTA */}
                 <a href={STICKMAN_CHANNEL} target="_blank" rel="noreferrer"

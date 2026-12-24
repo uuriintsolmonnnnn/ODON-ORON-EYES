@@ -1,0 +1,868 @@
+{
+  "source": "NASA Image and Video Library (images.nasa.gov)",
+  "sourceUrl": "https://images.nasa.gov/",
+  "licence": "NASA media is generally not subject to copyright in the United States (NASA Images and Media Usage Guidelines). Keep the credit line.",
+  "fetchedAt": "2026-12-14T06:44:54.631Z",
+  "bodies": {
+    "mars": {
+      "query": "Mars surface",
+      "fetchedAt": "2026-12-14T06:44:40.692Z",
+      "images": [
+        {
+          "nasaId": "PIA10739",
+          "title": "Mars Surface Beneath Phoenix",
+          "description": "Mars Surface Beneath Phoenix",
+          "dateCreated": "2008-05-30T21:21:05Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/University of Arizona",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA10739/PIA10739~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA10739"
+        },
+        {
+          "nasaId": "PIA05445",
+          "title": "Opportunity Slices into the Surface of Mars",
+          "description": "Opportunity Slices into the Surface of Mars",
+          "dateCreated": "2004-02-25T19:33:05Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/Cornell/US Geological Survey",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA05445/PIA05445~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA05445"
+        },
+        {
+          "nasaId": "PIA11223",
+          "title": "Surface Stereo Imager on Mars, Face-On",
+          "description": "Surface Stereo Imager on Mars, Face-On",
+          "dateCreated": "2008-10-03T00:31:57Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/University of Arizona/Max Planck Institute",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11223/PIA11223~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA11223"
+        },
+        {
+          "nasaId": "PIA03817",
+          "title": "Mars Surface Layers in Infrared",
+          "description": "This image from NASA Mars Odyssey spacecraft shows signs of layering exposed at the surface in a region of Mars called Terra Meridiani. The brightness levels show daytime surface temperatures.",
+          "dateCreated": "2002-06-17T18:17:25Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/Arizona State University",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA03817/PIA03817~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA03817"
+        },
+        {
+          "nasaId": "PIA03806",
+          "title": "Mars Surface Layers in Infrared",
+          "description": "Infrared imaging from NASA Mars Odyssey spacecraft shows signs of layering exposed at the surface in a region of Mars called Terra Meridiani.",
+          "dateCreated": "2002-05-29T17:30:03Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/Arizona State University",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA03806/PIA03806~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA03806"
+        },
+        {
+          "nasaId": "PIA02312",
+          "title": "Mars Polar Lander Site Surface Details",
+          "description": "Mars Polar Lander Site Surface Details",
+          "dateCreated": "2000-05-16T00:02:13Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/MSSS",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA02312/PIA02312~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA02312"
+        },
+        {
+          "nasaId": "PIA00565",
+          "title": "Viking Lander 1 U.S. Flag on Mars Surface",
+          "description": "Viking Lander 1 U.S. Flag on Mars Surface",
+          "dateCreated": "1997-02-28T03:03:08Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00565/PIA00565~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA00565"
+        },
+        {
+          "nasaId": "PIA02809",
+          "title": "MOLA Global Map of Surface Gradients on Mars",
+          "description": "MOLA Global Map of Surface Gradients on Mars",
+          "dateCreated": "2000-10-06T23:16:11Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA02809/PIA02809~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA02809"
+        }
+      ]
+    },
+    "jupiter": {
+      "query": "Jupiter Juno",
+      "fetchedAt": "2026-12-14T06:44:42.791Z",
+      "images": [
+        {
+          "nasaId": "PIA22965",
+          "title": "Juno Images Jupiter's Dark Side",
+          "description": "Juno's Radiation Monitoring Investigation used the Stellar Reference Unit (SRU) star camera to collect this high-resolution image of the dark side of Jupiter during Perijove 11 on Feb. 7, 2018. The clouds are illuminated by moonlight from Jupiter's moon Io and the two bright spots on the right side of the image are flashes of Jovian lightning. Juno was only 41,000 miles (66,000 kilometers) from…",
+          "dateCreated": "2018-12-19T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SwRI",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA22965/PIA22965~orig.jpg",
+          "source": "https://images.nasa.gov/details/PIA22965"
+        },
+        {
+          "nasaId": "PIA22968",
+          "title": "Juno's SRU Captures Jupiter Lightning",
+          "description": "Juno's Radiation Monitoring Investigation used the Stellar Reference Unit (SRU) star camera to collect this high-resolution image Jupiter's northern auroral oval on May 24, 2018 (Perijove 13). Also present in the image are several small bright dots and streaks -- signatures of high energy relativistic electrons from polar beams that are penetrating the camera. The large bright dot in the lower…",
+          "dateCreated": "2018-12-19T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SwRI",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA22968/PIA22968~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA22968"
+        },
+        {
+          "nasaId": "PIA21033",
+          "title": "Juno View of Jupiter Southern Lights",
+          "description": "This infrared image gives an unprecedented view of the southern aurora of Jupiter, as captured by NASA's Juno spacecraft on August 27, 2016. The planet's southern aurora can hardly be seen from Earth due to our home planet's position in respect to Jupiter's south pole. Juno's unique polar orbit provides the first opportunity to observe this region of the gas-giant planet in detail. Juno's Jovian…",
+          "dateCreated": "2016-09-02T15:49:04Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SwRI/ASI/INAF/JIRAM",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21033/PIA21033~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA21033"
+        },
+        {
+          "nasaId": "PIA25013",
+          "title": "A View of Crescent Jupiter from Juno",
+          "description": "If you could ride along with NASA's Juno spacecraft as it approaches Jupiter during one of its regular close passes by the giant planet, you would be treated to a striking vista similar to this one. Unlike the Moon or Venus, this view of Jupiter in a crescent phase is impossible to see from Earth, even using a telescope. Since Jupiter's orbit is outside Earth's, an observer on Earth can only see…",
+          "dateCreated": "2022-02-22T00:00:00Z",
+          "center": "JPL",
+          "credit": "mage data: NASA/JPL-Caltech/SwRI/MSSS     Image processing by Kevin M. Gill © CC BY",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA25013/PIA25013~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA25013"
+        },
+        {
+          "nasaId": "PIA25020",
+          "title": "NASA's Juno Mission Captures Lightning On Jupiter",
+          "description": "In this view of a vortex near Jupiter's north pole, NASA's Juno mission observed the glow from a bolt of lightning. On Earth, lightning bolts originate from water clouds, and happen most frequently near the equator, while on Jupiter lightning likely also occurs in clouds containing an ammonia-water solution, and can be seen most often near the poles. In the coming months, Juno's orbits will…",
+          "dateCreated": "2023-06-15T00:00:00Z",
+          "center": "JPL",
+          "credit": "Image data: NASA/JPL-Caltech/SwRI/MSSS Image processing by Kevin M. Gill © CC BY",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA25020/PIA25020~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA25020"
+        },
+        {
+          "nasaId": "PIA20706",
+          "title": "Juno Closes in on Jupiter",
+          "description": "This is the final view taken by the JunoCam instrument on NASA's Juno spacecraft before Juno's instruments were powered down in preparation for orbit insertion. Juno obtained this color view on June 29, 2016, at a distance of 3.3 million miles (5.3 million kilometers) from Jupiter. The spacecraft is approaching over Jupiter's north pole, providing an unprecedented perspective on the Jupiter…",
+          "dateCreated": "2016-07-04T17:24:59Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SwRI/MSSS",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA20706/PIA20706~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA20706"
+        },
+        {
+          "nasaId": "PIA25016",
+          "title": "Juno Skims the Cloud Tops of Jupiter",
+          "description": "On April 9, 2022, as NASA's Juno mission completed its 41st close flyby of Jupiter, its JunoCam instrument captured what it would look like to ride along with the spacecraft. Citizen scientist Andrea Luck created this animated sequence using raw JunoCam image data. At about 87,000 miles (140,000 kilometers) in diameter, Jupiter is the largest planet in the solar system. At the point of closest…",
+          "dateCreated": "2022-05-27T00:00:00Z",
+          "center": "JPL",
+          "credit": "Image data: NASA/JPL-Caltech/SwRI/MSSS Image processing by Andrea Luck © CC BY",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA25016/PIA25016~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA25016"
+        },
+        {
+          "nasaId": "PIA21107",
+          "title": "Juno First Slice of Jupiter",
+          "description": "This composite image depicts Jupiter's cloud formations as seen through the eyes of Juno's Microwave Radiometer (MWR) instrument as compared to the top layer, a Cassini Imaging Science Subsystem image of the planet. The MWR can see a couple of hundred miles (kilometers) into Jupiter's atmosphere with its largest antenna. The belts and bands visible on the surface are also visible in modified form…",
+          "dateCreated": "2016-10-19T19:49:04Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SwRI/GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21107/PIA21107~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA21107"
+        }
+      ]
+    },
+    "saturn": {
+      "query": "Saturn Cassini",
+      "fetchedAt": "2026-12-14T06:44:44.570Z",
+      "images": [
+        {
+          "nasaId": "PIA05983",
+          "title": "Saturn from Far and Near Cassini-Huygens",
+          "description": "Saturn from Far and Near Cassini-Huygens",
+          "dateCreated": "2004-05-26T20:26:21Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA05983/PIA05983~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA05983"
+        },
+        {
+          "nasaId": "PIA21622",
+          "title": "Cassini Near-Infrared \"Noodle\" Mosaic of Saturn",
+          "description": "This mosaic of 30 images was captured by NASA's Cassini spacecraft on June 29, 2017, as it raced toward the gap between Saturn and its rings during one of 22 close passes over Saturn that comprise the mission's final phase, called the Grand Finale. For the first frame of the mosaic, Cassini's camera was pointed toward a location at approximately 80 degrees north latitude, as the spacecraft was…",
+          "dateCreated": "2017-07-24T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/Space Science Institute",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21622/PIA21622~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA21622"
+        },
+        {
+          "nasaId": "PIA21617",
+          "title": "Cassini \"Noodle\" Mosaic of Saturn",
+          "description": "This mosaic of images combines views captured by NASA's Cassini spacecraft as it made the first dive of the mission's Grand Finale on April 26, 2017. It shows a vast swath of Saturn's atmosphere, from the north polar vortex to the boundary of the hexagon-shaped jet stream, to details in bands and swirls at middle latitudes and beyond. The mosaic is a composite of 137 images captured as Cassini…",
+          "dateCreated": "2017-07-24T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/Space Science Institute/Hampton University",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21617/PIA21617~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA21617"
+        },
+        {
+          "nasaId": "PIA21899",
+          "title": "Polar Lights at Saturn Bid Cassini Farewell",
+          "description": "On Sept. 14, 2017, one day before making its final plunge into Saturn's atmosphere, NASA's Cassini spacecraft used its Ultraviolet Imaging Spectrograph, or UVIS, instrument to capture this final view of ultraviolet auroral emissions in the planet's north polar region. The view is centered on the north pole of Saturn, with lines of latitude visible for 80, 70 and 60 degrees. Lines of longitude are…",
+          "dateCreated": "2017-10-16T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/University of Colorado/ University of Liege-LPAP",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21899/PIA21899~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA21899"
+        },
+        {
+          "nasaId": "PIA15501",
+          "title": "F Ring Patterns",
+          "description": "In this image from NASA Cassini spacecraft, the gravitational pull of Saturn moon Prometheus creates patterns in Saturn F ring.",
+          "dateCreated": "2012-04-23T21:00:02Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/SSI/QMUL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA15501/PIA15501~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA15501"
+        },
+        {
+          "nasaId": "PIA06538",
+          "title": "The Adventure Ahead",
+          "description": "Saturn shadow stretches across the rings in this image captured by NASA Cassini spacecraft.",
+          "dateCreated": "2004-12-08T13:57:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/Space Science Institute",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA06538/PIA06538~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA06538"
+        },
+        {
+          "nasaId": "PIA12542",
+          "title": "Swirling Clouds",
+          "description": "NASA Cassini spacecraft watches as clouds swirl through Saturn equatorial latitudes.",
+          "dateCreated": "2010-02-04T13:58:09Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/Space Science Institute",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA12542/PIA12542~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA12542"
+        },
+        {
+          "nasaId": "PIA17141",
+          "title": "Saturn Polar Jet",
+          "description": "Taken by NASA Cassini spacecraft, this image shows Saturn polar jet stream.",
+          "dateCreated": "2013-12-16T13:53:13Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech/Space Science Institute",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA17141/PIA17141~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA17141"
+        }
+      ]
+    },
+    "moon": {
+      "query": "Moon lunar surface",
+      "fetchedAt": "2026-12-14T06:44:45.685Z",
+      "images": [
+        {
+          "nasaId": "as11-37-5505",
+          "title": "Shadow of the Apollo 11 Lunar module silhouetted against Moon's surface",
+          "description": "AS11-37-5505 (20 July 1969) --- This photograph shows in fine detail the impressions in the lunar soil made by astronauts Neil A. Armstrong and Edwin E. Aldrin Jr. during their lunar surface extravehicular activity (EVA). While astronauts Armstrong, commander, and Aldrin, lunar module pilot, descended in the Lunar Module (LM) \"Eagle\" to explore the Sea of Tranquility region of the moon, astronaut…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-37-5505/as11-37-5505~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-37-5505"
+        },
+        {
+          "nasaId": "as11-37-5545",
+          "title": "Flag of the U.S. deployed on surface of the Moon",
+          "description": "AS11-37-5545 (20 July 1969) --- The flag of the United States, deployed on the surface of the moon, dominates this photograph taken from inside the Lunar Module (LM). The footprints of astronauts Neil A. Armstrong and Edwin E. Aldrin Jr. stand out very clearly. In the far background is the deployed black and white lunar surface television camera which televised the Apollo 11 lunar surface…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-37-5545/as11-37-5545~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-37-5545"
+        },
+        {
+          "nasaId": "as11-40-5874",
+          "title": "Apollo 11 Mission image - Astronaut Edwin Aldrin poses beside th",
+          "description": "AS11-40-5874 (20 July 1969) --- Astronaut Edwin E. Aldrin Jr., lunar module pilot of the first lunar landing mission, poses for a photograph beside the deployed United States flag during Apollo 11 extravehicular activity (EVA) on the lunar surface. The Lunar Module (LM) is on the left, and the footprints of the astronauts are clearly visible in the soil of the moon. Astronaut Neil A. Armstrong,…",
+          "dateCreated": "1969-07-21T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-40-5874/as11-40-5874~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-40-5874"
+        },
+        {
+          "nasaId": "as8-14-2392",
+          "title": "High-oblique view of Moon's surface showing earth rising above horizon",
+          "description": "AS8-14-2392 (21-27 Dec. 1968) --- High-oblique view of the moon's surface showing Earth rising above the lunar horizon, looking west-southwest, as photographed from the Apollo 8 spacecraft as it orbited the moon. The center of the picture is located at about 105 degrees east longitude and 13 degrees south latitude. The lunar surface probably has less pronounced color than indicated by this print.",
+          "dateCreated": "1968-12-22T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as8-14-2392/as8-14-2392~medium.jpg",
+          "source": "https://images.nasa.gov/details/as8-14-2392"
+        },
+        {
+          "nasaId": "6900956",
+          "title": "Saturn Apollo Program",
+          "description": "The first manned lunar landing mission, Apollo 11, launched from the Kennedy Space Center (KSC) in Florida via the Marshall Space Flight Center (MSFC) developed Saturn V launch vehicle on July 16, 1969 and safely returned to Earth on July 24, 1969. Aboard the space craft were astronauts Neil A. Armstrong, commander; Michael Collins, Command Module (CM) pilot; and Edwin E. (Buzz) Aldrin Jr., Lunar…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "MSFC",
+          "credit": "MSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/6900956/6900956~medium.jpg",
+          "source": "https://images.nasa.gov/details/6900956"
+        },
+        {
+          "nasaId": "as11-40-5866",
+          "title": "Apollo 11 Mission image - Astronaut Edwin Aldrin descends the Lu",
+          "description": "AS11-40-5866 (20 July 1969) --- Astronaut Edwin E. Aldrin Jr., lunar module pilot, egresses the Lunar Module (LM) \"Eagle\" and begins to descend the steps of the LM ladder as he prepares to walk on the moon. This photograph was taken by astronaut Neil A. Armstrong, commander, with a 70mm lunar surface camera during the Apollo 11 extravehicular activity (EVA). While astronauts Armstrong and Aldrin…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-40-5866/as11-40-5866~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-40-5866"
+        },
+        {
+          "nasaId": "as11-40-5875",
+          "title": "Astronaut Edwin Aldrin poses for photograph beside deployed U.S. flag",
+          "description": "AS11-40-5875 (20 July 1969) --- Astronaut Edwin E. Aldrin Jr., lunar module pilot of the first lunar landing mission, poses for a photograph beside the deployed United States flag during an Apollo 11 extravehicular activity (EVA) on the lunar surface. The Lunar Module (LM) is on the left, and the footprints of the astronauts are clearly visible in the soil of the moon. Astronaut Neil A.…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-40-5875/as11-40-5875~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-40-5875"
+        },
+        {
+          "nasaId": "as11-40-5863",
+          "title": "Astronaut Edwin Aldrin egresses lunar module on lunar surface",
+          "description": "AS11-40-5863 (20 July 1969) --- Astronaut Edwin E. Aldrin Jr., lunar module pilot, is photographed egressing the Lunar Module (LM) during the Apollo 11 extravehicular activity (EVA) on the moon. This photograph was taken by astronaut Neil A. Armstrong, commander, with a 70mm lunar surface camera. While astronauts Armstrong and Aldrin descended in the Lunar Module (LM) \"Eagle\" to explore the Sea…",
+          "dateCreated": "1969-07-20T00:00:00Z",
+          "center": "JSC",
+          "credit": "JSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/as11-40-5863/as11-40-5863~medium.jpg",
+          "source": "https://images.nasa.gov/details/as11-40-5863"
+        }
+      ]
+    },
+    "venus": {
+      "query": "Venus Magellan",
+      "fetchedAt": "2026-12-14T06:44:47.335Z",
+      "images": [
+        {
+          "nasaId": "PIA00207",
+          "title": "Venus - Magellan and Arecibo Comparison",
+          "description": "This image shows a comparison between NASA Magellan image right and the highest resolution Earth-based Arecibo radar image of Venus. http://photojournal.jpl.nasa.gov/catalog/PIA00207",
+          "dateCreated": "1996-02-05T14:15:52Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00207/PIA00207~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA00207"
+        },
+        {
+          "nasaId": "PIA00465",
+          "title": "Venus - Comparison of Venera and Magellan Resolutions",
+          "description": "These radar images show an identical area on Venus (centered at 110 degrees longitude and 64 degrees north latitude) as imaged by the U.S. NASA Magellan spacecraft in 1991 (left) and the U.S.S.R. Venera 15/16 spacecraft in the early 1980's (right). Illumination is from the left (or west) in the Magellan image (left) and from the right (or east) in the Venera image (right). Differences in apparent…",
+          "dateCreated": "1996-09-26T10:20:54Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00465/PIA00465~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA00465"
+        },
+        {
+          "nasaId": "PIA00248",
+          "title": "Venus - Aphrodite Terra",
+          "description": "Landslides on Venus! The image on the left was taken in late November of 1990 during Magellan first trip around Venus. The image on the right was taken July 23, as the Magellan spacecraft passed over the region for the second time. http://photojournal.jpl.nasa.gov/catalog/PIA00248",
+          "dateCreated": "1996-03-14T03:12:22Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00248/PIA00248~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA00248"
+        },
+        {
+          "nasaId": "PIA00008",
+          "title": "Hemispheric View of Venus Centered at the South Pole",
+          "description": "This hemispheric view of Venus, as revealed by more than a decade of radar investigations culminating in the 1990-1994 Magellan mission, is centered on the North Pole. NASA Magellan spacecraft imaged more than 98% of Venus. http://photojournal.jpl.nasa.gov/catalog/PIA00008",
+          "dateCreated": "1996-06-03T17:05:05Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/USGS",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00008/PIA00008~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA00008"
+        },
+        {
+          "nasaId": "PIA00478",
+          "title": "Venus - Global View Centered at 180 degrees",
+          "description": "This global view of the surface of Venus is centered at 180 degrees east longitude. Magellan synthetic aperture radar mosaics from the first cycle of Magellan mapping, and a 5 degree latitude-longitude grid, are mapped onto a computer-simulated globe to create this image. Data gaps are filled with Pioneer-Venus Orbiter data, or a constant mid-range value. The image was produced by the Solar…",
+          "dateCreated": "1996-11-26T15:14:24Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00478/PIA00478~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA00478"
+        },
+        {
+          "nasaId": "PIA00109",
+          "title": "Venus - 3-D Perspective View of Idem-Kuva",
+          "description": "A corona is displayed in this computer-simulated view from NASA's Magellan spacecraft of the surface of Venus. http://photojournal.jpl.nasa.gov/catalog/PIA00109",
+          "dateCreated": "1996-02-02T11:34:54Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00109/PIA00109~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA00109"
+        },
+        {
+          "nasaId": "PIA00234",
+          "title": "Venus - 3-D Perspective View of Gula Mons",
+          "description": "Gula Mons is displayed in this computer-simulated view from NASA Magellan spacecraft of the surface of Venus. http://photojournal.jpl.nasa.gov/catalog/PIA00234",
+          "dateCreated": "1996-02-08T12:54:36Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00234/PIA00234~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA00234"
+        },
+        {
+          "nasaId": "PIA00089",
+          "title": "Venus - Eistla Region",
+          "description": "This image from NASA Magellan spacecraft is of an area located in the Eistla Region of Venus in the southern hemisphere. http://photojournal.jpl.nasa.gov/catalog/PIA00089",
+          "dateCreated": "1996-01-29T14:36:51Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00089/PIA00089~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA00089"
+        }
+      ]
+    },
+    "mercury": {
+      "query": "Mercury MESSENGER",
+      "fetchedAt": "2026-12-14T06:44:48.320Z",
+      "images": [
+        {
+          "nasaId": "PIA10942",
+          "title": "MESSENGER Discovers Volcanoes on Mercury",
+          "description": "MESSENGER Discovers Volcanoes on Mercury",
+          "dateCreated": "2008-07-11T20:28:28Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA10942/PIA10942~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA10942"
+        },
+        {
+          "nasaId": "PIA12264",
+          "title": "Today, MESSENGER Flies by Mercury!",
+          "description": "Today, MESSENGER Flies by Mercury!",
+          "dateCreated": "2009-09-29T17:00:52Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA12264/PIA12264~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA12264"
+        },
+        {
+          "nasaId": "PIA13823",
+          "title": "MESSENGER Explores Mercury - In Color",
+          "description": "MESSENGER Explores Mercury - In Color",
+          "dateCreated": "2011-01-25T22:23:26Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA13823/PIA13823~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA13823"
+        },
+        {
+          "nasaId": "PIA11220",
+          "title": "MESSENGER and Mercury - Soon to Meet Again!",
+          "description": "MESSENGER and Mercury - Soon to Meet Again!",
+          "dateCreated": "2008-09-22T18:00:31Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Arizona State University/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11220/PIA11220~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA11220"
+        },
+        {
+          "nasaId": "PIA11403",
+          "title": "MESSENGER Enhanced Coverage of Mercury Surface",
+          "description": "MESSENGER Enhanced Coverage of Mercury Surface",
+          "dateCreated": "2008-10-29T18:28:10Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11403/PIA11403~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA11403"
+        },
+        {
+          "nasaId": "PIA11246",
+          "title": "MESSENGER Gathers Unprecedented Data about Mercury Surface",
+          "description": "MESSENGER Gathers Unprecedented Data about Mercury Surface",
+          "dateCreated": "2008-10-07T16:00:02Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11246/PIA11246~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA11246"
+        },
+        {
+          "nasaId": "PIA11219",
+          "title": "Exploring Mercury Surface with MESSENGER Color Images",
+          "description": "Exploring Mercury Surface with MESSENGER Color Images",
+          "dateCreated": "2008-09-16T18:00:31Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Arizona State   University/Carnegie Institution of Washington. Image reproduced courtesy   of <i>Science/AAAS</i>.",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11219/PIA11219~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA11219"
+        },
+        {
+          "nasaId": "PIA11769",
+          "title": "MESSENGER Discovers an Unusual Large Basin on Mercury",
+          "description": "MESSENGER Discovers an Unusual Large Basin on Mercury",
+          "dateCreated": "2008-12-15T18:28:13Z",
+          "center": "JPL",
+          "credit": "NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of    Washington",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11769/PIA11769~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA11769"
+        }
+      ]
+    },
+    "uranus": {
+      "query": "Uranus planet",
+      "fetchedAt": "2026-12-14T06:44:49.221Z",
+      "images": [
+        {
+          "nasaId": "PIA01282",
+          "title": "Hubble Observes the Planet Uranus",
+          "description": "This NASA Hubble Space Telescope image of the planet Uranus reveals the planet rings and bright clouds and a high altitude haze above the planet south pole.",
+          "dateCreated": "1998-08-02T11:09:39Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/STScI",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01282/PIA01282~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA01282"
+        },
+        {
+          "nasaId": "PIA01360",
+          "title": "Uranus, Toward the Planet Pole of Rotation",
+          "description": "These two pictures of Uranus were compiled from images recorded by NASA Voyager 2 on Jan. 1O, 1986. This view is toward the planet pole of rotation, which lies just left of center. The image on the right is a false-color image.",
+          "dateCreated": "1998-12-05T15:00:05Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01360/PIA01360~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA01360"
+        },
+        {
+          "nasaId": "PIA18182",
+          "title": "Uranus as seen by NASA Voyager 2",
+          "description": "This is an image of the planet Uranus taken by the spacecraft Voyager 2 in 1986.",
+          "dateCreated": "1986-12-18T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/JPL-Caltech",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA18182/PIA18182~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA18182"
+        },
+        {
+          "nasaId": "PIA01281",
+          "title": "Hubble Observes the Moons and Rings of Uranus",
+          "description": "This NASA Hubble Space Telescope image of the planet Uranus reveals the planet rings, at least five of the inner moons, and bright clouds in the planet southern hemisphere.",
+          "dateCreated": "1998-08-02T11:09:38Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/STScI",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01281/PIA01281~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA01281"
+        },
+        {
+          "nasaId": "PIA00143",
+          "title": "Uranus - Final Image",
+          "description": "This view of pale blue-green Uranus was recorded by NASA's Voyager 2 on Jan 25, 1986, as the spacecraft left the planet behind. The thin crescent of Uranus is seen here between the spacecraft, the planet and the Sun. http://photojournal.jpl.nasa.gov/catalog/PIA00143",
+          "dateCreated": "1996-01-29T14:52:16Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00143/PIA00143~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA00143"
+        },
+        {
+          "nasaId": "PIA01283",
+          "title": "Hubble the Rotation of Uranus",
+          "description": "These three NASA Hubble Space Telescope images of the planet Uranus reveal the motion of a pair of bright clouds in the planet southern hemisphere, and a high altitude haze that forms a cap above the planet south pole.",
+          "dateCreated": "1998-08-02T11:09:41Z",
+          "center": "JPL",
+          "credit": "NASA/JPL/STScI",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01283/PIA01283~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA01283"
+        },
+        {
+          "nasaId": "PIA01984",
+          "title": "Uranus Rings",
+          "description": "NASA Voyager 2 took this wide-angle image of Uranus rings as the spacecraft neared the plane of the rings less than an hour before closest approach to the planet.",
+          "dateCreated": "1999-06-30T10:03:04Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01984/PIA01984~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA01984"
+        },
+        {
+          "nasaId": "PIA01985",
+          "title": "Rings of Uranus",
+          "description": "This silhouetted image of the rings of Uranus was taken by NASA Voyager 2 spacecraft on Jan. 24, 1986, just 27 minutes before its closest approach to the planet.",
+          "dateCreated": "1999-06-30T10:03:01Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01985/PIA01985~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA01985"
+        }
+      ]
+    },
+    "neptune": {
+      "query": "Neptune Voyager",
+      "fetchedAt": "2026-12-14T06:44:50.018Z",
+      "images": [
+        {
+          "nasaId": "PIA01493",
+          "title": "Neptune Rings",
+          "description": "In Neptune outermost ring, 39,000 miles out, material mysteriously clumps into three arcs. Voyager 2 acquired this image as it encountered Neptune in August of 1989.",
+          "dateCreated": "1998-10-30T15:11:01Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01493/PIA01493~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA01493"
+        },
+        {
+          "nasaId": "PIA02210",
+          "title": "Neptune",
+          "description": "This contrast enhanced color picture of Neptune was acquired by NASA Voyager 2 on Aug. 14, 1989. As Voyager 2 approached Neptune, rapidly increasing image resolution is revealed striking new details. Bright, wispy clouds are seen overlying the Great Dar",
+          "dateCreated": "1999-08-19T14:15:01Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA02210/PIA02210~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA02210"
+        },
+        {
+          "nasaId": "PIA01539",
+          "title": "Post-encounter View of Neptune South Pole",
+          "description": "NASA Voyager 2 post-encounter view of Neptune south pole as the spacecraft sped away on a southward trajectory.",
+          "dateCreated": "1999-05-08T22:40:26Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01539/PIA01539~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA01539"
+        },
+        {
+          "nasaId": "PIA01993",
+          "title": "Neptune - Two Images",
+          "description": "These two images of Neptune were taken by NASA Voyager 2 narrow angle camera when the spacecraft was about 12 million km 7.5 million miles from Neptune.",
+          "dateCreated": "1999-07-25T14:15:11Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01993/PIA01993~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA01993"
+        },
+        {
+          "nasaId": "PIA02215",
+          "title": "Crescents of Neptune and Triton",
+          "description": "This dramatic view of the crescents of Neptune and Triton was acquired by Voyager 2 approximately 3 days, 6 and one-half hours after its closest approach to Neptune north is to the right.",
+          "dateCreated": "1999-08-23T22:20:31Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA02215/PIA02215~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA02215"
+        },
+        {
+          "nasaId": "PIA02220",
+          "title": "Neptune Shadows",
+          "description": "This image of Neptune shows the discovery of shadows in Neptune atmosphere, shadows cast onto a deep cloud band by small elevated clouds. They are the first cloud shadows ever seen by NASA Voyager on any planet.",
+          "dateCreated": "1999-10-15T15:00:04Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA02220/PIA02220~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA02220"
+        },
+        {
+          "nasaId": "PIA01996",
+          "title": "Neptune - Closest Approach",
+          "description": "This image of Neptune south polar region was obtained by NASA Voyager on Aug. 23, 1989. The image shows the discovery of shadows in Neptune atmosphere, shadows cast onto a deep cloud bank by small elevated clouds.",
+          "dateCreated": "1999-07-25T14:15:20Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA01996/PIA01996~thumb.jpg",
+          "source": "https://images.nasa.gov/details/PIA01996"
+        },
+        {
+          "nasaId": "PIA00049",
+          "title": "Neptune - Great Dark Spot, Scooter, Dark Spot 2",
+          "description": "This photograph of Neptune was reconstructed from two images taken by NASA Voyager 2. At the north top is the Great Dark Spot. http://photojournal.jpl.nasa.gov/catalog/PIA00049",
+          "dateCreated": "1998-01-08T16:36:56Z",
+          "center": "JPL",
+          "credit": "NASA/JPL",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA00049/PIA00049~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA00049"
+        }
+      ]
+    },
+    "earth": {
+      "query": "Earth Blue Marble",
+      "fetchedAt": "2026-12-14T06:44:52.255Z",
+      "images": [
+        {
+          "nasaId": "GSFC_20171208_Archive_e001386",
+          "title": "Most Amazing High Definition Image of Earth - Blue Marble 2012",
+          "description": "January 25, 2012 *Updated February 2, 2012: According to Flickr, &quot;The western hemisphere Blue Marble 2012 image has rocketed up to over 3.1 million views making it one of the all time most viewed images on the site after only one week.&quot; A 'Blue Marble' image of the Earth taken from the VIIRS instrument aboard NASA's most recently launched Earth-observing satellite - Suomi NPP. This…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001386/GSFC_20171208_Archive_e001386~medium.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001386"
+        },
+        {
+          "nasaId": "PIA18033",
+          "title": "Earth",
+          "description": "Behold one of the more detailed images of the Earth yet created. This Blue Marble Earth montage shown above -- created from photographs taken by the Visible/Infrared Imager Radiometer Suite (VIIRS) instrument on board the new Suomi NPP satellite -- shows many stunning details of our home planet. The Suomi NPP satellite was launched last October and renamed last week after Verner Suomi, commonly…",
+          "dateCreated": "2012-01-30T23:52:16Z",
+          "center": "JPL",
+          "credit": "NASA",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA18033/PIA18033~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA18033"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e002131",
+          "title": "NASA Blue Marble 2007 West",
+          "description": "RELEASE DATE: OCTOBER 9, 2007 Credit: NASA/Goddard Space Flight Center/Reto Stöckli A day’s clouds. The shape and texture of the land. The living ocean. City lights as a beacon of human presence across the globe. This amazingly beautiful view of Earth from space is a fusion of science and art, a showcase for the remote-sensing technology that makes such views possible, and a testament to the…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002131/GSFC_20171208_Archive_e002131~medium.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002131"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e002130",
+          "title": "NASA Blue Marble 2007 East",
+          "description": "RELEASE DATE: OCTOBER 9, 2007 Credit: NASA/Goddard Space Flight Center/Reto Stöckli A day’s clouds. The shape and texture of the land. The living ocean. City lights as a beacon of human presence across the globe. This amazingly beautiful view of Earth from space is a fusion of science and art, a showcase for the remote-sensing technology that makes such views possible, and a testament to the…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e002130/GSFC_20171208_Archive_e002130~medium.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002130"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e001016",
+          "title": "Blue Marble, Eastern Hemisphere March 2014",
+          "description": "Of all the planets NASA has explored, none have matched the dynamic complexity of our own. Earth is constantly changing, and NASA are working constantly to explore and understand the planet on scales from local to global. Though Earth science has been a key part of NASA’s mission since the agency was founded in 1958, this year has been one of the peaks. Two new Earth-observing satellites have…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001016/GSFC_20171208_Archive_e001016~medium.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001016"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e001593",
+          "title": "Black Marble - City Lights 2012",
+          "description": "The night side of Earth twinkles with light, and the first thing to stand out is the cities. “Nothing tells us more about the spread of humans across the Earth than city lights,” asserts Chris Elvidge, a NOAA scientist who has studied them for 20 years. This new global view and animation of Earth’s city lights is a composite assembled from data acquired by the Suomi National Polar-orbiting…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001593/GSFC_20171208_Archive_e001593~small.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001593"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e001588",
+          "title": "Black Marble - City Lights 2012 [hd animation]",
+          "description": "The night side of Earth twinkles with light, and the first thing to stand out is the cities. “Nothing tells us more about the spread of humans across the Earth than city lights,” asserts Chris Elvidge, a NOAA scientist who has studied them for 20 years. This new global view and animation of Earth’s city lights is a composite assembled from data acquired by the Suomi National Polar-orbiting…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001588/GSFC_20171208_Archive_e001588~small.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001588"
+        },
+        {
+          "nasaId": "GSFC_20171208_Archive_e001587",
+          "title": "Black Marble - Americas",
+          "description": "NASA image acquired April 18 - October 23, 2012 This image of North and South America at night is a composite assembled from data acquired by the Suomi NPP satellite in April and October 2012. The new data was mapped over existing Blue Marble imagery of Earth to provide a realistic view of the planet. The nighttime view was made possible by the new satellite’s “day-night band” of the Visible…",
+          "dateCreated": "2017-12-08T00:00:00Z",
+          "center": "GSFC",
+          "credit": "GSFC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001587/GSFC_20171208_Archive_e001587~medium.jpg",
+          "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001587"
+        }
+      ]
+    },
+    "sun": {
+      "query": "Sun solar dynamics observatory",
+      "fetchedAt": "2026-12-14T06:44:52.776Z",
+      "images": [
+        {
+          "nasaId": "PIA26681",
+          "title": " Image of Sun From NASA's Solar Dynamics Observatory",
+          "description": "On Sept. 10, 2025, NASA's Solar Dynamics Observatory captured this image of the Sun. SDO is managed by NASA's Goddard Space Flight Center, Greenbelt, Maryland, for NASA's Science Mission Directorate in Washington. Its Atmosphere Imaging Assembly was built by the Lockheed Martin Solar Astrophysics Laboratory in Palo Alto, California. https://photojournal.jpl.nasa.gov/catalog/PIA26681",
+          "dateCreated": "2025-09-15T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/Solar Dynamics Observatory",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA26681/PIA26681~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA26681"
+        },
+        {
+          "nasaId": "PIA17669",
+          "title": "Pulses from the Sun",
+          "description": "The dark region seen on the face of the sun at the end of March 2013 is a coronal hole just above and to the right of the middle of the picture, which is a source of fast solar wind leaving the sun in this image from NASA Solar Dynamic Observatory.",
+          "dateCreated": "2014-02-11T15:20:02Z",
+          "center": "JPL",
+          "credit": "NASA/SDO/AIA",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA17669/PIA17669~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA17669"
+        },
+        {
+          "nasaId": "PIA17914",
+          "title": "Substantial Coronal Hole",
+          "description": "A large, dark coronal hole at the bottom of the Sun has been the most dominant feature this week Jan. 29, 2014 as seen by NASA GSFC Solar Dynamics Observatory.",
+          "dateCreated": "2015-01-29T22:11:46Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/Solar Dynamics Observatory",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA17914/PIA17914~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA17914"
+        },
+        {
+          "nasaId": "PIA22662",
+          "title": "Magnetic Field Portrayed",
+          "description": "NASA's Solar Dynamics Observatory (SDO) scientists use their computer models to generate a view of the sun's magnetic field (Aug. 10, 2018). We took the opportunity to compare an extreme ultraviolet view of the sun with the same image showing the superimposed field lines. The bright active region right at the central area of the sun clearly shows a concentration of field lines, as well as the…",
+          "dateCreated": "2018-08-14T00:00:00Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/Solar Dynamics Observatory",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA22662/PIA22662~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA22662"
+        },
+        {
+          "nasaId": "PIA11237",
+          "title": "Churning Prominence",
+          "description": "On Jan. 23-24, 2017, NASA Solar Dynamics Observatory watched as a solar prominence rose up along the edge of the sun and twisted and churned for about two days before falling apart. The dynamic action was generated by competing magnetic forces. The images were taken in a wavelength extreme ultraviolet light that observes activity close to the solar surface, perfect for capturing prominences,…",
+          "dateCreated": "2017-01-30T21:11:58Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/Solar Dynamics Observatory",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA11237/PIA11237~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA11237"
+        },
+        {
+          "nasaId": "PIA19950",
+          "title": "A Triumvirate: Three Coronal Holes",
+          "description": "Three substantial coronal holes rotated across the face of the Sun the week of Sept. 8-10, 2015 as seen by NASA Solar Dynamics Observatory. Coronal holes are areas where the Sun magnetic field is open and a source of streaming solar wind. They appear darker in extreme ultraviolet light because there is less material in the hole areas being imaged in this specific wavelength of light. It is a…",
+          "dateCreated": "2015-09-10T18:50:35Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/Solar Dynamics Observatory",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA19950/PIA19950~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA19950"
+        },
+        {
+          "nasaId": "PIA21582",
+          "title": "Spotless Sun",
+          "description": "NASA Solar Dynamics Observatory sees the sun has been virtually spotless, as in no sunspots, a 11-day spotless stretch not seen since the last solar minimum many years ago. Movies are available at https://photojournal.jpl.nasa.gov/catalog/PIA21582",
+          "dateCreated": "2017-03-20T19:46:44Z",
+          "center": "JPL",
+          "credit": "Spotless_combo_best.tif",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA21582/PIA21582~medium.jpg",
+          "source": "https://images.nasa.gov/details/PIA21582"
+        },
+        {
+          "nasaId": "PIA19680",
+          "title": "Solar Activity Seen at Sunspot Site Tracked by Mars Rover",
+          "description": "An eruption from the surface of the sun is conspicuous in the lower left portion of this July 6, 2015, image from NASA's Earth-orbiting Solar Dynamics Observatory (SDO). It originates from a location on the surface where NASA's Curiosity Mars rover had been tracking a sunspot in late June and early July. This image was taken by the Atmosphere Imaging Assembly on SDO using the instrument's…",
+          "dateCreated": "2015-07-10T15:49:42Z",
+          "center": "JPL",
+          "credit": "NASA/GSFC/SDO",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA19680/PIA19680~small.jpg",
+          "source": "https://images.nasa.gov/details/PIA19680"
+        }
+      ]
+    }
+  }
+}

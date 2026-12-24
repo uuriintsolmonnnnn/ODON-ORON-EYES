@@ -4,18 +4,20 @@ import { Scene, sceneDays } from './scenes';
 
 export type CameraMode = 'UNIVERSE' | 'ORBIT' | 'LANDING' | 'FOCUS' | 'SKY';
 export type Lang = 'mn' | 'en';
+/** localStorage key for the chosen language (shared by every page) */
+export const LANG_KEY = 'odon-oron-lang';
 
 /** Time rates in simulated days per real second (NASA Eyes style) */
-export const TIME_RATES: { days: number; label: string }[] = [
-    { days: 1 / 86400, label: 'Real time' },
-    { days: 1 / 1440, label: '1 min / sec' },
-    { days: 1 / 96, label: '15 min / sec' },
-    { days: 1 / 24, label: '1 hour / sec' },
-    { days: 0.25, label: '6 hours / sec' },
-    { days: 1, label: '1 day / sec' },
-    { days: 7, label: '1 week / sec' },
-    { days: 30.44, label: '1 month / sec' },
-    { days: 365.25, label: '1 year / sec' },
+export const TIME_RATES: { days: number; label: string; mn: string }[] = [
+    { days: 1 / 86400, label: 'Real time', mn: 'Бодит хурдаар' },
+    { days: 1 / 1440, label: '1 min / sec', mn: 'Секундэд 1 минут' },
+    { days: 1 / 96, label: '15 min / sec', mn: 'Секундэд 15 минут' },
+    { days: 1 / 24, label: '1 hour / sec', mn: 'Секундэд 1 цаг' },
+    { days: 0.25, label: '6 hours / sec', mn: 'Секундэд 6 цаг' },
+    { days: 1, label: '1 day / sec', mn: 'Секундэд 1 өдөр' },
+    { days: 7, label: '1 week / sec', mn: 'Секундэд 1 долоо хоног' },
+    { days: 30.44, label: '1 month / sec', mn: 'Секундэд 1 сар' },
+    { days: 365.25, label: '1 year / sec', mn: 'Секундэд 1 жил' },
 ];
 const DEFAULT_RATE = 1; // 1-based index → real time (LIVE)
 
@@ -129,7 +131,13 @@ export const useAppStore = create<AppState>((set, get) => ({
             return { ...base, cameraMode, selectedObject: target, activePlanet: target, flightId: s.flightId + 1 };
         }),
         setCameraDistanceKm: (cameraDistanceKm) => set({ cameraDistanceKm }),
-        setLang: (lang) => set({ lang }),
+        setLang: (lang) => {
+            set({ lang });
+            if (typeof window !== 'undefined') {
+                try { window.localStorage.setItem(LANG_KEY, lang); } catch { /* storage may be blocked */ }
+                document.documentElement.lang = lang;
+            }
+        },
         applyScene: (scene, opts = {}) => set((s) => {
             const days = sceneDays(scene);
             const sky = scene.mode === 'SKY';

@@ -6,12 +6,17 @@ import { SOLAR_SYSTEM_DATA, BODY_ORDER } from '@/lib/data';
 import { dateToDays, daysToDate } from '@/lib/kepler';
 import { NAMES } from '@/lib/events';
 import { t } from '@/lib/i18n';
+import { termShort } from '@/lib/glossary';
+import type { Lang } from '@/lib/store';
+import { LangSwitch } from './LangSwitch';
 
-const fmtKm = (km: number) => {
-    if (km >= 1.496e8 * 0.1) return `${(km / 1.495978707e8).toFixed(km > 1.5e9 ? 1 : 3)} AU`;
-    if (km >= 1e6) return `${(km / 1e6).toFixed(2)} million km`;
-    return `${Math.round(km).toLocaleString('en-US')} km`;
+const fmtKm = (km: number, lang: Lang) => {
+    if (km >= 1.496e8 * 0.1) return `${(km / 1.495978707e8).toFixed(km > 1.5e9 ? 1 : 3)} ${termShort('astronomical-unit', lang)}`;
+    if (km >= 1e6) return `${(km / 1e6).toFixed(2)} ${t('millionKm', lang)}`;
+    return `${Math.round(km).toLocaleString('en-US')} ${lang === 'mn' ? 'км' : 'km'}`;
 };
+
+const MN_MONTH = (m: number) => `${m + 1}-р сарын`;
 
 /* ---------------- Top: object navigator ---------------- */
 
@@ -47,6 +52,7 @@ function TimeController() {
     const rateIndex = useAppStore(s => s.rateIndex);
     const isPlaying = useAppStore(s => s.isPlaying);
     const actions = useAppStore(s => s.actions);
+    const lang = useAppStore(s => s.lang);
     const [mounted, setMounted] = useState(false);
     useEffect(() => setMounted(true), []);
 
@@ -54,7 +60,9 @@ function TimeController() {
     const isLive = isPlaying && rateIndex === 1 && Math.abs(time - dateToDays(Date.now())) < 60 / 86400;
     const rate = TIME_RATES[Math.abs(rateIndex) - 1];
 
-    const dateStr = mounted ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }) : '';
+    const dateStr = !mounted ? '' : lang === 'mn'
+        ? `${date.getFullYear()} оны ${MN_MONTH(date.getMonth())} ${date.getDate()}`
+        : date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
     const timeStr = mounted ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
     const tz = mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
 
@@ -70,27 +78,27 @@ function TimeController() {
             <div className="w-px h-10 bg-white/10" />
 
             <div className="flex items-center gap-1">
-                <button className={btn} onClick={actions.slower} title="Slower / reverse">
+                <button className={btn} onClick={actions.slower} title={t('slower', lang)}>
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z" /></svg>
                 </button>
                 <button
                     className="w-12 h-12 rounded-full flex items-center justify-center bg-white text-black hover:scale-105 transition-all"
                     onClick={actions.togglePlay}
-                    title={isPlaying ? 'Pause' : 'Play'}
+                    title={isPlaying ? t('pause', lang) : t('play', lang)}
                 >
                     {isPlaying
                         ? <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
                         : <svg className="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
                 </button>
-                <button className={btn} onClick={actions.faster} title="Faster">
+                <button className={btn} onClick={actions.faster} title={t('faster', lang)}>
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" /></svg>
                 </button>
             </div>
 
             <div className="flex flex-col min-w-[120px]">
-                <p className="text-[9px] text-white/40 font-bold uppercase tracking-[0.25em]">Rate</p>
+                <p className="text-[9px] text-white/40 font-bold uppercase tracking-[0.25em]">{t('rate', lang)}</p>
                 <p className={`text-sm font-bold tabular-nums ${rateIndex < 0 ? 'text-orange-300' : 'text-blue-300'}`}>
-                    {!isPlaying ? 'Paused' : `${rateIndex < 0 ? '−' : ''}${rate.label}`}
+                    {!isPlaying ? t('paused', lang) : `${rateIndex < 0 ? '−' : ''}${lang === 'mn' ? rate.mn : rate.label}`}
                 </p>
                 <input
                     type="range"
@@ -110,10 +118,10 @@ function TimeController() {
                 onClick={actions.goLive}
                 className={`px-3 py-1.5 rounded-full text-[10px] font-black tracking-[0.2em] border transition-all flex items-center gap-2
                     ${isLive ? 'border-green-400/60 text-green-300 bg-green-500/10' : 'border-white/15 text-white/60 hover:text-white hover:border-white/40'}`}
-                title="Jump to the current real time"
+                title={t('liveTitle', lang)}
             >
                 <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-green-400 animate-pulse' : 'bg-white/40'}`} />
-                LIVE
+                {t('live', lang).toUpperCase()}
             </button>
         </div>
     );
@@ -140,20 +148,25 @@ export function HUD() {
             <div className="flex justify-between items-start gap-4">
                 <div className="pointer-events-auto whitespace-nowrap">
                     <p className="text-sm font-black tracking-tighter text-white">ODON ORON <span className="text-blue-400">EYES</span></p>
-                    <p className="text-[9px] text-white/40 uppercase tracking-[0.25em]">Real-time</p>
+                    <p className="text-[9px] text-white/40 uppercase tracking-[0.25em]">{t('realTime', lang)}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                        <LangSwitch size="sm" />
+                        <a href="/today" className="text-[10px] text-white/50 hover:text-white underline-offset-2 hover:underline">{t('nasaTodayShort', lang)}</a>
+                        <a href="/glossary" className="text-[10px] text-white/50 hover:text-white underline-offset-2 hover:underline">{t('glossary', lang)}</a>
+                    </div>
                 </div>
 
                 <BodyNav />
 
                 <div className="flex gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
-                    <button onClick={() => actions.setCameraMode('UNIVERSE')} className={modeBtn(cameraMode === 'UNIVERSE')}>OVERVIEW</button>
-                    <button onClick={() => actions.setCameraMode('FOCUS')} className={modeBtn(cameraMode === 'FOCUS')}>FOCUS</button>
+                    <button onClick={() => actions.setCameraMode('UNIVERSE')} className={modeBtn(cameraMode === 'UNIVERSE')}>{t('overview', lang).toUpperCase()}</button>
+                    <button onClick={() => actions.setCameraMode('FOCUS')} className={modeBtn(cameraMode === 'FOCUS')}>{t('focus', lang).toUpperCase()}</button>
                     <button
                         onClick={() => actions.setCameraMode('LANDING')}
                         disabled={selectedObject === 'sun'}
                         className={`${modeBtn(cameraMode === 'LANDING')} disabled:opacity-30`}
                     >
-                        CLOSE-UP
+                        {t('closeUp', lang).toUpperCase()}
                     </button>
                 </div>
             </div>
@@ -175,7 +188,7 @@ export function HUD() {
                     </h3>
                     {cameraMode !== 'SKY' && (
                         <p className="text-[10px] text-white/50 tracking-[0.2em] uppercase tabular-nums">
-                            {selectedBody ? t('distSurface', lang) : t('distSun', lang)} · {fmtKm(distanceKm)}
+                            {selectedBody ? t('distSurface', lang) : t('distSun', lang)} · {fmtKm(distanceKm, lang)}
                         </p>
                     )}
                 </div>

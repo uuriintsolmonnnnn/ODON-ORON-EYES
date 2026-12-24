@@ -12,6 +12,7 @@
  * times to well under an hour. Eclipse entries are flagged `verify: true`.
  */
 import { SOLAR_SYSTEM_DATA } from './data';
+import { BODY_NAMES } from './glossary';
 import { jplPosition, moonPosition, gmstDeg, daysToDate, dateToDays, KM_PER_AU, Vector3 } from './kepler';
 
 const D2R = Math.PI / 180;
@@ -19,18 +20,8 @@ const OBL = 23.4392911 * D2R;
 
 export const OBSERVER = { name: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, lat: 47.9184, lon: 106.9177, utcOffsetH: 8 };
 
-export const NAMES: Record<string, { mn: string; en: string }> = {
-    sun: { mn: 'Нар', en: 'Sun' },
-    mercury: { mn: 'Буд', en: 'Mercury' },
-    venus: { mn: 'Сугар', en: 'Venus' },
-    earth: { mn: 'Дэлхий', en: 'Earth' },
-    moon: { mn: 'Сар', en: 'Moon' },
-    mars: { mn: 'Ангараг', en: 'Mars' },
-    jupiter: { mn: 'Бархасбадь', en: 'Jupiter' },
-    saturn: { mn: 'Санчир', en: 'Saturn' },
-    uranus: { mn: 'Тэнгэрийн ван', en: 'Uranus' },
-    neptune: { mn: 'Далай ван', en: 'Neptune' },
-};
+/** Body names come from the shared glossary (content/glossary.json). */
+export const NAMES: Record<string, { mn: string; en: string }> = BODY_NAMES;
 
 type Bi = { mn: string; en: string };
 

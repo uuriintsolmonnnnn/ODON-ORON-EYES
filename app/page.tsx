@@ -7,14 +7,17 @@ import { InfoPanel } from '@/components/ui/InfoPanel';
 import { FITSViewer } from '@/components/ui/FITSViewer';
 import { PythonLab } from '@/components/ui/PythonLab';
 import { SkyFeed } from '@/components/ui/SkyFeed';
+import { useAppStore } from '@/lib/store';
+import { t } from '@/lib/i18n';
 
 // Dynamic import for Three.js component to avoid SSR issues
 const UniverseCanvas = dynamic(() => import('@/components/engine/UniverseCanvas'), {
     ssr: false,
-    loading: () => <div className="w-full h-full flex items-center justify-center text-white/30">Init 3D Engine...</div>
+    loading: () => <div className="w-full h-full flex items-center justify-center text-white/30">Ачаалж байна · Loading</div>
 });
 
 export default function Home() {
+    const lang = useAppStore(s => s.lang);
     return (
         <main className="w-full h-screen relative overflow-hidden bg-black selection:bg-blue-500 selection:text-white">
             <div className="absolute inset-0 z-0">
@@ -33,7 +36,7 @@ export default function Home() {
                     ODON ORON <span className="text-blue-400">OPEN LAB</span>
                 </h1>
                 <p className="text-[10px] text-white/60 uppercase tracking-widest">
-                    Mongolia Astronomy Platform
+                    {t('platformTag', lang)}
                 </p>
             </div>
         </main>

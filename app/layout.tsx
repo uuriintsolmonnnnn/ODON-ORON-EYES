@@ -8,6 +8,7 @@ import "@fontsource/unbounded/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
+import { LangSync } from "@/components/ui/LangSwitch";
 
 export const metadata: Metadata = {
     title: "ODON ORON EYES — Нарны аймаг бодит цагаар",
@@ -21,7 +22,7 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="mn">
-            <body className="font-sans">{children}</body>
+            <body className="font-sans"><LangSync />{children}</body>
         </html>
     );
 }
