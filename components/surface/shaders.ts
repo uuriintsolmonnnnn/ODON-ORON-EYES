@@ -20,8 +20,11 @@ float plates(vec2 p){
     return smoothstep(0.015,0.11,b-a);
 }
 float relief(vec2 p, float d){
-    float s = vn(p*1.3)*0.10*exp(-d/220.0) + vn(p*5.1)*0.030*exp(-d/45.0) + vn(p*19.0)*0.008*exp(-d/12.0) + vn(p*61.0)*0.002*exp(-d/5.0);
-    if (slabs > 0.0) s += slabs * plates(p*0.62 + vn(p*0.9)*0.35) * 0.07 * exp(-d/90.0);
+    float s = vn(p*1.3)*0.10*exp(-d/220.0);
+    if (d < 180.0) s += vn(p*5.1)*0.030*exp(-d/45.0);
+    if (d < 50.0) s += vn(p*19.0)*0.008*exp(-d/12.0);
+    if (d < 20.0) s += vn(p*61.0)*0.002*exp(-d/5.0);
+    if (slabs > 0.0 && d < 350.0) s += slabs * plates(p*0.62 + vn(p*0.9)*0.35) * 0.07 * exp(-d/90.0);
     return s;
 }
 `;
@@ -43,9 +46,11 @@ export const GROUND_NORMAL = /* glsl */`#include <normal_fragment_maps>
 {
     float dist = length(cameraPosition - vW);
     float e = 0.012 + dist*0.0016;
+    if (dist < 900.0) {
     float h0 = relief(vW.xz, dist);
     vec2 g = vec2(relief(vW.xz+vec2(e,0.0), dist)-h0, relief(vW.xz+vec2(0.0,e), dist)-h0)/e;
     normal = normalize(normal - (viewMatrix*vec4(g.x,0.0,g.y,0.0)).xyz);
+    }
 }`;
 
 export const SKY_VERT = /* glsl */`

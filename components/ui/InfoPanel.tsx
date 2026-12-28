@@ -60,7 +60,9 @@ function LiveDistances({ id }: { id: string }) {
 }
 
 export function InfoPanel() {
-    const { selectedObject, actions, lang } = useAppStore();
+    const selectedObject = useAppStore(s => s.selectedObject);
+    const actions = useAppStore(s => s.actions);
+    const lang = useAppStore(s => s.lang);
 
     if (!selectedObject) return null;
 
@@ -69,7 +71,7 @@ export function InfoPanel() {
 
     return (
         <div className="absolute top-20 bottom-32 left-0 w-96 z-20 pointer-events-none px-6 flex flex-col justify-center">
-            <div className="bg-black/40 backdrop-blur-2xl border border-white/10 relative rounded-3xl p-6 max-h-full overflow-y-auto pointer-events-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in slide-in-from-left duration-500">
+            <div className="bg-black/75 border border-white/10 relative rounded-3xl p-6 max-h-full overflow-y-auto pointer-events-auto shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in slide-in-from-left duration-500">
                 <button
                     onClick={() => actions.selectObject(null)}
                     className="absolute top-6 right-6 text-white/40 hover:text-white transition-colors"

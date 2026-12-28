@@ -43,6 +43,7 @@ export default function Home() {
 
             {!landing && <><HUD /><InfoPanel /></>}
             <div className={landing ? 'hidden' : 'contents'}><SkyFeed /></div>
+            {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
             {onSurface && <SurfaceView key={landing.id} id={landing.id} />}
             <FITSViewer />
             <PythonLab />

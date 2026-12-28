@@ -6,7 +6,9 @@ import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 // Mock FITS data visualization
 // In a real app, this would use JS9 or a specific FITS library
 export function FITSViewer() {
-    const { isFITSViewerOpen, selectedObject, actions } = useAppStore();
+    const isFITSViewerOpen = useAppStore(s => s.isFITSViewerOpen);
+    const selectedObject = useAppStore(s => s.selectedObject);
+    const actions = useAppStore(s => s.actions);
 
     if (!isFITSViewerOpen || !selectedObject) return null;
 

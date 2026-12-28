@@ -43,7 +43,7 @@ interface AppState {
     /** id of the feed item / post currently shown in the 3D view */
     activeStory: string | null;
     /** Landing: first the camera dives at the planet, then the surface view opens */
-    landing: { id: string; phase: 'approach' | 'surface'; live: boolean } | null;
+    landing: { id: string; phase: 'approach' | 'fade' | 'surface'; live: boolean } | null;
     isFITSViewerOpen: boolean;
     isPythonLabOpen: boolean;
 
@@ -60,6 +60,7 @@ interface AppState {
         exitFocus: () => void;
         setCameraMode: (mode: CameraMode) => void;
         landOn: (id: string, opts?: { direct?: boolean }) => void;
+        fadeOut: () => void;
         touchDown: () => void;
         takeOff: () => void;
         setCameraDistanceKm: (km: number) => void;
@@ -147,6 +148,7 @@ export const useAppStore = create<AppState>((set, get) => ({
                 },
             }));
         },
+        fadeOut: () => set((s) => (s.landing?.phase === 'approach' ? { landing: { ...s.landing, phase: 'fade' } } : {})),
         touchDown: () => set((s) => (s.landing ? { landing: { ...s.landing, phase: 'surface' } } : {})),
         takeOff: () => set((s) => ({
             landing: null, instantCamera: false, cameraMode: 'FOCUS', flightId: s.flightId + 1,

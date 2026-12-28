@@ -47,7 +47,7 @@ export function SkyFeed() {
         return (
             <button
                 onClick={() => setOpen(true)}
-                className="absolute right-6 top-24 z-20 pointer-events-auto px-4 py-2 rounded-full bg-black/60 backdrop-blur-xl border border-white/15 text-[10px] font-bold tracking-[0.2em] uppercase text-white/80 hover:text-white"
+                className="absolute right-6 top-24 z-20 pointer-events-auto px-4 py-2 rounded-full bg-black/75 border border-white/15 text-[10px] font-bold tracking-[0.2em] uppercase text-white/80 hover:text-white"
             >
                 ✦ {t('skyNews', lang)}
             </button>
@@ -67,7 +67,7 @@ export function SkyFeed() {
 
     return (
         <div className="absolute right-6 top-24 bottom-32 w-[340px] z-20 pointer-events-none flex flex-col">
-            <div className="pointer-events-auto flex flex-col min-h-0 bg-black/55 backdrop-blur-2xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="pointer-events-auto flex flex-col min-h-0 bg-black/75 border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
                 {/* Header */}
                 <div className="px-5 pt-4 pb-3 flex items-center justify-between">
                     <div>

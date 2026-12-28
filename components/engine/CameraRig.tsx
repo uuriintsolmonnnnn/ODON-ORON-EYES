@@ -66,6 +66,22 @@ export function CameraRig() {
     const lastReport = useRef(0);
     const flightId = useAppStore(s => s.flightId);
     const sky = useRef<string[] | null>(null);
+    const zoom = useRef(0); // log-distance still to travel
+
+    // Mouse wheel / trackpad: collect the zoom and spread it over several frames
+    const canvas = useThree(s => s.gl.domElement);
+    useEffect(() => {
+        const onWheel = (e: WheelEvent) => {
+            if (e.target !== canvas) return;
+            e.preventDefault();
+            e.stopPropagation(); // OrbitControls would jump a whole step at once
+            if (flight.current || sky.current) return;
+            const px = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+            zoom.current = Math.max(-3, Math.min(3, zoom.current + Math.max(-240, Math.min(240, px)) * (e.ctrlKey ? 0.008 : 0.0016)));
+        };
+        window.addEventListener('wheel', onWheel, { capture: true, passive: false });
+        return () => window.removeEventListener('wheel', onWheel, { capture: true });
+    }, [canvas]);
 
     // Start a flight whenever the selection / mode changes
     useEffect(() => {
@@ -88,6 +104,7 @@ export function CameraRig() {
             cam.updateProjectionMatrix();
         }
 
+        zoom.current = 0;
         const id = selectedObject ?? 'sun';
         const body = SOLAR_SYSTEM_DATA[id];
         const target = getPositions(time)[id];
@@ -145,6 +162,7 @@ export function CameraRig() {
         if (f) {
             f.t += Math.min(delta, 0.1) / f.duration;
             const k = Math.min(f.t, 1);
+            if ((1 - k) * f.duration < 0.55) actions.fadeOut(); // only does something while landing
             const e = easeInOut(k);
             const tp = f.from.clone().lerp(target, e);
             const dist = Math.exp(f.L0 + (f.L1 - f.L0) * e + f.bump * Math.sin(Math.PI * e));
@@ -158,12 +176,21 @@ export function CameraRig() {
             if (k >= 1) {
                 flight.current = null;
                 ctl.enabled = true;
-                if (useAppStore.getState().landing?.phase === 'approach') actions.touchDown();
+                const phase = useAppStore.getState().landing?.phase;
+                if (phase && phase !== 'surface') actions.touchDown();
             }
         } else {
             // Lock onto the target as it moves
             camera.position.add(target.clone().sub(lastTarget.current));
             ctl.target.copy(target);
+            if (Math.abs(zoom.current) > 1e-4) {
+                const step = zoom.current * (1 - Math.exp(-Math.min(delta, 0.1) * 9));
+                zoom.current -= step;
+                const off = camera.position.clone().sub(target);
+                const min = body.radius * (id === 'sun' ? 1.6 : 1.04);
+                const d = Math.min(8000, Math.max(min, off.length() * Math.exp(step)));
+                camera.position.copy(target).addScaledVector(off.normalize(), d);
+            }
         }
         lastTarget.current.copy(target);
         ctl.minDistance = body.radius * (id === 'sun' ? 1.6 : 1.04);

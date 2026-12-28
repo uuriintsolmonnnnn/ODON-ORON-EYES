@@ -20,7 +20,7 @@ function BodyNav() {
     const select = useAppStore(s => s.actions.selectObject);
     const lang = useAppStore(s => s.lang);
     return (
-        <div className="flex items-center gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
+        <div className="flex items-center gap-1 bg-black/75 border border-white/10 rounded-full p-1 pointer-events-auto">
             {BODY_ORDER.map(id => {
                 const b = SOLAR_SYSTEM_DATA[id];
                 const active = selected === id;
@@ -42,8 +42,18 @@ function BodyNav() {
 
 /* ---------------- Bottom: time controller ---------------- */
 
+/** Simulation time for display: 10 updates a second is plenty for a clock */
+function useDisplayTime() {
+    const [time, setTime] = useState(() => useAppStore.getState().time);
+    useEffect(() => {
+        const id = setInterval(() => setTime(useAppStore.getState().time), 100);
+        return () => clearInterval(id);
+    }, []);
+    return time;
+}
+
 function TimeController() {
-    const time = useAppStore(s => s.time);
+    const time = useDisplayTime();
     const rateIndex = useAppStore(s => s.rateIndex);
     const isPlaying = useAppStore(s => s.isPlaying);
     const actions = useAppStore(s => s.actions);
@@ -61,7 +71,7 @@ function TimeController() {
     const btn = 'w-10 h-10 rounded-full flex items-center justify-center transition-all text-white/70 hover:text-white hover:bg-white/10';
 
     return (
-        <div className="pointer-events-auto bg-black/55 backdrop-blur-2xl border border-white/10 rounded-3xl px-6 py-3 flex items-center gap-6 shadow-2xl">
+        <div className="pointer-events-auto bg-black/75 border border-white/10 rounded-3xl px-6 py-3 flex items-center gap-6 shadow-2xl">
             <div className="flex flex-col items-center min-w-[190px]">
                 <p className="text-xl font-bold text-white tabular-nums tracking-wide">{dateStr}</p>
                 <p className="text-[11px] text-white/50 tabular-nums tracking-widest">{timeStr} <span className="text-white/30">{tz}</span></p>
@@ -145,7 +155,7 @@ export function HUD() {
 
                 <BodyNav />
 
-                <div className="flex gap-1 bg-black/55 backdrop-blur-xl border border-white/10 rounded-full p-1 pointer-events-auto">
+                <div className="flex gap-1 bg-black/75 border border-white/10 rounded-full p-1 pointer-events-auto">
                     <button onClick={() => actions.setCameraMode('UNIVERSE')} className={modeBtn(cameraMode === 'UNIVERSE')}>OVERVIEW</button>
                     <button onClick={() => actions.setCameraMode('FOCUS')} className={modeBtn(cameraMode === 'FOCUS')}>FOCUS</button>
                     <button

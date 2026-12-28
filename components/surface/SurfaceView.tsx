@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
 import { ChevronDown, ChevronUp, MoveUp, Rocket, ArrowBigUp } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
@@ -22,6 +23,7 @@ export default function SurfaceView({ id }: { id: string }) {
     const takeOff = useAppStore(s => s.actions.takeOff);
     const rock = site.kind === 'rock';
     const ctl = useRef<SurfaceControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
+    const [sharp, setSharp] = useState(1.25); // pixel density, adapted to the device
     const altRef = useRef<HTMLSpanElement>(null);
     const [landed, setLanded] = useState(false);
     const [black, setBlack] = useState(true);
@@ -32,6 +34,7 @@ export default function SurfaceView({ id }: { id: string }) {
     ctl.onAltitude = (m) => {
         if (altRef.current) altRef.current.textContent = `${m < 10 ? m.toFixed(1) : Math.round(m)} ${rock ? (lang === 'mn' ? 'м' : 'm') : (lang === 'mn' ? 'км' : 'km')}`;
     };
+    ctl.onReady = () => setBlack(false);
     ctl.onStepOut = () => {
         if (!rock) { setLanded(true); return; }
         setBlack(true); // brief blackout: from the cabin to the ground
@@ -45,7 +48,6 @@ export default function SurfaceView({ id }: { id: string }) {
     }, [takeOff]);
 
     useEffect(() => {
-        const fade = setTimeout(() => setBlack(false), 250);
         const held = new Set<string>();
         const sync = () => {
             ctl.forward = 0; ctl.strafe = 0;
@@ -64,7 +66,6 @@ export default function SurfaceView({ id }: { id: string }) {
         window.addEventListener('keyup', up);
         window.addEventListener('blur', blur);
         return () => {
-            clearTimeout(fade);
             window.removeEventListener('keydown', down);
             window.removeEventListener('keyup', up);
             window.removeEventListener('blur', blur);
@@ -100,10 +101,14 @@ export default function SurfaceView({ id }: { id: string }) {
             >
                 <Canvas
                     shadows={{ type: PCFSoftShadowMap }}
-                    dpr={[1, 1.5]}
+                    dpr={[Math.min(1, sharp), sharp]}
                     camera={{ fov: 62, near: 0.08, far: 26000, position: [0, 900, 0] }}
                     gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1, outputColorSpace: SRGBColorSpace }}
                 >
+                    <PerformanceMonitor bounds={() => [45, 58]} flipflops={2}
+                        onDecline={() => setSharp(s => Math.max(0.6, s - 0.2))}
+                        onIncline={() => setSharp(s => Math.min(1.5, s + 0.25))}
+                        onFallback={() => setSharp(s => Math.min(0.9, s))} />
                     <SurfaceScene site={site} ctl={ctl} instant={instant} showCraft={landed} />
                 </Canvas>
             </div>
@@ -112,7 +117,7 @@ export default function SurfaceView({ id }: { id: string }) {
 
             <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6">
                 <div className="flex justify-between items-start gap-3">
-                    <div className="max-w-[21rem] rounded-2xl bg-black/65 backdrop-blur-md border border-white/10 p-4 pointer-events-auto">
+                    <div className="max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
                                 <span className="block font-display text-xl font-bold text-white">{NAMES[id][lang]}</span>

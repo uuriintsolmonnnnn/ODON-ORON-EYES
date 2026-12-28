@@ -20,6 +20,7 @@ export interface SurfaceControls {
     forward: number; strafe: number; run: boolean; jump: boolean;
     dx: number; dy: number;
     onAltitude?: (m: number) => void;
+    onReady?: () => void;
     onStepOut?: () => void;
     onJump?: (m: number) => void;
 }
@@ -49,7 +50,7 @@ function polarGrid(rings: number, segs: number, r0: number, r1: number) {
 function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: number) => number }) {
     const t = site.terrain!;
     const geo = useMemo(() => {
-        const g = polarGrid(250, 360, 0.6, 9000);
+        const g = polarGrid(220, 320, 0.6, 9000);
         const p = g.attributes.position as BufferAttribute;
         for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
         g.computeVertexNormals();
@@ -208,7 +209,7 @@ function RingedSky({ site, sun }: { site: SurfaceSite; sun: Vector3 }) {
 
 function CloudSea({ site, sun }: { site: SurfaceSite; sun: Vector3 }) {
     const c = site.clouds!;
-    const geo = useMemo(() => polarGrid(230, 360, 0.25, 420), []);
+    const geo = useMemo(() => polarGrid(190, 300, 0.25, 420), []);
     const mat = useMemo(() => new ShaderMaterial({
         vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG,
         uniforms: {
@@ -231,61 +232,85 @@ function Walker({ site, height, ctl, instant }: {
     const camera = useThree(s => s.camera);
     const rock = site.kind === 'rock';
     const s = useRef({
-        t: instant ? DESCENT_S : 0, landed: false, x: 0, z: 0, y: 0, vy: 0, air: false, peak: 0, step: 0,
-        yaw: -MathUtils.degToRad(site.view.az), pitch: MathUtils.degToRad(site.view.pitch), clock: 0, report: 0,
+        t: instant ? DESCENT_S : 0, landed: false, x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, air: false,
+        ground: height(0, 0), dip: 0, dipV: 0, stride: 0, frames: 0, dt: 1 / 60,
+        yaw: -MathUtils.degToRad(site.view.az), pitch: MathUtils.degToRad(site.view.pitch),
+        toYaw: -MathUtils.degToRad(site.view.az), toPitch: MathUtils.degToRad(site.view.pitch), clock: 0, report: 0,
     }).current;
 
     useEffect(() => { camera.rotation.order = 'YXZ'; }, [camera]);
 
     useFrame((_, rawDt) => {
-        const dt = Math.min(rawDt, 0.05);
+        // The first frames compile shaders and upload the terrain: wait behind the fade
+        if (s.frames < 4) { s.frames++; if (s.frames === 4) ctl.onReady?.(); rawDt = 0; }
+        // Even out small timing jitter so steady motion looks steady
+        s.dt += (Math.min(rawDt, 0.1) - s.dt) * 0.25;
+        const dt = rawDt === 0 ? 0 : s.dt;
+        const ease = (rate: number) => 1 - Math.exp(-rate * dt);
         s.clock += dt;
-        s.yaw -= ctl.dx; ctl.dx = 0;
-        s.pitch = MathUtils.clamp(s.pitch - ctl.dy, -1.4, 1.45); ctl.dy = 0;
+
+        // Looking: the view glides after the pointer
+        s.toYaw -= ctl.dx; ctl.dx = 0;
+        s.toPitch = MathUtils.clamp(s.toPitch - ctl.dy, -1.4, 1.45); ctl.dy = 0;
+        s.yaw += (s.toYaw - s.yaw) * ease(14);
+        s.pitch += (s.toPitch - s.pitch) * ease(14);
 
         if (!s.landed) {
             s.t += dt;
             const k = Math.min(1, s.t / DESCENT_S);
-            const left = Math.pow(1 - k, 2.4);                 // braking: slower and slower
+            const left = Math.pow(1 - k, 2.6);                  // braking: slower and slower
             const alt = rock ? DESCENT_FROM * left : 60 * left; // m, or km above the clouds
-            const pitch = s.pitch - left * 0.55;
-            const shake = rock ? (1 - left) * 0.0016 * Math.sin(s.clock * 47) * (k < 0.99 ? 1 : 0) : 0;
-            camera.position.set(0, (rock ? EYE + height(0, 0) : 3.2) + alt, rock ? 0 : 0);
-            camera.rotation.set(pitch + shake, s.yaw + shake * 0.7, 0);
-            if (s.clock - s.report > 0.08) { s.report = s.clock; ctl.onAltitude?.(alt); }
-            if (k >= 1) { s.landed = true; ctl.jump = false; ctl.onAltitude?.(0); ctl.onStepOut?.(); }
+            camera.position.set(0, (rock ? EYE + s.ground : 3.2) + alt, 0);
+            camera.rotation.set(s.pitch - (1 - Math.pow(k, 1.6)) * 0.55, s.yaw, 0);
+            if (s.clock - s.report > 0.05) { s.report = s.clock; ctl.onAltitude?.(alt); }
+            if (k >= 1) { s.landed = true; s.clock = 0; ctl.jump = false; ctl.onAltitude?.(0); ctl.onStepOut?.(); }
             return;
         }
 
-        if (!rock) { // floating
-            camera.position.set(0, 3.2 + Math.sin(s.clock * 0.35) * 0.22, 0);
-            camera.rotation.set(s.pitch, s.yaw, Math.sin(s.clock * 0.27) * 0.012);
+        if (!rock) { // floating (starts from rest)
+            const w = Math.min(1, s.clock / 4);
+            camera.position.set(0, 3.2 + Math.sin(s.clock * 0.35) * 0.22 * w, 0);
+            camera.rotation.set(s.pitch, s.yaw, Math.sin(s.clock * 0.27) * 0.012 * w);
             return;
         }
 
-        const speed = ctl.run ? 4.2 : 1.9;
-        const len = Math.hypot(ctl.forward, ctl.strafe) || 1;
-        const f = ctl.forward / len, r = ctl.strafe / len;
-        const moving = ctl.forward !== 0 || ctl.strafe !== 0;
-        if (moving) {
-            const nx = s.x + (-Math.sin(s.yaw) * f + Math.cos(s.yaw) * r) * speed * dt;
-            const nz = s.z + (-Math.cos(s.yaw) * f - Math.sin(s.yaw) * r) * speed * dt;
-            const [bx, bz] = PROP;
-            if (Math.hypot(nx, nz) < WALK_LIMIT && Math.hypot(nx - bx, nz - bz) > 3.4) { s.x = nx; s.z = nz; }
-            if (!s.air) s.step += dt * speed * 3.4;
-        }
-        const g = height(s.x, s.z);
-        if (!s.air && ctl.jump) { s.air = true; s.vy = JUMP_SPEED; s.y = 0; s.peak = 0; }
+        // Walking: speed builds up and fades out; in the air you keep your momentum
+        const speed = ctl.run ? 4.6 : 2.1;
+        const len = Math.max(1, Math.hypot(ctl.forward, ctl.strafe));
+        const f = ctl.forward / len * speed, r = ctl.strafe / len * speed;
+        const wantX = -Math.sin(s.yaw) * f + Math.cos(s.yaw) * r;
+        const wantZ = -Math.cos(s.yaw) * f - Math.sin(s.yaw) * r;
+        const grip = ease(s.air ? 0.6 : (ctl.forward || ctl.strafe) ? 5 : 7);
+        s.vx += (wantX - s.vx) * grip;
+        s.vz += (wantZ - s.vz) * grip;
+        s.x += s.vx * dt; s.z += s.vz * dt;
+
+        // Slide around the craft and along the edge of the area instead of stopping dead
+        const px = s.x - PROP[0], pz = s.z - PROP[1], pd = Math.hypot(px, pz);
+        if (pd < PROP_R) { s.x = PROP[0] + px / pd * PROP_R; s.z = PROP[1] + pz / pd * PROP_R; }
+        const far = Math.hypot(s.x, s.z);
+        if (far > WALK_LIMIT) { s.x *= WALK_LIMIT / far; s.z *= WALK_LIMIT / far; }
+
+        // Feet follow the ground softly
+        s.ground += (height(s.x, s.z) - s.ground) * ease(9);
+
+        if (!s.air && ctl.jump) { s.air = true; s.vy = JUMP_SPEED; s.y = 0; }
         ctl.jump = false;
         if (s.air) {
             s.y += s.vy * dt - 0.5 * site.gravity * dt * dt;
             s.vy -= site.gravity * dt;
-            s.peak = Math.max(s.peak, s.y);
-            if (s.y <= 0) { s.y = 0; s.air = false; ctl.onJump?.((JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity)); }
+            if (s.y <= 0) {
+                s.y = 0; s.air = false; s.dipV = -0.75;         // knees give a little
+                ctl.onJump?.((JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity));
+            }
         }
-        const bob = s.air ? 0 : Math.abs(Math.sin(s.step)) * 0.045;
-        const ty = g + EYE + s.y + bob;
-        camera.position.set(s.x, ty, s.z);
+        s.dipV += (-s.dip * 130 - s.dipV * 17) * Math.min(dt, 0.04);
+        s.dip += s.dipV * Math.min(dt, 0.04);
+
+        const v = Math.hypot(s.vx, s.vz);
+        if (!s.air) s.stride += v * dt * 2.3;
+        const bob = s.air ? 0 : Math.sin(s.stride * 2) * 0.016 * Math.min(1, v / 2);
+        camera.position.set(s.x, s.ground + EYE + s.y + s.dip + bob, s.z);
         camera.rotation.set(s.pitch, s.yaw, 0);
     }, -1);
     return null;
@@ -293,6 +318,7 @@ function Walker({ site, height, ctl, instant }: {
 
 /** Where the lander / ger stands, relative to the visitor */
 let PROP: [number, number] = [0, 0];
+const PROP_R = 3.6;
 
 export function SurfaceScene({ site, ctl, instant, showCraft }: {
     site: SurfaceSite; ctl: SurfaceControls; instant: boolean; showCraft: boolean;
@@ -318,7 +344,12 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
         return () => { scene.fog = null; };
     }, [scene, site, rock]);
 
-    // Sharp shadows near the visitor
+    // Sharp shadows near the visitor. The Sun and the rocks don't move, so the shadow map
+    // is redrawn only when the visitor has walked a few metres or the scene changes.
+    const gl = useThree(s => s.gl);
+    const shadowAt = useRef({ x: NaN, z: NaN, warm: 0 });
+    useEffect(() => { gl.shadowMap.autoUpdate = false; }, [gl]);
+    useEffect(() => { shadowAt.current.warm = 0; }, [showCraft]);
     useFrame(({ camera }) => {
         const l = light.current;
         if (!l) return;
@@ -326,6 +357,8 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
         l.target.position.set(x, 0, z);
         l.position.set(x, 0, z).addScaledVector(sun, 200);
         l.target.updateMatrixWorld();
+        const at = shadowAt.current;
+        if (at.x !== x || at.z !== z || at.warm < 6) { at.x = x; at.z = z; at.warm++; gl.shadowMap.needsUpdate = true; }
     });
 
     return (

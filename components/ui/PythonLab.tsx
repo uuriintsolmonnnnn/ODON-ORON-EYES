@@ -4,7 +4,9 @@ import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 
 export function PythonLab() {
-    const { isPythonLabOpen, selectedObject, actions } = useAppStore();
+    const isPythonLabOpen = useAppStore(s => s.isPythonLabOpen);
+    const selectedObject = useAppStore(s => s.selectedObject);
+    const actions = useAppStore(s => s.actions);
 
     if (!isPythonLabOpen || !selectedObject) return null;
 
