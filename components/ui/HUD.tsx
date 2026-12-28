@@ -72,7 +72,7 @@ function Clock({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
                 <span>{p2(d.getHours())}:{p2(d.getMinutes())}</span>
             </button>
             {open && (
-                <div className="ui-in fixed inset-x-5 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[19rem] rounded-2xl bg-[#0c0e12]/95 border border-white/10 p-5">
+                <div className="ui-in fixed inset-x-5 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[19rem] rounded-2xl bg-[#0c0e12] border border-white/10 p-5">
                     <p className="font-title font-light text-3xl text-white tabular-nums">{date}</p>
                     <p className="mt-1 text-[15px] text-white/65 tabular-nums">{p2(d.getHours())}:{p2(d.getMinutes())}:{p2(d.getSeconds())}</p>
                     <div className="mt-5 flex items-center justify-center gap-3">

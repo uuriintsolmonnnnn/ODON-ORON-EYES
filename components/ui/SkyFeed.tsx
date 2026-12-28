@@ -56,7 +56,7 @@ export function SkyFeed({ onClose, closeIcon }: { onClose: () => void; closeIcon
 
     return (
         <aside className="ui-in absolute inset-0 md:inset-auto md:right-6 md:top-24 md:bottom-32 md:w-[380px] z-20 flex flex-col">
-            <div className="pointer-events-auto flex flex-col min-h-0 flex-1 bg-[#0c0e12]/95 md:border border-white/10 md:rounded-2xl overflow-hidden">
+            <div className="pointer-events-auto flex flex-col min-h-0 flex-1 bg-[#0c0e12] md:border border-white/10 md:rounded-2xl overflow-hidden">
                 <div className="px-6 pt-5 flex items-start justify-between">
                     <div>
                         <h2 className="font-title font-light text-[28px] leading-tight text-white">{t('skyNews', lang)}</h2>
