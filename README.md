@@ -16,6 +16,7 @@ npm run dev          # http://localhost:3000
 |---|---|---|
 | Ephemeris | `lib/kepler.ts`, `lib/ephemeris.ts` | JPL Keplerian elements (1800–2050) + Moon with perturbations. Opens in **LIVE** real time. |
 | 3D engine | `components/engine/*` | True-scale planets, night lights, atmospheres, ring shadows, Milky Way aligned to the real sky, NASA-Eyes camera, **SKY** mode (view from Earth). |
+| Landing | `lib/surface.ts`, `components/surface/*` | First-person view on every planet and the Moon: descent, walking, jumping under real gravity. Share links: `/?land=mars&lang=en`. |
 | Sky events | `lib/events.ts` | Moon phases, supermoons, oppositions, elongations, conjunctions, seasons, eclipses (candidates), meteor showers + when/where to look from Ulaanbaatar. |
 | Feed | `components/ui/SkyFeed.tsx` | "Тэнгэрийн мэдээ": Upcoming (auto), Stories (`content/posts.json`), Tonight. |
 | Post images | `app/capture/page.tsx` | Renders a 1080×1350 social image of any scene. |

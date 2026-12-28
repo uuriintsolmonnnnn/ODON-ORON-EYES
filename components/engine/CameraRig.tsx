@@ -71,7 +71,7 @@ export function CameraRig() {
     useEffect(() => {
         const ctl = controls.current;
         if (!ctl || flightId === 0) return;
-        const { selectedObject, cameraMode, time, skyTargets, instantCamera, sceneOpts } = useAppStore.getState();
+        const { selectedObject, cameraMode, time, skyTargets, instantCamera, sceneOpts, landing } = useAppStore.getState();
         const cam = camera as PerspectiveCamera;
 
         // SKY: stand on Earth and look toward the targets
@@ -106,7 +106,7 @@ export function CameraRig() {
             d1 = body.radius * 9;
             endDir = elevate(fromDir, 0.25);
         } else if (cameraMode === 'LANDING') {
-            d1 = body.radius * 1.9;
+            d1 = body.radius * (landing ? 1.12 : 1.9);
             endDir = litDirection(target, 0.12);
         } else {
             const rings = body.ring ? 3.2 : body.rings ? 2.6 : 1;
@@ -158,6 +158,7 @@ export function CameraRig() {
             if (k >= 1) {
                 flight.current = null;
                 ctl.enabled = true;
+                if (useAppStore.getState().landing?.phase === 'approach') actions.touchDown();
             }
         } else {
             // Lock onto the target as it moves

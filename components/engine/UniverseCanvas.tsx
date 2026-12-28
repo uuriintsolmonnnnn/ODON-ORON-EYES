@@ -4,14 +4,18 @@ import { Canvas } from '@react-three/fiber';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 import { SolarSystem, TimeDriver } from './SolarSystem';
 import { CameraRig, OVERVIEW_DIR, OVERVIEW_DISTANCE } from './CameraRig';
+import { useAppStore } from '@/lib/store';
 import { SkyBox, StarField } from './StarField';
 
 const START = OVERVIEW_DIR.clone().multiplyScalar(OVERVIEW_DISTANCE).toArray() as [number, number, number];
 
 export default function UniverseCanvas() {
+    // Rest the solar system while the visitor is standing on a planet
+    const onSurface = useAppStore(s => s.landing?.phase === 'surface');
     return (
         <div className="w-full h-full bg-black">
             <Canvas
+                frameloop={onSurface ? 'never' : 'always'}
                 dpr={[1, 2]}
                 // True-scale bodies (thousands of km) and whole orbits (billions of km)
                 // share one scene, so we need a tiny near plane + logarithmic depth.

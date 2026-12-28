@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
+import { canLand, SURFACES } from '@/lib/surface';
+import { t } from '@/lib/i18n';
 import { AU_SCALE, KM_PER_AU } from '@/lib/kepler';
 
 /** Live distances (from Earth / from Sun) and light travel time, refreshed twice a second */
@@ -58,14 +60,12 @@ function LiveDistances({ id }: { id: string }) {
 }
 
 export function InfoPanel() {
-    const { selectedObject, actions } = useAppStore();
+    const { selectedObject, actions, lang } = useAppStore();
 
     if (!selectedObject) return null;
 
     const body = Object.values(SOLAR_SYSTEM_DATA).find(b => b.id === selectedObject);
     if (!body) return null;
-
-    const isPlanet = body.type === 'planet';
 
     return (
         <div className="absolute top-20 bottom-32 left-0 w-96 z-20 pointer-events-none px-6 flex flex-col justify-center">
@@ -116,6 +116,15 @@ export function InfoPanel() {
                     </div>
                 </div>
 
+                {canLand(body.id) && (
+                    <button
+                        onClick={() => actions.landOn(body.id)}
+                        className="w-full h-12 mb-5 bg-white hover:bg-blue-100 text-black font-bold text-sm rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
+                    >
+                        {t(SURFACES[body.id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}
+                    </button>
+                )}
+
                 <LiveDistances id={body.id} />
 
                 {'description' in body && (
@@ -148,14 +157,6 @@ export function InfoPanel() {
                         </svg>
                     </button>
 
-                    {isPlanet && (
-                        <button
-                            onClick={() => actions.setCameraMode('LANDING')}
-                            className="w-full h-11 mt-4 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-black text-xs uppercase tracking-[0.2em] rounded-2xl transition-all border border-red-500/20 flex items-center justify-center gap-3"
-                        >
-                            <span>Initiate Landing</span>
-                        </button>
-                    )}
                 </div>
             </div>
         </div>

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { dateToDays } from './kepler';
 import { Scene, sceneDays } from './scenes';
+import { canLand } from './surface';
 
 export type CameraMode = 'UNIVERSE' | 'ORBIT' | 'LANDING' | 'FOCUS' | 'SKY';
 export type Lang = 'mn' | 'en';
@@ -41,6 +42,8 @@ interface AppState {
     lang: Lang;
     /** id of the feed item / post currently shown in the 3D view */
     activeStory: string | null;
+    /** Landing: first the camera dives at the planet, then the surface view opens */
+    landing: { id: string; phase: 'approach' | 'surface'; live: boolean } | null;
     isFITSViewerOpen: boolean;
     isPythonLabOpen: boolean;
 
@@ -56,6 +59,9 @@ interface AppState {
         selectObject: (id: string | null) => void;
         exitFocus: () => void;
         setCameraMode: (mode: CameraMode) => void;
+        landOn: (id: string, opts?: { direct?: boolean }) => void;
+        touchDown: () => void;
+        takeOff: () => void;
         setCameraDistanceKm: (km: number) => void;
         setLang: (l: Lang) => void;
         applyScene: (scene: Scene, opts?: { instant?: boolean; storyId?: string | null; play?: boolean }) => void;
@@ -81,6 +87,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     sceneOpts: null,
     lang: 'mn',
     activeStory: null,
+    landing: null,
     isFITSViewerOpen: false,
     isPythonLabOpen: false,
 
@@ -104,7 +111,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         togglePlay: () => set((s) => ({ isPlaying: !s.isPlaying })),
         setIsPlaying: (isPlaying) => set({ isPlaying }),
         selectObject: (id) => set((s) => ({
-            skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null,
+            skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null,
             selectedObject: id,
             activePlanet: id,
             cameraMode: id ? 'FOCUS' : 'UNIVERSE',
@@ -113,14 +120,14 @@ export const useAppStore = create<AppState>((set, get) => ({
             isPythonLabOpen: false
         })),
         exitFocus: () => set((s) => ({
-            skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null,
+            skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null,
             selectedObject: null,
             activePlanet: null,
             cameraMode: 'UNIVERSE',
             flightId: s.flightId + 1,
         })),
         setCameraMode: (cameraMode) => set((s) => {
-            const base = { skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null };
+            const base = { skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null };
             if (cameraMode === 'UNIVERSE') {
                 return { ...base, cameraMode, selectedObject: null, activePlanet: null, flightId: s.flightId + 1 };
             }
@@ -128,6 +135,24 @@ export const useAppStore = create<AppState>((set, get) => ({
             const target = s.selectedObject ?? 'earth';
             return { ...base, cameraMode, selectedObject: target, activePlanet: target, flightId: s.flightId + 1 };
         }),
+        landOn: (id, opts = {}) => {
+            if (!canLand(id)) return;
+            set((s) => ({
+                skyTargets: null, instantCamera: !!opts.direct, activeStory: null, sceneOpts: null,
+                selectedObject: id, activePlanet: id, cameraMode: 'LANDING', flightId: s.flightId + 1,
+                isFITSViewerOpen: false, isPythonLabOpen: false,
+                landing: {
+                    id, phase: opts.direct ? 'surface' : 'approach',
+                    live: s.isPlaying && s.rateIndex === 1 && Math.abs(s.time - dateToDays(Date.now())) < 60 / 86400,
+                },
+            }));
+        },
+        touchDown: () => set((s) => (s.landing ? { landing: { ...s.landing, phase: 'surface' } } : {})),
+        takeOff: () => set((s) => ({
+            landing: null, instantCamera: false, cameraMode: 'FOCUS', flightId: s.flightId + 1,
+            // The solar system was paused while we were down there: catch up if it was live
+            ...(s.landing?.live ? { time: dateToDays(Date.now()) } : {}),
+        })),
         setCameraDistanceKm: (cameraDistanceKm) => set({ cameraDistanceKm }),
         setLang: (lang) => set({ lang }),
         applyScene: (scene, opts = {}) => set((s) => {
@@ -143,6 +168,7 @@ export const useAppStore = create<AppState>((set, get) => ({
                 instantCamera: !!opts.instant,
                 sceneOpts: { surface: scene.surface, fov: scene.fov },
                 activeStory: opts.storyId ?? null,
+                landing: null,
                 flightId: s.flightId + 1,
             };
         }),
