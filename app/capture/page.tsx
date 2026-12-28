@@ -65,7 +65,7 @@ export default function CapturePage() {
     const portrait = p.h > p.w;
 
     return (
-        <main className="bg-black overflow-hidden relative" style={{ width: p.w, height: p.h }}>
+        <main className="bg-black overflow-hidden relative" style={{ width: p.w, height: p.h, fontFamily: 'Inter, sans-serif' }}>
             <style>{`
                 html, body { overflow: hidden; background: #000; }
                 /* hide planet labels except in sky views, where they name the dots */

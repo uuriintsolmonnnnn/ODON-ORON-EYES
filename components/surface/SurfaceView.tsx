@@ -33,7 +33,7 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
     const [landed, setLanded] = useState(false);
     const [black, setBlack] = useState(true);
     const [jumped, setJumped] = useState<number | null>(null);
-    const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
+    const [open, setOpen] = useState(false);
     const exp = EXPERIENCE[id];
     const [bare, setBare] = useState(false);
     const [caption, setCaption] = useState('');
@@ -204,7 +204,7 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
     const coreText = !core ? '' : lang === 'mn'
         ? `Энд ойролцоогоор ${Math.round(core.c / 1000)} мянган °C халуун, даралт нь Дэлхийн агаарынхаас ${Math.round(core.bar / 1e6)} сая дахин их. Чамаас юу ч үлдэхгүй ч чи хаана ч “газардаагүй”. Хий аажмаар шингэн, шингэн нь аажмаар цөм болдог.`
         : `It is about ${Math.round(core.c / 1000)},000 °C here, with around ${Math.round(core.bar / 1e6)} million times Earth’s air pressure. Nothing of you would be left, and yet you never “landed”. Gas slowly became liquid, and liquid slowly became core.`;
-    const pill = 'pointer-events-auto h-12 px-5 rounded-full flex items-center justify-center gap-2 text-sm font-bold transition-colors select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300';
+    const pill = 'pointer-events-auto h-12 px-5 rounded-full flex items-center justify-center gap-2 text-[15px] font-medium transition-colors select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]';
 
     return (
         <div className="absolute inset-0 z-40 bg-black">
@@ -259,7 +259,7 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
             {over && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-black p-6 animate-in fade-in duration-700">
                     <div className="max-w-md text-center">
-                        <h2 className="font-display text-2xl font-bold text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t(over === 'core' ? 'jyCoreTitle' : 'sfFallTitle', lang)}</h2>
+                        <h2 className="font-title text-[34px] leading-tight font-light text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t(over === 'core' ? 'jyCoreTitle' : 'sfFallTitle', lang)}</h2>
                         <p className="mt-4 text-base leading-relaxed text-white/85">
                             {over === 'bare' ? exp.bare!.end[lang] : over === 'core' ? coreText : lang === 'mn'
                                 ? `Чи ${FALL_END} барын даралтад хүрлээ. Энэ нь усанд ${(FALL_END - 1) * 10} метр шумбасантай адил. Бархасбадьд унасан Галилео датчик ч ойролцоогоор ийм даралтад чимээгүй болсон. Доор нь газар байхгүй, хий улам шахагдаж шингэн болно.`
@@ -267,10 +267,10 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                         </p>
                         <p className="mt-3 text-xs text-white/55">{t(over === 'core' ? 'jyModel' : 'sfSim', lang)}</p>
                         <div className="mt-6 flex flex-wrap justify-center gap-2">
-                            <button onClick={again} className={`${pill} bg-blue-600 text-white hover:bg-blue-500`}><RotateCcw className="w-4 h-4" /> {t(over === 'bare' ? 'sfAgain' : 'sfFallAgain', lang)}</button>
-                            {over === 'fall' && DEEP[id] && <button onClick={() => go('deep')} className={`${pill} bg-orange-500 text-black hover:bg-orange-400`}><ArrowBigDown className="w-5 h-5" /> {t('jyDeeper', lang)}</button>}
+                            <button onClick={again} className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}><RotateCcw className="w-4 h-4" /> {t(over === 'bare' ? 'sfAgain' : 'sfFallAgain', lang)}</button>
+                            {over === 'fall' && DEEP[id] && <button onClick={() => go('deep')} className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}><ArrowBigDown className="w-5 h-5" /> {t('jyDeeper', lang)}</button>}
                             {over !== 'bare' && <button onClick={() => go('trip')} className={`${pill} bg-white/10 text-white border border-white/25 hover:bg-white/20`}><Rocket className="w-4 h-4" /> {t('jyAgain', lang)}</button>}
-                            <button onClick={leave} className={`${pill} bg-white text-black hover:bg-blue-100`}><Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}</button>
+                            <button onClick={leave} className={`${pill} bg-black/60 text-white border border-white/25 hover:bg-white/15`}><Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}</button>
                         </div>
                     </div>
                 </div>
@@ -283,14 +283,14 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                     <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
-                                <span className="block font-display text-base md:text-xl font-bold text-white">{NAMES[id][lang]}</span>
+                                <span className="block font-title text-lg md:text-[26px] leading-tight font-light text-white">{NAMES[id][lang]}</span>
                                 <span className="block text-sm text-white/75 mt-0.5">{stage === 'trip' ? TRIPS[id].time[lang] : stage === 'deep' ? t('jyModel', lang) : site.place[lang]}</span>
                             </span>
                             {stage !== 'place' ? null : open ? <ChevronUp className="w-5 h-5 text-white/60 mt-1" /> : <ChevronDown className="w-5 h-5 text-white/60 mt-1" />}
                         </button>
                         {open && stage === 'place' && (
                             <>
-                                <dl className="mt-3 pt-3 border-t border-white/10 space-y-1.5 text-[13px]">
+                                <dl className="mt-3 pt-3 border-t border-white/10 space-y-1.5 text-[14px]">
                                     {stats.map(([k, v]) => (
                                         <div key={k} className="flex justify-between gap-4">
                                             <dt className="text-white/60 shrink-0">{k}</dt>
@@ -298,8 +298,8 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                                         </div>
                                     ))}
                                 </dl>
-                                <p className="mt-3 text-[13px] leading-relaxed text-white/85">{site.fact[lang]}</p>
-                                <p className="mt-2 text-[11px] text-white/50">{t(rock ? 'sfModelRock' : 'sfModelCloud', lang)}</p>
+                                <p className="mt-3 text-[14px] leading-relaxed text-white/85">{site.fact[lang]}</p>
+                                <p className="mt-2 text-[12px] text-white/50">{t(rock ? 'sfModelRock' : 'sfModelCloud', lang)}</p>
                             </>
                         )}
                     </div>
@@ -312,16 +312,16 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                             >
                                 {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                             </button>
-                            <button onClick={leave} className={`${pill} shrink-0 bg-white text-black hover:bg-blue-100`}>
+                            <button onClick={leave} className={`${pill} shrink-0 bg-black/60 text-white border border-white/25 hover:bg-white/15`}>
                                 <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
                             </button>
                         </div>
                         {!rock && (landed || stage === 'deep') && !over && (
-                            <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[13px] space-y-1 w-52 tabular-nums">
+                            <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
                                 {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).filter(([k]) => stage !== 'deep' || k !== 'sfSpeed').map(([k, r]) => (
-                                    <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white font-mono" /></div>
+                                    <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white " /></div>
                                 ))}
-                                <p className="pt-1 text-[11px] text-white/50">{stage === 'deep' ? t('jyApprox', lang) : `${t('sfFaster', lang)} × ${rate}`}</p>
+                                <p className="pt-1 text-[12px] text-white/50">{stage === 'deep' ? t('jyApprox', lang) : `${t('sfFaster', lang)} × ${rate}`}</p>
                             </dl>
                         )}
                     </div>
@@ -332,13 +332,13 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                         <div className="flex flex-col items-center gap-3 mb-28 md:mb-24">
                             <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/80 text-white text-[15px] md:text-base leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
                             {hatch
-                                ? <button onClick={() => go('place')} className={`${pill} h-14 px-8 text-base bg-orange-500 text-black hover:bg-orange-400`}><ArrowBigDown className="w-6 h-6" /> {t('jyJump', lang)}</button>
+                                ? <button onClick={() => go('place')} className={`${pill} h-14 px-8 text-base bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}><ArrowBigDown className="w-6 h-6" /> {t('jyJump', lang)}</button>
                                 : <button onClick={() => go('place')} className={`${pill} bg-black/75 text-white border border-white/20 hover:bg-black`}><FastForward className="w-4 h-4" /> {t('jySkip', lang)}</button>}
                         </div>
                     ) : stage === 'deep' ? (
                         <p role="status" className={`max-w-xl mb-6 px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
                     ) : !landed ? (
-                        <p className="px-5 py-2.5 rounded-full bg-black/65 text-white text-sm font-mono tabular-nums">
+                        <p className="px-5 py-2.5 rounded-full bg-black/65 text-white text-sm  tabular-nums">
                             {t('sfDescending', lang)} <span ref={altRef} className="font-bold" />
                         </p>
                     ) : (
@@ -360,7 +360,7 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                                         <MoveUp className="w-4 h-4" /> {t('sfWalk', lang)}
                                     </button>
                                     <button
-                                        className={`${pill} bg-blue-600 text-white hover:bg-blue-500`}
+                                        className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}
                                         onClick={e => { ctl.jump = true; e.currentTarget.blur(); }}
                                     >
                                         <ArrowBigUp className="w-5 h-5" /> {t('sfJump', lang)}

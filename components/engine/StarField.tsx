@@ -144,7 +144,9 @@ export function SkyBox() {
                     vec3 c = rot * normalize(vDir);
                     vec3 col = textureCube(sky, vec3(-c.x, c.y, c.z)).rgb;
                     // crush the faint noise floor, keep the Milky Way band and bright stars
-                    col = pow(col, vec3(1.9)) * brightness;
+                    // (by luminance: raising each channel separately turned the haze a harsh blue)
+                    float l = dot(col, vec3(0.3, 0.59, 0.11));
+                    col = mix(vec3(l), col, 0.42) * vec3(1.06, 1.0, 0.95) * pow(l, 0.95) * brightness * 0.95;
                     gl_FragColor = vec4(col, 1.0);
                     #include <colorspace_fragment>
                 }

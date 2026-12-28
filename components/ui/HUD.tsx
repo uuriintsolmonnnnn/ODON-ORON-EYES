@@ -1,197 +1,245 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, FastForward, Pause, Play, Rewind, X } from 'lucide-react';
 import { useAppStore, TIME_RATES } from '@/lib/store';
-import { SOLAR_SYSTEM_DATA, BODY_ORDER } from '@/lib/data';
-import { dateToDays, daysToDate } from '@/lib/kepler';
+import { BODY_ORDER, SOLAR_SYSTEM_DATA } from '@/lib/data';
+import { getPositions } from '@/lib/ephemeris';
+import { AU_SCALE, dateToDays, daysToDate, KM_PER_AU } from '@/lib/kepler';
 import { NAMES } from '@/lib/events';
+import { BODIES, groupDigits, RATE_NAMES } from '@/lib/bodies';
+import { canLand, SURFACES } from '@/lib/surface';
 import { t } from '@/lib/i18n';
+import type { Lang } from '@/lib/store';
+import { SkyFeed } from './SkyFeed';
 
-const fmtKm = (km: number) => {
-    if (km >= 1.496e8 * 0.1) return `${(km / 1.495978707e8).toFixed(km > 1.5e9 ? 1 : 3)} AU`;
-    if (km >= 1e6) return `${(km / 1e6).toFixed(2)} million km`;
-    return `${Math.round(km).toLocaleString('en-US')} km`;
-};
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]';
+export const primaryBtn = `inline-flex items-center justify-center gap-3 h-14 px-7 rounded-full bg-[var(--accent)] text-[#0c0d10] text-[17px] font-semibold transition-[filter,transform,background-color] duration-300 hover:brightness-110 active:scale-[.98] ${focus}`;
+const quiet = `text-[15px] text-white/75 hover:text-white transition-colors duration-300 ${focus}`;
 
-/* ---------------- Top: object navigator ---------------- */
-
-function BodyNav() {
-    const selected = useAppStore(s => s.selectedObject);
-    const select = useAppStore(s => s.actions.selectObject);
-    const lang = useAppStore(s => s.lang);
+/** The mark: an eye that is also an orbit */
+export function Mark({ className = 'w-8 h-8' }: { className?: string }) {
     return (
-        <div className="flex items-center gap-1 bg-black/75 border border-white/10 rounded-full p-1 pointer-events-auto">
-            {BODY_ORDER.map(id => {
-                const b = SOLAR_SYSTEM_DATA[id];
-                const active = selected === id;
-                return (
-                    <button
-                        key={id}
-                        onClick={() => select(id)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap transition-all
-                            ${active ? 'bg-white text-black' : 'text-white/60 hover:text-white hover:bg-white/10'}`}
-                    >
-                        <span className="w-2 h-2 rounded-full" style={{ background: b.color, boxShadow: `0 0 6px ${b.color}` }} />
-                        {NAMES[id]?.[lang] ?? b.name}
-                    </button>
-                );
-            })}
-        </div>
+        <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden>
+            <path d="M2 16C7 7.5 25 7.5 30 16C25 24.5 7 24.5 2 16Z" stroke="currentColor" strokeWidth="1.6" />
+            <circle cx="16" cy="16" r="4.6" fill="var(--accent)" />
+            <circle cx="25.4" cy="11.4" r="1.9" fill="currentColor" />
+        </svg>
     );
 }
 
-/* ---------------- Bottom: time controller ---------------- */
+/* ---------------- Time ---------------- */
 
-/** Simulation time for display: 10 updates a second is plenty for a clock */
+/** Simulation time for display: a few updates a second is plenty for a clock */
 function useDisplayTime() {
-    const [time, setTime] = useState(() => useAppStore.getState().time);
+    const [time, setTime] = useState<number | null>(null);
     useEffect(() => {
-        const id = setInterval(() => setTime(useAppStore.getState().time), 100);
+        const tick = () => setTime(useAppStore.getState().time);
+        tick();
+        const id = setInterval(tick, 200);
         return () => clearInterval(id);
     }, []);
     return time;
 }
 
-function TimeController() {
+function Clock({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
     const time = useDisplayTime();
     const rateIndex = useAppStore(s => s.rateIndex);
     const isPlaying = useAppStore(s => s.isPlaying);
     const actions = useAppStore(s => s.actions);
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
+    const [open, setOpen] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+        window.addEventListener('pointerdown', away); window.addEventListener('keydown', esc);
+        return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
+    }, [open]);
+    if (time === null) return null;
 
-    const date = daysToDate(time);
-    const isLive = isPlaying && rateIndex === 1 && Math.abs(time - dateToDays(Date.now())) < 60 / 86400;
-    const rate = TIME_RATES[Math.abs(rateIndex) - 1];
-
-    const dateStr = mounted ? date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }) : '';
-    const timeStr = mounted ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-    const tz = mounted ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
-
-    const btn = 'w-10 h-10 rounded-full flex items-center justify-center transition-all text-white/70 hover:text-white hover:bg-white/10';
+    const d = daysToDate(time), p2 = (n: number) => String(n).padStart(2, '0');
+    const live = isPlaying && rateIndex === 1 && Math.abs(time - dateToDays(Date.now())) < 60 / 86400;
+    const date = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`;
+    const rate = RATE_NAMES[Math.abs(rateIndex) - 1][lang];
+    const round = `w-11 h-11 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors ${focus}`;
 
     return (
-        <div className="pointer-events-auto bg-black/75 border border-white/10 rounded-3xl px-6 py-3 flex items-center gap-6 shadow-2xl">
-            <div className="flex flex-col items-center min-w-[190px]">
-                <p className="text-xl font-bold text-white tabular-nums tracking-wide">{dateStr}</p>
-                <p className="text-[11px] text-white/50 tabular-nums tracking-widest">{timeStr} <span className="text-white/30">{tz}</span></p>
-            </div>
-
-            <div className="w-px h-10 bg-white/10" />
-
-            <div className="flex items-center gap-1">
-                <button className={btn} onClick={actions.slower} title="Slower / reverse">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z" /></svg>
-                </button>
-                <button
-                    className="w-12 h-12 rounded-full flex items-center justify-center bg-white text-black hover:scale-105 transition-all"
-                    onClick={actions.togglePlay}
-                    title={isPlaying ? 'Pause' : 'Play'}
-                >
-                    {isPlaying
-                        ? <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
-                        : <svg className="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
-                </button>
-                <button className={btn} onClick={actions.faster} title="Faster">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" /></svg>
-                </button>
-            </div>
-
-            <div className="flex flex-col min-w-[120px]">
-                <p className="text-[9px] text-white/40 font-bold uppercase tracking-[0.25em]">Rate</p>
-                <p className={`text-sm font-bold tabular-nums ${rateIndex < 0 ? 'text-orange-300' : 'text-blue-300'}`}>
-                    {!isPlaying ? 'Paused' : `${rateIndex < 0 ? '−' : ''}${rate.label}`}
-                </p>
-                <input
-                    type="range"
-                    min={-TIME_RATES.length}
-                    max={TIME_RATES.length}
-                    step={1}
-                    value={rateIndex}
-                    onChange={e => {
-                        const v = Number(e.target.value);
-                        actions.setRateIndex(v === 0 ? (rateIndex > 0 ? -1 : 1) : v);
-                    }}
-                    className="w-32 accent-blue-400 mt-1"
-                />
-            </div>
-
-            <button
-                onClick={actions.goLive}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black tracking-[0.2em] border transition-all flex items-center gap-2
-                    ${isLive ? 'border-green-400/60 text-green-300 bg-green-500/10' : 'border-white/15 text-white/60 hover:text-white hover:border-white/40'}`}
-                title="Jump to the current real time"
-            >
-                <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-green-400 animate-pulse' : 'bg-white/40'}`} />
-                LIVE
+        <div ref={box} className="relative">
+            <button onClick={() => { if (!open) onOpen(); setOpen(!open); }} aria-expanded={open} aria-label={t('time', lang)} className={`h-11 flex items-center gap-2.5 tabular-nums ${quiet}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-[var(--accent)]' : 'bg-white/40'}`} />
+                <span className="hidden sm:inline">{date}</span>
+                <span>{p2(d.getHours())}:{p2(d.getMinutes())}</span>
             </button>
+            {open && (
+                <div className="ui-in fixed inset-x-5 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[19rem] rounded-2xl bg-[#0c0e12]/95 border border-white/10 p-5">
+                    <p className="font-title font-light text-3xl text-white tabular-nums">{date}</p>
+                    <p className="mt-1 text-[15px] text-white/65 tabular-nums">{p2(d.getHours())}:{p2(d.getMinutes())}:{p2(d.getSeconds())}</p>
+                    <div className="mt-5 flex items-center justify-center gap-3">
+                        <button className={round} onClick={actions.slower} aria-label={t('slower', lang)}><Rewind className="w-5 h-5" /></button>
+                        <button className={`w-14 h-14 rounded-full flex items-center justify-center bg-white/10 text-white hover:bg-white/20 transition-colors ${focus}`} onClick={actions.togglePlay} aria-label={t(isPlaying ? 'pause' : 'play', lang)}>
+                            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+                        </button>
+                        <button className={round} onClick={actions.faster} aria-label={t('faster', lang)}><FastForward className="w-5 h-5" /></button>
+                    </div>
+                    <input
+                        type="range" min={-TIME_RATES.length} max={TIME_RATES.length} step={1} value={rateIndex} aria-label={t('rate', lang)}
+                        onChange={e => { const v = Number(e.target.value); actions.setRateIndex(v === 0 ? (rateIndex > 0 ? -1 : 1) : v); }}
+                        className="mt-5 w-full accent-[var(--accent)]"
+                    />
+                    <p className="mt-1 text-center text-[15px] text-white/80">{!isPlaying ? t('paused', lang) : `${rateIndex < 0 ? `${t('backwards', lang)} · ` : ''}${rate}`}</p>
+                    {!live && <button onClick={actions.goLive} className={`mt-4 w-full h-11 rounded-full border border-white/20 text-[15px] text-white hover:bg-white/10 transition-colors ${focus}`}>{t('backLive', lang)}</button>}
+                </div>
+            )}
         </div>
     );
 }
 
-/* ---------------- HUD root ---------------- */
+/* ---------------- Planet picker: the worlds in order, on one line ---------------- */
+
+const DISC: Record<string, number> = { sun: 30, mercury: 9, venus: 14, earth: 15, moon: 8, mars: 11, jupiter: 27, saturn: 23, uranus: 19, neptune: 18 };
+
+function Picker({ lang }: { lang: Lang }) {
+    const selected = useAppStore(s => s.selectedObject);
+    const select = useAppStore(s => s.actions.selectObject);
+    const row = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        row.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }, [selected]);
+    return (
+        <nav aria-label={t('solarSystem', lang)} className="pointer-events-auto max-w-full overflow-x-auto no-bar">
+            <div ref={row} className="relative flex w-max mx-auto px-3">
+                <div className="absolute left-8 right-8 top-[26px] h-px bg-white/15" />
+                {BODY_ORDER.map(id => {
+                    const on = selected === id, d = DISC[id] ?? 14, src = SOLAR_SYSTEM_DATA[id].textureUrl;
+                    return (
+                        <button key={id} onClick={() => select(id)} aria-current={on} className={`group relative w-[84px] md:w-[92px] h-[72px] flex flex-col items-center rounded-lg ${focus}`}>
+                            <span className="h-[52px] flex items-center justify-center">
+                                <span className="relative flex items-center justify-center transition-transform duration-500 ease-out group-hover:scale-125" style={{ transform: on ? 'scale(1.3)' : undefined }}>
+                                    <span className="rounded-full bg-[#050608]" style={{ width: d, height: d, backgroundImage: `radial-gradient(circle at 34% 34%, transparent 35%, rgba(0,0,0,${id === 'sun' ? 0 : 0.72}) 95%), url(${src})`, backgroundSize: 'cover, 240% 120%', backgroundPosition: id === 'earth' ? 'center, 22% 40%' : 'center', filter: id === 'sun' ? undefined : 'brightness(1.45)' }} />
+                                    {id === 'saturn' && <span className="absolute rounded-[50%] border border-[#e9d3a0]/80" style={{ width: d * 1.9, height: d * 0.5, transform: 'rotate(-16deg)' }} />}
+                                </span>
+                            </span>
+                            <span className={`text-[13px] leading-none whitespace-nowrap transition-colors duration-300 ${on ? 'text-white font-semibold' : 'text-white/60 group-hover:text-white'}`}>{NAMES[id]?.[lang]}</span>
+                            {on && <span className="absolute bottom-0 w-5 h-0.5 rounded-full bg-[var(--accent)]" />}
+                        </button>
+                    );
+                })}
+            </div>
+        </nav>
+    );
+}
+
+/* ---------------- Details ---------------- */
+
+function useDistances(id: string) {
+    const [d, setD] = useState<{ earth: number; sun: number } | null>(null);
+    useEffect(() => {
+        const tick = () => {
+            const P = getPositions(useAppStore.getState().time);
+            setD({ earth: P[id].distanceTo(P.earth) / AU_SCALE * KM_PER_AU, sun: P[id].length() / AU_SCALE * KM_PER_AU });
+        };
+        tick();
+        const h = setInterval(tick, 1000);
+        return () => clearInterval(h);
+    }, [id]);
+    return d;
+}
+
+function Details({ id, lang }: { id: string; lang: Lang }) {
+    const c = BODIES[id], d = useDistances(id), mn = lang === 'mn';
+    const actions = useAppStore(s => s.actions);
+    const far = (km: number) => km >= 1e6 ? `${(km / 1e6).toFixed(km < 1e8 ? 1 : 0)} ${mn ? 'сая км' : 'million km'}` : `${groupDigits(km)} ${mn ? 'км' : 'km'}`;
+    const s = d ? d.earth / 299_792.458 : 0;
+    const light = s < 60 ? `${s.toFixed(1)} ${mn ? 'секунд' : 'seconds'}` : s < 3600 ? `${Math.floor(s / 60)} ${mn ? 'мин' : 'min'} ${Math.round(s % 60)} ${mn ? 'сек' : 's'}` : `${Math.floor(s / 3600)} ${mn ? 'цаг' : 'h'} ${Math.round((s % 3600) / 60)} ${mn ? 'мин' : 'min'}`;
+    const rows: [string, string][] = [
+        [t('diameter', lang), `${groupDigits(c.diameterKm)} ${mn ? 'км' : 'km'}`],
+        [t('sfTemp', lang), c.temp[lang]],
+        [t('dayLength', lang), c.day[lang]],
+        ...(c.year[lang] ? [[t(id === 'moon' ? 'orbit' : 'yearLength', lang), c.year[lang]] as [string, string]] : []),
+        ...(d && id !== 'earth' ? [[t('fromEarthNow', lang), far(d.earth)], [t('lightTime', lang), light]] as [string, string][] : []),
+        ...(d && id !== 'sun' ? [[t('fromSunNow', lang), far(d.sun)] as [string, string]] : []),
+    ];
+    return (
+        <div className="ui-in">
+            <dl className="border-t border-white/15">
+                {rows.map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-6 py-2.5 border-b border-white/10 text-[15px]">
+                        <dt className="text-white/65">{k}</dt>
+                        <dd className="text-white text-right tabular-nums">{v}</dd>
+                    </div>
+                ))}
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
+                <button onClick={() => actions.setFITSViewerOpen(true)} className={`h-9 ${quiet}`}>{t('archive', lang)}</button>
+                <button onClick={() => actions.setPythonLabOpen(true)} className={`h-9 ${quiet}`}>{t('python', lang)}</button>
+            </div>
+        </div>
+    );
+}
+
+/* ---------------- The main screen ---------------- */
 
 export function HUD() {
     const cameraMode = useAppStore(s => s.cameraMode);
-    const selectedObject = useAppStore(s => s.selectedObject);
-    const distanceKm = useAppStore(s => s.cameraDistanceKm);
+    const id = useAppStore(s => s.selectedObject);
     const skyTargets = useAppStore(s => s.skyTargets);
     const lang = useAppStore(s => s.lang);
     const actions = useAppStore(s => s.actions);
+    const [more, setMore] = useState(false);
+    const news = useAppStore(s => s.newsOpen), setNews = actions.setNewsOpen;
+    useEffect(() => setMore(false), [id]);
+    useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
-    const selectedBody = selectedObject ? SOLAR_SYSTEM_DATA[selectedObject] : null;
-    const modeBtn = (active: boolean) =>
-        `px-3.5 py-1.5 rounded-full text-[10px] font-black tracking-widest whitespace-nowrap transition-all
-        ${active ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/40' : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white'}`;
+    const sky = cameraMode === 'SKY' && skyTargets;
+    const title = sky ? skyTargets.map(x => NAMES[x]?.[lang]).join(', ') : id ? NAMES[id]?.[lang] : t('solarSystem', lang);
+    const line = sky ? t('viewFromEarth', lang) : id ? BODIES[id].line[lang] : t('overviewLine', lang);
+    // Long names (Тэнгэрийн ван) step down a size so they stay on one or two lines
+    const size = (title ?? '').length > 9 ? 'text-[clamp(2.5rem,5vw,4.75rem)]' : 'text-[clamp(3.25rem,7.4vw,7rem)]';
 
     return (
-        <div className="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-6 font-mono">
-            {/* TOP */}
-            <div className="flex justify-between items-start gap-4">
-                <div className="pointer-events-auto whitespace-nowrap">
-                    <p className="text-sm font-black tracking-tighter text-white">ODON ORON <span className="text-blue-400">EYES</span></p>
-                    <p className="text-[9px] text-white/40 uppercase tracking-[0.25em]">Real-time</p>
+        <div className="absolute inset-0 pointer-events-none z-10 flex flex-col ui-in">
+            {/* Soft darkness behind the words only; the planet stays clear */}
+            <div className="absolute inset-0 -z-10 hidden md:block" style={{ background: 'linear-gradient(90deg, rgba(3,4,7,.72), rgba(3,4,7,.3) 34%, transparent 52%)' }} />
+            <div className="absolute inset-x-0 bottom-0 h-[62%] md:h-44 -z-10" style={{ background: 'linear-gradient(0deg, rgba(3,4,7,.92), rgba(3,4,7,.6) 45%, transparent)' }} />
+
+            <div className={`md:hidden absolute inset-0 -z-10 bg-[#030407]/80 transition-opacity duration-500 ${more ? 'opacity-100' : 'opacity-0'}`} />
+
+            <header className="relative z-10 flex items-center justify-between gap-4 px-5 md:px-12 pt-4 md:pt-7">
+                <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focus}`}>
+                    <Mark />
+                    <span className="font-title text-[15px] font-medium leading-none hidden min-[430px]:inline">Odon Oron Eyes</span>
+                </button>
+                <div className="pointer-events-auto flex items-center gap-5 md:gap-8">
+                    <Clock lang={lang} onOpen={() => setNews(false)} />
+                    <button onClick={() => setNews(!news)} aria-expanded={news} className={`h-11 ${quiet}`}>{t('skyNews', lang)}</button>
+                    <button onClick={() => actions.setLang(lang === 'mn' ? 'en' : 'mn')} className={`h-11 ${quiet}`} aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'}>{lang === 'mn' ? 'EN' : 'MN'}</button>
                 </div>
+            </header>
 
-                <BodyNav />
-
-                <div className="flex gap-1 bg-black/75 border border-white/10 rounded-full p-1 pointer-events-auto">
-                    <button onClick={() => actions.setCameraMode('UNIVERSE')} className={modeBtn(cameraMode === 'UNIVERSE')}>OVERVIEW</button>
-                    <button onClick={() => actions.setCameraMode('FOCUS')} className={modeBtn(cameraMode === 'FOCUS')}>FOCUS</button>
-                    <button
-                        onClick={() => actions.setCameraMode('LANDING')}
-                        disabled={selectedObject === 'sun'}
-                        className={`${modeBtn(cameraMode === 'LANDING')} disabled:opacity-30`}
-                    >
-                        CLOSE-UP
-                    </button>
-                </div>
-            </div>
-
-            {/* BOTTOM */}
-            <div className="relative flex justify-center items-end">
-                {/* Target readout (bottom-left) */}
-                <div className="absolute left-0 bottom-0">
-                    <div className="flex items-center gap-2 mb-1">
-                        <div className={`w-1.5 h-1.5 rounded-full ${selectedBody ? 'bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]' : 'bg-white/40'}`} />
-                        <p className="text-[10px] text-blue-300/80 font-bold tracking-[0.3em] uppercase">
-                            {cameraMode === 'SKY' ? t('viewFromEarth', lang) : selectedBody ? t('tracking', lang) : t('viewing', lang)}
-                        </p>
-                    </div>
-                    <h3 className="font-display text-2xl font-bold tracking-tight text-white uppercase">
-                        {cameraMode === 'SKY' && skyTargets
-                            ? skyTargets.map(id => NAMES[id]?.[lang]).join(' · ')
-                            : selectedBody ? NAMES[selectedBody.id]?.[lang] ?? selectedBody.name : t('solarSystem', lang)}
-                    </h3>
-                    {cameraMode !== 'SKY' && (
-                        <p className="text-[10px] text-white/50 tracking-[0.2em] uppercase tabular-nums">
-                            {selectedBody ? t('distSurface', lang) : t('distSun', lang)} · {fmtKm(distanceKm)}
-                        </p>
+            <div className="flex-1 min-h-0 flex flex-col justify-end md:justify-center px-5 md:px-12 pb-5 md:pb-0">
+                <section key={`${title}-${lang}`} className={`ui-rise max-h-full overflow-y-auto no-bar ${more ? 'pointer-events-auto fade-end pb-10' : ''} md:max-w-[27rem] lg:max-w-[33rem] ${news ? 'hidden lg:block' : ''}`}>
+                    {(id || sky) && (
+                        <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto -ml-1 mb-2 md:mb-4 h-9 flex items-center gap-1 ${quiet}`}><ChevronLeft className="w-4 h-4" />{t('solarSystem', lang)}</button>
                     )}
-                </div>
-
-                <TimeController />
+                    <h1 className={`font-title font-extralight text-white leading-[1.04] tracking-[-0.03em] text-balance ${size}`}>{title}</h1>
+                    <p className="mt-3 md:mt-5 text-[17px] md:text-[19px] leading-relaxed text-white/85 max-w-[25rem]">{line}</p>
+                    {id && !sky && (
+                        <div className="pointer-events-auto mt-5 md:mt-8 max-w-[26rem]">
+                            <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+                                {canLand(id) && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
+                                <button onClick={() => setMore(m => !m)} aria-expanded={more} className={`h-11 ${quiet}`}>{t(more ? 'less' : 'more', lang)}</button>
+                            </div>
+                            {more && <div className="mt-5"><Details id={id} lang={lang} /></div>}
+                        </div>
+                    )}
+                </section>
             </div>
+
+            <footer className="pb-3 md:pb-6"><Picker lang={lang} /></footer>
+
+            {news && <SkyFeed onClose={() => setNews(false)} closeIcon={<X className="w-5 h-5" />} />}
         </div>
     );
 }

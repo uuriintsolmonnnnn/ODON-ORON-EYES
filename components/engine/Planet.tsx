@@ -108,7 +108,8 @@ export function Planet({ body }: { body: CelestialBodyData }) {
         }
         // In SKY view we stand at Earth's centre — hide Earth itself
         if (body.id === 'earth' && useAppStore.getState().cameraMode === 'SKY') visible = false;
-        scaleRef.current.visible = visible;
+        // (in the opening shot the Sun is pure glare, not a disc)
+        scaleRef.current.visible = visible && !(isSun && useAppStore.getState().intro);
 
         // Spin
         if (spinRef.current) {
@@ -137,15 +138,21 @@ export function Planet({ body }: { body: CelestialBodyData }) {
         if (isSun) {
             const core = Math.max(body.radius * 6, 70 / ppu);
             const halo = Math.max(body.radius * 22, 260 / ppu);
-            glowRef.current?.scale.set(core, core, 1);
-            haloRef.current?.scale.set(halo, halo, 1);
+            // In the opening shot the rising Sun should dazzle
+            const dawn = useAppStore.getState().intro;
+            const c2 = dawn ? 210 / ppu : core, h2 = dawn ? 1150 / ppu : halo;
+            glowRef.current?.scale.set(c2, c2, 1);
+            haloRef.current?.scale.set(h2, h2, 1);
+            if (haloRef.current) { haloRef.current.material.color.set(dawn ? '#ffd9ae' : '#ffb060'); haloRef.current.material.opacity = dawn ? 0.6 : 0.35; }
+            if (glowRef.current) glowRef.current.material.opacity = dawn ? 1 : 0.9;
         }
 
         // Label fade
         const el = labelRef.current;
+        const intro = useAppStore.getState().intro;
         if (el) {
             const shownPx = realPx * s;
-            let op = visible ? 1 : 0;
+            let op = visible && !intro && selectedObject !== body.id ? 1 : 0;
             if (shownPx > LABEL_FADE_START) {
                 op *= Math.max(0, 1 - (shownPx - LABEL_FADE_START) / (LABEL_FADE_END - LABEL_FADE_START));
             }
@@ -222,10 +229,10 @@ export function Planet({ body }: { body: CelestialBodyData }) {
                 >
                     <span
                         className="absolute rounded-full border transition-transform group-hover:scale-125"
-                        style={{ left: -7, top: -7, width: 14, height: 14, borderColor: body.color, boxShadow: `0 0 6px ${body.color}88` }}
+                        style={{ left: -7, top: -7, width: 14, height: 14, borderColor: `${body.color}aa` }}
                     />
                     <span
-                        className="absolute whitespace-nowrap text-[11px] font-semibold tracking-[0.18em] uppercase text-white/90 group-hover:text-white"
+                        className="absolute whitespace-nowrap text-[13px] font-medium text-white/85 group-hover:text-white"
                         style={{ left: 12, top: -8, textShadow: '0 0 4px #000, 0 0 8px #000' }}
                     >
                         {NAMES[body.id]?.[lang] ?? body.name}

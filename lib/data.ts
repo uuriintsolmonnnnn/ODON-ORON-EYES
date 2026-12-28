@@ -119,7 +119,7 @@ export const SOLAR_SYSTEM_DATA: Record<string, CelestialBodyData> = {
         normalUrl: '/textures/earth_normal.jpg',
         jpl: JPL.earth, elements: legacy(JPL.earth),
         tilt: 23.44, rotationPeriodH: 23.9345,
-        atmosphere: { color: '#5aa0ff', strength: 1.05, thickness: 0.05 },
+        atmosphere: { color: '#6eb1ff', strength: 1.05, thickness: 0.05 },
         description: "Our home planet — the only world known to harbor life.",
         temp: "288 K", diameter: "12,742 km", dist: "1.00 AU"
     },

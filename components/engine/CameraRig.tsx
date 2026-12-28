@@ -65,7 +65,10 @@ export function CameraRig() {
     const lastTarget = useRef(new Vector3());
     const lastReport = useRef(0);
     const flightId = useAppStore(s => s.flightId);
+    const state0 = useThree(s => s.size);
     const sky = useRef<string[] | null>(null);
+    const introT = useRef(0);
+    const shift = useRef({ x: 0, y: 0 });
     const zoom = useRef(0); // log-distance still to travel
 
     // Mouse wheel / trackpad: collect the zoom and spread it over several frames
@@ -75,7 +78,7 @@ export function CameraRig() {
             if (e.target !== canvas) return;
             e.preventDefault();
             e.stopPropagation(); // OrbitControls would jump a whole step at once
-            if (flight.current || sky.current) return;
+            if (flight.current || sky.current || useAppStore.getState().intro) return;
             const px = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
             zoom.current = Math.max(-3, Math.min(3, zoom.current + Math.max(-240, Math.min(240, px)) * (e.ctrlKey ? 0.008 : 0.0016)));
         };
@@ -126,8 +129,9 @@ export function CameraRig() {
             d1 = body.radius * (landing ? 1.12 : 1.9);
             endDir = litDirection(target, 0.12);
         } else {
-            const rings = body.ring ? 3.2 : body.rings ? 2.6 : 1;
-            d1 = body.radius * 4.2 * rings;
+            const rings = body.ring ? 2.05 : body.rings ? 1.7 : 1;
+            const portrait = state0.width < state0.height ? 1.3 : 1;
+            d1 = body.radius * 4.2 * rings * portrait;
             endDir = sceneOpts?.surface && id === 'earth'
                 ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
                 : litDirection(target, 0.3);
@@ -153,6 +157,45 @@ export function CameraRig() {
         const target = getPositions(time)[id];
         const body = SOLAR_SYSTEM_DATA[id];
         const f = flight.current;
+
+        // Leave room for the words: the chosen planet sits to the right (or higher, on a phone)
+        {
+            const { cameraMode, intro, landing, newsOpen } = useAppStore.getState();
+            const { width: W, height: H } = state.size, cam = camera as PerspectiveCamera;
+            const on = !intro && !landing && cameraMode !== 'SKY', wide = W >= 768;
+            const k = 1 - Math.exp(-Math.min(delta, 0.1) * 2.6), sh = shift.current;
+            sh.x += ((on && wide ? (newsOpen ? (W >= 1024 ? 0.03 : -0.2) : 0.17) : 0) - sh.x) * k;
+            sh.y += ((on && !wide ? 0.19 : 0) - sh.y) * k;
+            if (Math.abs(sh.x) + Math.abs(sh.y) > 0.0005) cam.setViewOffset(W, H, -sh.x * W, sh.y * H, W, H);
+            else if (cam.view?.enabled) cam.clearViewOffset();
+        }
+
+        // Opening shot: just above the night side of Earth, the Sun coming up over the edge
+        if (useAppStore.getState().intro) {
+            const E = getPositions(time).earth, R = SOLAR_SYSTEM_DATA.earth.radius;
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            introT.current += Math.min(delta, 0.1);
+            const u = still ? 1 : 1 - Math.exp(-introT.current / 5);
+            const dist = 1.72, limb = Math.asin(1 / dist);
+            const phi = limb - 0.075 + 0.135 * u;                          // the Sun clears the horizon
+            const anti = E.clone().normalize(), side = new Vector3().crossVectors(UP, anti).normalize();
+            const up = new Vector3().crossVectors(anti, side).normalize();
+            const wideShot = state.size.width > state.size.height;
+            const lean = up.clone().multiplyScalar(0.84).addScaledVector(side, wideShot ? 0.54 : 0.12).normalize(); // sunrise off to the right
+            const dir = anti.clone().multiplyScalar(Math.cos(phi)).addScaledVector(lean, Math.sin(phi));
+            camera.position.copy(E).addScaledVector(dir, R * dist);
+            const portrait = state.size.width < state.size.height;
+            const a = limb - (portrait ? 0.2 : 0.17), toE = dir.clone().negate();
+            const perp = up.clone().addScaledVector(toE, -up.dot(toE)).normalize();
+            const look = toE.multiplyScalar(Math.cos(a)).addScaledVector(perp, Math.sin(a));
+            camera.up.copy(UP);
+            camera.lookAt(camera.position.clone().add(look));
+            ctl.enabled = false;
+            ctl.target.copy(E);
+            followId.current = 'earth';
+            lastTarget.current.copy(E);
+            return;
+        }
 
         if (sky.current) {
             lastTarget.current.copy(target);

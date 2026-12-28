@@ -9,7 +9,8 @@ const config: Config = {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
+                sans: ['Onest', 'Inter', 'system-ui', 'sans-serif'],
+                title: ['Geologica', 'Onest', 'sans-serif'],
                 display: ['Unbounded', 'Inter', 'sans-serif'],
                 mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
             },

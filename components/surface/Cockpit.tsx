@@ -67,13 +67,13 @@ export const Cockpit = forwardRef<CockpitHandle, { trip: Trip; lang: Lang; groun
                                 <div key={i} ref={el => { rows.current[i] = el; }} className="absolute inset-x-0 border-t border-white/20 px-3 pl-7 flex flex-col justify-center transition-opacity duration-500"
                                     style={{ top: `${top}%`, height: `${bottom - top}%`, background: `rgba(120,170,230,${0.05 + 0.09 * i})`, opacity: 0.5 }}>
                                     <span className="text-[12px] md:text-[13px] font-bold text-white leading-tight">{l.name[lang]}</span>
-                                    <span className="text-[11px] text-white/70 font-mono hidden md:block">≈ {fmt(l.top)}–{fmt(layers[i + 1]?.top ?? 0)} {lang === 'mn' ? 'км' : 'km'}</span>
+                                    <span className="text-[11px] text-white/70 tabular-nums hidden md:block">≈ {fmt(l.top)}–{fmt(layers[i + 1]?.top ?? 0)} {lang === 'mn' ? 'км' : 'km'}</span>
                                 </div>
                             );
                         })}
                         <div ref={dot} className="absolute left-0 right-0 h-0">
-                            <div className="absolute left-2 -top-1.5 w-3 h-3 rounded-full bg-amber-300" style={{ boxShadow: '0 0 12px #fcd34d' }} />
-                            <div className="absolute left-5 right-0 border-t border-dashed border-amber-300/70" />
+                            <div className="absolute left-2 -top-1.5 w-3 h-3 rounded-full bg-[var(--accent)]" style={{ boxShadow: '0 0 12px var(--accent)' }} />
+                            <div className="absolute left-5 right-0 border-t border-dashed border-[var(--accent)]" />
                         </div>
                     </div>
                 </div>
@@ -82,16 +82,16 @@ export const Cockpit = forwardRef<CockpitHandle, { trip: Trip; lang: Lang; groun
             <div className="absolute inset-x-0 bottom-4 md:bottom-5 flex justify-center px-4">
                 <dl className="grid grid-cols-3 gap-px rounded-xl overflow-hidden bg-white/10 border border-white/15 w-full max-w-xl tabular-nums">
                     {([[ground ? 'jyAlt' : 'jyAltGas', alt], ['sfSpeed', vel]] as const).map(([k, r]) => (
-                        <div key={k} className="bg-[#0a0e13] px-3 py-2"><dt className="text-[11px] text-white/60">{t(k, lang)}</dt><dd ref={r} className="font-mono text-[15px] md:text-lg text-[#9fe8c5] whitespace-nowrap" /></div>
+                        <div key={k} className="bg-[#0a0e13] px-3 py-2"><dt className="text-[12px] text-white/65">{t(k, lang)}</dt><dd ref={r} className="text-[16px] md:text-xl font-medium text-white whitespace-nowrap" /></div>
                     ))}
                     {trip.air ? (
                         <div className="bg-[#0a0e13] px-3 py-2">
-                            <dt className="text-[11px] text-white/60">{t('jyLoad', lang)}</dt>
-                            <dd ref={g} className="font-mono text-[15px] md:text-lg text-[#9fe8c5]" />
+                            <dt className="text-[12px] text-white/65">{t('jyLoad', lang)}</dt>
+                            <dd ref={g} className="text-[16px] md:text-xl font-medium text-white" />
                             <div className="mt-1 h-1 bg-white/10 rounded" title={t('jyHeat', lang)}><div ref={heat} className="h-full rounded origin-left" style={{ background: 'linear-gradient(90deg,#fbbf24,#ef4444)', transform: 'scaleX(0)' }} /></div>
                         </div>
                     ) : (
-                        <div className="bg-[#0a0e13] px-3 py-2"><dt className="text-[11px] text-white/60">{t('sfAir', lang)}</dt><dd className="font-mono text-[15px] md:text-lg text-[#9fe8c5]">0</dd></div>
+                        <div className="bg-[#0a0e13] px-3 py-2"><dt className="text-[12px] text-white/65">{t('sfAir', lang)}</dt><dd className="text-[16px] md:text-xl font-medium text-white">0</dd></div>
                     )}
                 </dl>
             </div>

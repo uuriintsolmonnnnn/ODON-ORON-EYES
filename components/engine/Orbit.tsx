@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, Line, PerspectiveCamera } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Line, PerspectiveCamera } from 'three';
 import { useAppStore } from '@/lib/store';
 import { CelestialBodyData } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
@@ -18,7 +18,7 @@ const SEGMENTS = 512;
  */
 export function Orbit({ body }: { body: CelestialBodyData }) {
     const isMoon = body.id === 'moon';
-    const material = useMemo(() => createOrbitMaterial(body.orbitColor || body.color), [body]);
+    const material = useMemo(() => createOrbitMaterial('#' + new Color(body.orbitColor || body.color).lerp(new Color('#b9bcc4'), 0.6).getHexString()), [body]);
     const line = useMemo(() => {
         const l = new Line(new BufferGeometry(), material);
         l.frustumCulled = false;
@@ -77,6 +77,7 @@ export function Orbit({ body }: { body: CelestialBodyData }) {
         }
         if (selectedObject && selectedObject !== body.id) op *= 0.7;
         if (useAppStore.getState().cameraMode === 'SKY') op = (body.id === 'earth' || isMoon) ? 0 : op * 0.35;
+        if (useAppStore.getState().intro) op = 0;
         material.uniforms.opacity.value = op;
         line.visible = op > 0.01;
     }, -2);

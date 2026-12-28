@@ -29,7 +29,7 @@
   --input: 217 33% 20%;
 
   --radius: 0.5rem;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Onest', 'Inter', system-ui, sans-serif;
   --font-display: 'Unbounded', 'Inter', sans-serif;
 }
 
@@ -63,3 +63,19 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+/* Main screen: one easing, one rhythm for everything that appears */
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+@keyframes ui-in { from { opacity: 0; } }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(18px); } }
+.ui-in { animation: ui-in .6s ease-out both; }
+.ui-rise { animation: ui-rise .9s cubic-bezier(.16, 1, .3, 1) both; }
+.intro-1 { animation: ui-in 1.6s ease-out 1.6s both; }
+.intro-2 { animation: ui-rise 2s cubic-bezier(.16, 1, .3, 1) 1.9s both; }
+.intro-3 { animation: ui-rise 1.6s cubic-bezier(.16, 1, .3, 1) 2.7s both; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-in, .ui-rise, .intro-1, .intro-2, .intro-3 { animation: none; }
+}
+
+.fade-end { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }

@@ -44,6 +44,9 @@ interface AppState {
     activeStory: string | null;
     /** Landing: first the camera dives at the planet, then the surface view opens */
     landing: { id: string; phase: 'approach' | 'fade' | 'surface'; live: boolean; trip: boolean } | null;
+    /** The opening shot, before the visitor starts exploring */
+    intro: boolean;
+    newsOpen: boolean;
     isFITSViewerOpen: boolean;
     isPythonLabOpen: boolean;
 
@@ -60,6 +63,9 @@ interface AppState {
         exitFocus: () => void;
         setCameraMode: (mode: CameraMode) => void;
         landOn: (id: string, opts?: { direct?: boolean; trip?: boolean }) => void;
+        setNewsOpen: (open: boolean) => void;
+        startIntro: () => void;
+        endIntro: () => void;
         fadeOut: () => void;
         touchDown: () => void;
         takeOff: () => void;
@@ -89,6 +95,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     lang: 'mn',
     activeStory: null,
     landing: null,
+    intro: false,
+    newsOpen: false,
     isFITSViewerOpen: false,
     isPythonLabOpen: false,
 
@@ -150,6 +158,9 @@ export const useAppStore = create<AppState>((set, get) => ({
             // The trip starts far out in space: fade the map out, then open the cockpit
             if (!opts.direct) setTimeout(() => useAppStore.getState().actions.touchDown(), 520);
         },
+        setNewsOpen: (newsOpen) => set({ newsOpen }),
+        startIntro: () => set({ intro: true }),
+        endIntro: () => { set({ intro: false }); useAppStore.getState().actions.selectObject(null); },
         fadeOut: () => set((s) => (s.landing?.phase === 'approach' ? { landing: { ...s.landing, phase: 'fade' } } : {})),
         touchDown: () => set((s) => (s.landing ? { landing: { ...s.landing, phase: 'surface' } } : {})),
         takeOff: () => set((s) => ({
