@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
-import { ACESFilmicToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
-import { ChevronDown, ChevronUp, MoveUp, Rocket, ArrowBigUp } from 'lucide-react';
+import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
+import { ArrowBigUp, ChevronDown, ChevronUp, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Volume2, VolumeX } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { EXPERIENCE, fallMoment, FALL_END, makeFall } from '@/lib/experience';
 import { JUMP_SPEED, SURFACES } from '@/lib/surface';
 import { NAMES } from '@/lib/events';
 import { t } from '@/lib/i18n';
+import { Soundscape } from './sound';
 import { SurfaceControls, SurfaceScene } from './SurfaceScene';
 
 const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
@@ -29,18 +31,100 @@ export default function SurfaceView({ id }: { id: string }) {
     const [black, setBlack] = useState(true);
     const [jumped, setJumped] = useState<number | null>(null);
     const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768);
+    const exp = EXPERIENCE[id];
+    const [bare, setBare] = useState(false);
+    const [caption, setCaption] = useState('');
+    const [over, setOver] = useState<'bare' | 'fall' | null>(null);
+    const [run, setRun] = useState(0);              // remounts the scene to fall again
+    const [muted, setMuted] = useState(false);
+    const sound = useRef<Soundscape | null>(null);
+    const clock = useRef(0);                        // seconds since stepping out / taking the suit off
+    const fogLight = useRef(1);
+    const fallText = useRef<string | null>(null);
+    const fogRef = useRef<HTMLDivElement>(null), tunnelRef = useRef<HTMLDivElement>(null), tintRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLSpanElement>(null);
+    const dRef = useRef<HTMLElement>(null), pRef = useRef<HTMLElement>(null), tRef = useRef<HTMLElement>(null), vRef = useRef<HTMLElement>(null);
+    const [rate] = useState(() => rock ? 1 : makeFall(id, site.gravity).rate);
+    const helmet = id !== 'earth' && !bare;
     const [instant] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     ctl.onAltitude = (m) => {
         if (altRef.current) altRef.current.textContent = `${m < 10 ? m.toFixed(1) : Math.round(m)} ${rock ? (lang === 'mn' ? 'м' : 'm') : (lang === 'mn' ? 'км' : 'km')}`;
     };
-    ctl.onReady = () => setBlack(false);
+    ctl.onReady = () => { setBlack(false); if (!rock) setLanded(true); };
+    ctl.onStep = (v) => sound.current?.step(v);
+    ctl.onFall = (q) => {
+        const mn = lang === 'mn';
+        if (dRef.current) dRef.current.textContent = `${(q.depth / 1000).toFixed(q.depth < 1e5 ? 1 : 0)} ${mn ? 'км' : 'km'}`;
+        if (pRef.current) pRef.current.textContent = `${q.p.toFixed(1)} ${mn ? 'бар' : 'bar'}`;
+        if (tRef.current) tRef.current.textContent = `${Math.round(q.temp - 273.15)} °C`.replace('-', '−');
+        if (vRef.current) vRef.current.textContent = `${Math.round(q.v * 3.6)} ${mn ? 'км/ц' : 'km/h'}`;
+        fallText.current = fallMoment(id, q)?.[lang] ?? null;
+        fogLight.current = Math.exp(-q.p / 7);
+        sound.current?.fall(q.p / 5);
+    };
+    ctl.onFallEnd = () => setOver(o => o ?? 'fall');
     ctl.onStepOut = () => {
-        if (!rock) { setLanded(true); return; }
         setBlack(true); // brief blackout: from the cabin to the ground
         setTimeout(() => { setLanded(true); setBlack(false); }, 650);
     };
-    ctl.onJump = (m) => setJumped(m);
+    ctl.onJump = (m) => { setJumped(m); jumpUntil.current = performance.now() + 6000; };
+    const jumpUntil = useRef(0);
+
+    // Sound starts with the landing; browsers may need one tap first
+    useEffect(() => {
+        try { sound.current = new Soundscape(exp.sound); } catch { return; }
+        const wake = () => sound.current?.resume();
+        wake();
+        window.addEventListener('pointerdown', wake); window.addEventListener('keydown', wake);
+        return () => { window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); sound.current?.close(); sound.current = null; };
+    }, [exp]);
+    useEffect(() => { sound.current?.setSuit(helmet); }, [helmet]);
+
+    // One slow loop drives breathing, the messages and what your body goes through
+    useEffect(() => {
+        if (!landed || over) return;
+        clock.current = 0;
+        let last = performance.now(), breath = 0, inhale = false, beat = 0, raf = 0;
+        const loop = (now: number) => {
+            raf = requestAnimationFrame(loop);
+            const dt = Math.min(0.5, (now - last) / 1000); last = now; // real seconds, also on slow devices
+            const time = clock.current += dt;
+            const list = bare && exp.bare ? exp.bare.moments : exp.suit;
+            let text = list[0].text[lang];
+            for (const m of list) if (time >= m.t) text = m.text[lang];
+            if (!bare && !rock && time > 14) text = fallText.current ?? '';
+            setCaption(text);
+            if (now > jumpUntil.current) setJumped(null);
+
+            if (!bare) { // breathing fogs the visor
+                breath -= dt;
+                if (breath <= 0) { inhale = !inhale; breath = inhale ? 1.5 : 2.1; sound.current?.breathe(inhale, breath); }
+                if (fogRef.current) fogRef.current.style.opacity = String((inhale ? 0.05 : 0.32) * fogLight.current);
+                return;
+            }
+            const k = Math.min(1, time / exp.bare!.out);
+            beat -= dt;
+            if (beat <= 0) { beat = 0.75 - 0.3 * Math.sin(k * Math.PI); sound.current?.heartbeat(0.5 + k * 0.5); }
+            if (barRef.current) barRef.current.textContent = time.toFixed(1);
+            if (tunnelRef.current) { // vision narrows from the edges, then goes dark
+                const v = Math.max(0, (k - 0.35) / 0.65), open = 100 * (1 - Math.pow(v, 1.6));
+                tunnelRef.current.style.background = `radial-gradient(ellipse at center, transparent ${Math.max(0, open * 0.75 - 6)}%, rgba(0,0,0,${Math.min(1, 0.35 + v)}) ${open + 4}%)`;
+                tunnelRef.current.style.opacity = String(Math.min(1, v * 3));
+            }
+            if (tintRef.current) tintRef.current.style.opacity = String(Math.min(1, k * 1.6));
+            if (k >= 1) { setCaption(''); setOver('bare'); }
+        };
+        raf = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(raf);
+    }, [landed, bare, over, run, lang, exp, rock]);
+
+    const again = () => {
+        setBlack(true);
+        setTimeout(() => {
+            setBare(false); setOver(null); fallText.current = null;
+            if (rock) setBlack(false); else { setLanded(false); setRun(n => n + 1); }
+        }, 450);
+    };
 
     const leave = useCallback(() => {
         setBlack(true);
@@ -103,24 +187,60 @@ export default function SurfaceView({ id }: { id: string }) {
                     shadows={{ type: PCFSoftShadowMap }}
                     dpr={[Math.min(1, sharp), sharp]}
                     camera={{ fov: 62, near: 0.08, far: 26000, position: [0, 900, 0] }}
-                    gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1, outputColorSpace: SRGBColorSpace }}
+                    gl={{ antialias: true, toneMapping: rock ? AgXToneMapping : ACESFilmicToneMapping, toneMappingExposure: rock ? 1.25 : 0.95, outputColorSpace: SRGBColorSpace }}
                 >
                     <PerformanceMonitor bounds={() => [45, 58]} flipflops={2}
                         onDecline={() => setSharp(s => Math.max(0.6, s - 0.2))}
                         onIncline={() => setSharp(s => Math.min(1.5, s + 0.25))}
                         onFallback={() => setSharp(s => Math.min(0.9, s))} />
-                    <SurfaceScene site={site} ctl={ctl} instant={instant} showCraft={landed} />
+                    <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} />
                 </Canvas>
             </div>
 
-            <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-500 ${black ? 'opacity-100' : 'opacity-0'}`} />
+            {/* Your eyes and helmet */}
+            {landed && helmet && (
+                <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
+                    <div ref={fogRef} className="absolute inset-0 transition-opacity duration-[1400ms] ease-in-out" style={{ opacity: 0.05, background: 'radial-gradient(ellipse 46% 34% at 50% 104%, rgba(225,238,245,.75), rgba(225,238,245,.22) 55%, transparent 78%)' }} />
+                    <div className="absolute" style={{ inset: '-9% -7%', borderRadius: '46% / 40%', boxShadow: '0 0 0 60vmax #07090c, inset 0 0 70px 26px rgba(4,6,9,.85), inset 0 0 0 3px rgba(190,205,220,.14)' }} />
+                    <div className="absolute" style={{ left: '9%', top: '5%', width: '30%', height: '20%', borderRadius: '50%', transform: 'rotate(-16deg)', background: 'linear-gradient(170deg, rgba(255,255,255,.075), transparent 60%)' }} />
+                </div>
+            )}
+            {bare && exp.bare && <>
+                <div ref={tintRef} aria-hidden className="absolute inset-0 pointer-events-none" style={{
+                    opacity: 0, background: exp.bare.effect === 'heat'
+                        ? 'radial-gradient(ellipse at center, rgba(255,150,40,.35), rgba(255,240,210,.95))'
+                        : exp.bare.effect === 'noair'
+                            ? 'radial-gradient(ellipse at center, transparent 35%, rgba(215,238,250,.62) 100%)'
+                            : 'radial-gradient(ellipse at center, transparent 30%, rgba(90,30,30,.5) 100%)',
+                }} />
+                <div ref={tunnelRef} aria-hidden className="absolute inset-0 pointer-events-none" style={{ opacity: 0 }} />
+            </>}
+            {over && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-black p-6 animate-in fade-in duration-700">
+                    <div className="max-w-md text-center">
+                        <h2 className="font-display text-2xl font-bold text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t('sfFallTitle', lang)}</h2>
+                        <p className="mt-4 text-base leading-relaxed text-white/85">
+                            {over === 'bare' ? exp.bare!.end[lang] : lang === 'mn'
+                                ? `Чи ${FALL_END} барын даралтад хүрлээ. Энэ нь усанд ${(FALL_END - 1) * 10} метр шумбасантай адил. Бархасбадьд унасан Галилео датчик ч ойролцоогоор ийм даралтад чимээгүй болсон. Доор нь газар байхгүй, хий улам шахагдаж шингэн болно.`
+                                : `You reached ${FALL_END} bar, like diving ${(FALL_END - 1) * 10} metres under water. The Galileo probe went silent in Jupiter at about this pressure. There is still no ground below. The gas is simply squeezed until it becomes a liquid.`}
+                        </p>
+                        <p className="mt-3 text-xs text-white/55">{t('sfSim', lang)}</p>
+                        <div className="mt-6 flex flex-wrap justify-center gap-2">
+                            <button onClick={again} className={`${pill} bg-blue-600 text-white hover:bg-blue-500`}><RotateCcw className="w-4 h-4" /> {t(over === 'bare' ? 'sfAgain' : 'sfFallAgain', lang)}</button>
+                            <button onClick={leave} className={`${pill} bg-white text-black hover:bg-blue-100`}><Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div className={`absolute inset-0 z-20 bg-black pointer-events-none transition-opacity duration-500 ${black ? 'opacity-100' : 'opacity-0'}`} />
 
             <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6">
                 <div className="flex justify-between items-start gap-3">
-                    <div className="max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
+                    <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
-                                <span className="block font-display text-xl font-bold text-white">{NAMES[id][lang]}</span>
+                                <span className="block font-display text-base md:text-xl font-bold text-white">{NAMES[id][lang]}</span>
                                 <span className="block text-sm text-white/75 mt-0.5">{site.place[lang]}</span>
                             </span>
                             {open ? <ChevronUp className="w-5 h-5 text-white/60 mt-1" /> : <ChevronDown className="w-5 h-5 text-white/60 mt-1" />}
@@ -140,25 +260,45 @@ export default function SurfaceView({ id }: { id: string }) {
                             </>
                         )}
                     </div>
-                    <button onClick={leave} className={`${pill} shrink-0 bg-white text-black hover:bg-blue-100`}>
-                        <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
-                    </button>
+                    <div className="shrink-0">
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => { const v = !muted; setMuted(v); sound.current?.setMuted(v); }}
+                                aria-label={t(muted ? 'sfSoundOn' : 'sfSoundOff', lang)} title={t(muted ? 'sfSoundOn' : 'sfSoundOff', lang)}
+                                className={`${pill} !px-3.5 bg-black/75 text-white border border-white/20 hover:bg-black`}
+                            >
+                                {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                            </button>
+                            <button onClick={leave} className={`${pill} shrink-0 bg-white text-black hover:bg-blue-100`}>
+                                <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
+                            </button>
+                        </div>
+                        {!rock && landed && !over && (
+                            <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[13px] space-y-1 w-52 tabular-nums">
+                                {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).map(([k, r]) => (
+                                    <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white font-mono" /></div>
+                                ))}
+                                <p className="pt-1 text-[11px] text-white/50">{t('sfFaster', lang)} × {rate}</p>
+                            </dl>
+                        )}
+                    </div>
                 </div>
 
                 <div className="flex flex-col items-center gap-3">
                     {!landed ? (
                         <p className="px-5 py-2.5 rounded-full bg-black/65 text-white text-sm font-mono tabular-nums">
-                            {t(rock ? 'sfDescending' : 'sfSinking', lang)} <span ref={altRef} className="font-bold" />
+                            {t('sfDescending', lang)} <span ref={altRef} className="font-bold" />
                         </p>
                     ) : (
                         <>
-                            <p role="status" className="px-4 py-2 rounded-full bg-black/65 text-white text-sm text-center">
+                            {bare && !over && <p className="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold tabular-nums">{t('sfNoSuit', lang)} · <span ref={barRef}>0.0</span> {lang === 'mn' ? 'с' : 's'}</p>}
+                            <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption || jumped !== null ? '' : 'invisible'}`}>
                                 {jumped !== null
                                     ? `${t('sfJumped', lang)} ${jumped.toFixed(2)} ${lang === 'mn' ? 'м' : 'm'} · ${NAMES.earth[lang]}: ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
-                                    : site.look[lang]}
+                                    : caption || '\u00a0'}
                             </p>
-                            {rock && (
-                                <div className="flex gap-2">
+                            <div className="flex flex-wrap justify-center gap-2">
+                                {rock && <>
                                     <button
                                         className={`${pill} bg-black/65 text-white border border-white/20 hover:bg-white/15`}
                                         onPointerDown={() => { ctl.forward = 1; }} onPointerUp={() => { ctl.forward = 0; }}
@@ -173,8 +313,16 @@ export default function SurfaceView({ id }: { id: string }) {
                                     >
                                         <ArrowBigUp className="w-5 h-5" /> {t('sfJump', lang)}
                                     </button>
-                                </div>
-                            )}
+                                </>}
+                                {exp.bare && (
+                                    <button
+                                        className={`${pill} bg-black/75 text-white border border-white/20 hover:bg-black`}
+                                        onClick={e => { setBare(b => !b); e.currentTarget.blur(); }}
+                                    >
+                                        {bare ? <ShieldCheck className="w-4 h-4" /> : <ShieldOff className="w-4 h-4" />} {t(bare ? 'sfSuitOn' : 'sfBare', lang)}
+                                    </button>
+                                )}
+                            </div>
                             <p className="hidden md:block text-xs text-white/80" style={{ textShadow: '0 0 6px #000, 0 0 2px #000' }}>
                                 {t(rock ? 'sfHintRock' : 'sfHintCloud', lang)}
                             </p>

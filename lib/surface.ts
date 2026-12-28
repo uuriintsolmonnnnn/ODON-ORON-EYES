@@ -20,6 +20,10 @@ export interface TerrainStyle {
     strata?: number;              // 0..1 horizontal colour bands on the cliffs
     rocks: number;                // how many
     rockFlat: number;             // vertical squash of the rocks
+    pebbles: number;              // 0..1 gravel underfoot
+    ripples?: number;             // 0..1 wind-blown sand
+    prints: number;               // 0..1 how clearly boots mark the soil
+    shrubs?: number;              // desert bushes (Earth only!)
 }
 
 export interface SurfaceSite {
@@ -54,7 +58,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         look: { mn: 'Том нарыг хараарай', en: 'Look at the huge Sun' },
         sun: { az: 62, el: 17, intensity: 4.6, color: '#fff6e8', visible: true, glow: '#fff1d8', glowPower: 0.5 },
         view: { az: 28, pitch: 0 }, sky: { zenith: '#000000', horizon: '#000000' }, fill: 0.22, fogKm: 0,
-        terrain: { seed: 11, small: 0.35, mid: 16, mountains: 420, mountainStart: 1500, craters: 1, colorA: '#77706a', colorB: '#a0958a', rockColor: '#8a8178', rocks: 900, rockFlat: 0.7 },
+        terrain: { seed: 11, small: 0.35, mid: 16, mountains: 420, mountainStart: 1500, craters: 1, colorA: '#6f6860', colorB: '#9b9084', rockColor: '#857c72', rocks: 900, rockFlat: 0.75, pebbles: 0.7, prints: 0.9 },
     },
     venus: {
         id: 'venus', kind: 'rock', au: 0.723, gravity: 8.87,
@@ -66,9 +70,9 @@ export const SURFACES: Record<string, SurfaceSite> = {
             en: 'Hot enough to melt lead. The Venera 13 probe landed here in 1982 and survived for 127 minutes.',
         },
         look: { mn: 'Зузаан үүлний цаана нар харагдахгүй', en: 'The Sun is lost behind thick clouds' },
-        sun: { az: 40, el: 50, intensity: 0.9, color: '#ffb35c', visible: false, glow: '#ffc26a', glowPower: 0.25 },
-        view: { az: 20, pitch: -5 }, sky: { zenith: '#c9822e', horizon: '#d99a45' }, fill: 1.5, fogKm: 1.6,
-        terrain: { seed: 23, small: 0.22, mid: 9, mountains: 260, mountainStart: 1300, craters: 0, slabs: 1, colorA: '#7a5a3a', colorB: '#a67c4c', rockColor: '#80603e', rocks: 700, rockFlat: 0.28 },
+        sun: { az: 40, el: 50, intensity: 0.8, color: '#ff9f45', visible: false, glow: '#ffc26a', glowPower: 0.25 },
+        view: { az: 20, pitch: -5 }, sky: { zenith: '#c07a26', horizon: '#d4923c' }, fill: 2.0, fogKm: 1.6,
+        terrain: { seed: 23, small: 0.22, mid: 9, mountains: 260, mountainStart: 1300, craters: 0, slabs: 1, colorA: '#5b5650', colorB: '#8a8378', rockColor: '#6d675f', rocks: 800, rockFlat: 0.26, pebbles: 0.45, prints: 0 },
     },
     earth: {
         id: 'earth', kind: 'rock', au: 1, gravity: 9.81,
@@ -82,7 +86,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         look: { mn: 'Монгол гэрийг олоорой', en: 'Find the Mongolian ger' },
         sun: { az: 118, el: 24, intensity: 3.6, color: '#ffe2b8', visible: true, glow: '#fff0d0', glowPower: 0.6 },
         view: { az: 28, pitch: 1 }, sky: { zenith: '#1f5fb4', horizon: '#a9c8e4' }, fill: 0.95, fogKm: 22,
-        terrain: { seed: 37, small: 0.3, mid: 10, mountains: 190, mountainStart: 420, craters: 0, terrace: 26, strata: 1, colorA: '#b4623a', colorB: '#cf8a58', rockColor: '#a65f3c', rocks: 420, rockFlat: 0.6 },
+        terrain: { seed: 37, small: 0.3, mid: 10, mountains: 190, mountainStart: 420, craters: 0, terrace: 26, strata: 1, colorA: '#a8633f', colorB: '#cb966b', rockColor: '#a06a4b', rocks: 420, rockFlat: 0.6, pebbles: 0.8, prints: 0.45, shrubs: 520 },
     },
     moon: {
         id: 'moon', kind: 'rock', au: 1, gravity: 1.62,
@@ -96,7 +100,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         look: { mn: 'Тэнгэрт Дэлхий харагдана', en: 'Earth is up in the sky' },
         sun: { az: 128, el: 20, intensity: 4.2, color: '#fffaf0', visible: true, glow: '#ffffff', glowPower: 0.4 },
         view: { az: 262, pitch: 9 }, sky: { zenith: '#000000', horizon: '#000000' }, fill: 0.22, fogKm: 0,
-        terrain: { seed: 41, small: 0.4, mid: 14, mountains: 560, mountainStart: 1800, craters: 1, colorA: '#77767a', colorB: '#9c9a98', rockColor: '#8b8a8a', rocks: 750, rockFlat: 0.7 },
+        terrain: { seed: 41, small: 0.4, mid: 14, mountains: 560, mountainStart: 1800, craters: 1, colorA: '#6d6b6a', colorB: '#8f8c88', rockColor: '#858280', rocks: 750, rockFlat: 0.75, pebbles: 0.5, prints: 1 },
     },
     mars: {
         id: 'mars', kind: 'rock', au: 1.524, gravity: 3.71,
@@ -109,17 +113,17 @@ export const SURFACES: Record<string, SurfaceSite> = {
         },
         look: { mn: 'Нарны эргэн тойрны цэнхэр туяаг хараарай', en: 'See the blue glow around the Sun' },
         sun: { az: 58, el: 11, intensity: 2.9, color: '#ffe3c4', visible: true, glow: '#9cc3e6', glowPower: 0.75 },
-        view: { az: 30, pitch: 2 }, sky: { zenith: '#8d6a4c', horizon: '#d6a377' }, fill: 1.35, fogKm: 9,
-        terrain: { seed: 53, small: 0.35, mid: 12, mountains: 330, mountainStart: 1100, craters: 0.35, strata: 0.35, colorA: '#a3664a', colorB: '#c79068', rockColor: '#94664e', rocks: 1100, rockFlat: 0.62 },
+        view: { az: 30, pitch: 2 }, sky: { zenith: '#9c7c5e', horizon: '#d8b48e' }, fill: 1.3, fogKm: 9,
+        terrain: { seed: 53, small: 0.35, mid: 12, mountains: 330, mountainStart: 1100, craters: 0.35, strata: 0.35, colorA: '#8a5b40', colorB: '#bb8a63', rockColor: '#7b5c4a', rocks: 1100, rockFlat: 0.62, pebbles: 1, ripples: 1, prints: 0.7 },
     },
     jupiter: {
         id: 'jupiter', kind: 'clouds', au: 5.203, gravity: 24.79,
-        place: { mn: 'Аммиакийн үүлсийн дээр', en: 'Above the ammonia clouds' },
+        place: { mn: 'Аммиакийн үүлс рүү уналт', en: 'Falling into the ammonia clouds' },
         temp: { mn: 'Ойролцоогоор −108 °C', en: 'About −108 °C' },
         air: { mn: 'Устөрөгч ба гели', en: 'Hydrogen and helium' },
         fact: {
-            mn: 'Буух хатуу газар байхгүй тул үүлэн дээр хөвж байна. 1995 онд Галилео аппаратын датчик доош орж, 1 цаг орчим мэдээлэл дамжуулсан.',
-            en: 'There is no solid ground, so you are floating over the clouds. In 1995 the Galileo probe dropped in and sent data for about an hour.',
+            mn: 'Буух хатуу газар байхгүй тул чи унасаар байх болно. 1995 онд Галилео аппаратын датчик ингэж унаж, 58 минут мэдээлэл дамжуулаад чимээгүй болсон.',
+            en: 'There is no solid ground, so you just keep falling. In 1995 the Galileo probe fell like this and sent data for 58 minutes before it went silent.',
         },
         look: { mn: 'Үүлсийн давхаргыг хараарай', en: 'Watch the cloud layers' },
         sun: { az: 55, el: 16, intensity: 3.2, color: '#fff0d6', visible: true, glow: '#ffe6bd', glowPower: 0.7 },

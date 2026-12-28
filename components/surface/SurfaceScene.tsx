@@ -4,9 +4,11 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
-    BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, FogExp2, IcosahedronGeometry, InstancedMesh,
-    MathUtils, MeshStandardMaterial, Object3D, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
+    BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, IcosahedronGeometry, InstancedMesh,
+    MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
 } from 'three';
+import { FallPoint, makeFall } from '@/lib/experience';
+import { mergeVertices } from 'three-stdlib';
 import { azEl, JUMP_SPEED, makeHeight, rng, SurfaceSite } from '@/lib/surface';
 import { CLOUD_FRAG, CLOUD_VERT, GROUND_COLOR, GROUND_DECL, GROUND_NORMAL, SKY_FRAG, SKY_VERT } from './shaders';
 
@@ -23,6 +25,9 @@ export interface SurfaceControls {
     onReady?: () => void;
     onStepOut?: () => void;
     onJump?: (m: number) => void;
+    onStep?: (strength: number) => void;
+    onFall?: (q: FallPoint) => void;
+    onFallEnd?: () => void;
 }
 
 /** Ring-shaped grid: centimetre-level detail underfoot, kilometres at the edge */
@@ -62,6 +67,7 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
             Object.assign(s.uniforms, {
                 colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) },
                 strata: { value: t.strata ?? 0 }, slabs: { value: t.slabs ?? 0 },
+                pebbles: { value: t.pebbles }, ripples: { value: t.ripples ?? 0 },
             });
             s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
             s.fragmentShader = GROUND_DECL + s.fragmentShader
@@ -74,35 +80,74 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
     return <mesh geometry={geo} material={mat} receiveShadow castShadow />;
 }
 
+/** A boulder: a sphere chipped by random planes, then roughened */
+function boulder(seed: number, detail: number) {
+    const r = rng(seed), planes: Vector3[] = [], cut: number[] = [];
+    for (let i = 0; i < 13; i++) {
+        planes.push(new Vector3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize());
+        cut.push(0.5 + r() * 0.34);
+    }
+    const raw = new IcosahedronGeometry(1, detail);
+    raw.deleteAttribute('uv'); raw.deleteAttribute('normal');
+    const g = mergeVertices(raw, 1e-4) as BufferGeometry;
+    const p = g.attributes.position as BufferAttribute, v = new Vector3();
+    for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).normalize();
+        let d = 0.95;
+        planes.forEach((n, k) => { const c = n.dot(v); if (c > 0.05) d = Math.min(d, cut[k] / c); });
+        d *= 1 + 0.035 * Math.sin(v.x * 9 + seed) * Math.sin(v.y * 11) * Math.sin(v.z * 8 + seed);
+        v.multiplyScalar(d);
+        p.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
 function Rocks({ site, height }: { site: SurfaceSite; height: (x: number, z: number) => number }) {
     const t = site.terrain!;
     const refs = useRef<(InstancedMesh | null)[]>([]);
-    // Three different lumpy shapes so the field doesn't look stamped
-    const shapes = useMemo(() => [1, 2, 3].map(k => {
-        const g = new IcosahedronGeometry(1, 2), p = g.attributes.position as BufferAttribute, v = new Vector3();
-        for (let i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i);
-            const n = Math.sin(v.x * 3.1 + k * 2) * Math.sin(v.y * 2.7 + k) * Math.sin(v.z * 3.3 + k * 5);
-            const facet = Math.max(Math.abs(v.x * 0.9 + v.y * 0.4), Math.abs(v.z * 0.95 - v.y * 0.3), Math.abs(v.y));
-            v.multiplyScalar((0.62 + 0.3 * n) / (0.45 + 0.55 * facet));
-            p.setXYZ(i, v.x, v.y, v.z);
-        }
-        g.computeVertexNormals();
-        return g;
-    }), []);
-    const per = Math.floor(t.rocks / 3);
+    // Shapes 0–2: many small stones, light geometry. Shapes 3–5: few big boulders, fine geometry.
+    const shapes = useMemo(() => [1, 2, 3, 4, 5, 6].map(k => boulder(k * 31 + t.seed, k <= 3 ? 2 : 7)), [t]);
+    const counts = useMemo(() => shapes.map((_, k) => Math.floor(t.rocks / 3 * (k < 3 ? 0.88 : 0.12))), [shapes, t]);
+    const mat = useMemo(() => {
+        const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 });
+        m.onBeforeCompile = (sh) => {
+            Object.assign(sh.uniforms, { colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) }, strata: { value: 0 }, slabs: { value: 0 }, pebbles: { value: 0 }, ripples: { value: 0 } });
+            sh.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+                '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.0)).xyz; vWN = normalize(mat3(instanceMatrix) * normal);');
+            sh.fragmentShader = GROUND_DECL + 'varying vec3 vWN;\n' + sh.fragmentShader
+                .replace('#include <color_fragment>', `#include <color_fragment>
+                {
+                    vec2 a = vW.xy + vW.z*0.7, b = vW.zy - vW.x*0.6;
+                    float n = vn(a*7.0)*0.5 + vn(b*17.0)*0.3 + vn(a*43.0)*0.2;
+                    diffuseColor.rgb *= 0.62 + 0.75*n;
+                    float dust = smoothstep(0.35, 0.95, vWN.y + (n-0.5)*0.7); // soil settles on top
+                    diffuseColor.rgb = mix(diffuseColor.rgb, mix(colA, colB, 0.6), dust*0.6);
+                }`)
+                .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+                {
+                    float d = length(cameraPosition - vW);
+                    if (d < 22.0) {
+                        vec3 q = vW*13.0, q2 = vW*37.0;
+                        vec3 j = vec3(vn(q.yz), vn(q.zx+9.0), vn(q.xy+21.0)) - 0.5 + 0.5*(vec3(vn(q2.yz), vn(q2.zx+9.0), vn(q2.xy+21.0)) - 0.5);
+                        normal = normalize(normal + (viewMatrix*vec4(j,0.0)).xyz*0.75*smoothstep(22.0, 9.0, d));
+                    }
+                }`);
+        };
+        return m;
+    }, [t]);
     useEffect(() => {
         const r = rng(t.seed), o = new Object3D(), base = new Color(t.rockColor), c = new Color();
-        refs.current.forEach(mesh => {
+        refs.current.forEach((mesh, k) => {
             if (!mesh) return;
-            for (let i = 0; i < per; i++) {
-                const a = r() * Math.PI * 2, d = 3.5 + Math.pow(r(), 1.7) * 190;
+            for (let i = 0; i < counts[k]; i++) {
+                const a = r() * Math.PI * 2, d = (k < 3 ? 2.2 : 9) + Math.pow(r(), 1.7) * 190;
                 const x = Math.cos(a) * d, z = Math.sin(a) * d;
-                let s = 0.05 + Math.pow(r(), 7) * 1.5 + r() * 0.1;
-                if (d < 12) s = Math.min(s, 0.16);
-                o.position.set(x, height(x, z) + s * t.rockFlat * 0.1, z);
+                let q = k < 3 ? 0.04 + Math.pow(r(), 2.4) * 0.26 : 0.3 + Math.pow(r(), 3) * 1.5;
+                if (Math.hypot(x - PROP[0], z - PROP[1]) < 5) q = Math.min(q, 0.12);
+                o.position.set(x, height(x, z) + q * t.rockFlat * 0.12, z);
                 o.rotation.set(r() * 0.5, r() * 6.3, r() * 0.5);
-                o.scale.set(s * (0.8 + r() * 0.6), s * t.rockFlat * (0.8 + r() * 0.5), s * (0.8 + r() * 0.6));
+                o.scale.set(q * (0.8 + r() * 0.6), q * t.rockFlat * (0.8 + r() * 0.5), q * (0.8 + r() * 0.6));
                 o.updateMatrix();
                 mesh.setMatrixAt(i, o.matrix);
                 mesh.setColorAt(i, c.copy(base).multiplyScalar(0.75 + r() * 0.5));
@@ -111,14 +156,116 @@ function Rocks({ site, height }: { site: SurfaceSite; height: (x: number, z: num
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
             mesh.computeBoundingSphere();
         });
-    }, [t, per, height]);
+    }, [t, counts, height]);
+    useEffect(() => () => { mat.dispose(); shapes.forEach(g => g.dispose()); }, [mat, shapes]);
     return <>
         {shapes.map((g, i) => (
-            <instancedMesh key={i} ref={el => { refs.current[i] = el; }} args={[g, undefined, per]} castShadow receiveShadow>
-                <meshStandardMaterial roughness={0.95} metalness={0} flatShading />
-            </instancedMesh>
+            <instancedMesh key={i} ref={el => { refs.current[i] = el; }} args={[g, mat, counts[i]]} castShadow receiveShadow />
         ))}
     </>;
+}
+
+/** Dry desert bushes of the Gobi: bundles of thin stems */
+function Shrubs({ count, seed, height }: { count: number; seed: number; height: (x: number, z: number) => number }) {
+    const ref = useRef<InstancedMesh>(null);
+    const geo = useMemo(() => {
+        const r = rng(seed + 5), pos: number[] = [], nor: number[] = [], idx: number[] = [];
+        for (let i = 0; i < 46; i++) {
+            const c = new ConeGeometry(0.014 + r() * 0.012, 0.5 + r() * 0.6, 4, 1, true), h = c.parameters.height;
+            c.translate(0, h / 2, 0); c.rotateZ(0.15 + r() * 0.95); c.rotateY(r() * 6.3);
+            const base = pos.length / 3;
+            pos.push(...Array.from(c.attributes.position.array)); nor.push(...Array.from(c.attributes.normal.array));
+            c.index!.array.forEach((k: number) => idx.push(base + k));
+        }
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+        g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+        g.setIndex(idx);
+        return g;
+    }, [seed]);
+    useEffect(() => {
+        const m = ref.current; if (!m) return;
+        const r = rng(seed + 77), o = new Object3D(), c = new Color();
+        for (let i = 0; i < count; i++) {
+            const a = r() * 6.3, d = 5 + Math.pow(r(), 0.8) * 230, x = Math.cos(a) * d, z = Math.sin(a) * d;
+            const near = Math.hypot(x - PROP[0], z - PROP[1]) < 5.5;
+            o.position.set(x, height(x, z) - 0.03, z); o.rotation.y = r() * 6.3;
+            const q = near ? 0 : 0.35 + r() * 0.75; o.scale.set(q * 1.2, q * 0.75, q * 1.2); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+            m.setColorAt(i, c.set(r() > 0.45 ? '#6f7748' : '#9a8a58').multiplyScalar(0.75 + r() * 0.5));
+        }
+        m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.computeBoundingSphere();
+    }, [count, seed, height]);
+    return <instancedMesh ref={ref} args={[geo, undefined, count]} castShadow receiveShadow><meshStandardMaterial roughness={1} side={DoubleSide} /></instancedMesh>;
+}
+
+/* ---- Traces of you: footprints and your own shadow ---- */
+
+const PRINTS = 260;
+/** Written by the walker, read by the drawing components */
+const body = { x: 0, z: 0, lift: 0, yaw: 0, steps: [] as { x: number; z: number; yaw: number; left: boolean }[] };
+
+function Footprints({ strength, height }: { strength: number; height: (x: number, z: number) => number }) {
+    const ref = useRef<InstancedMesh>(null);
+    const n = useRef(0);
+    const tex = useMemo(() => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+        const g = c.getContext('2d')!;
+        g.filter = 'blur(1.5px)'; g.fillStyle = 'rgba(0,0,0,.85)';
+        g.beginPath(); g.ellipse(32, 42, 21, 34, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(32, 98, 16, 22, 0, 0, 7); g.fill(); g.fillRect(19, 60, 26, 30);
+        g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.55)';
+        for (let y = 14; y < 118; y += 11) g.fillRect(12, y, 40, 5); // treads
+        return new CanvasTexture(c);
+    }, []);
+    const geo = useMemo(() => new PlaneGeometry(0.15, 0.34).rotateX(-Math.PI / 2), []);
+    useEffect(() => { if (ref.current) ref.current.count = 0; body.steps.length = 0; }, []);
+    useFrame(() => {
+        const m = ref.current; if (!m || !body.steps.length) return;
+        const o = new Object3D();
+        for (const s of body.steps.splice(0)) {
+            const side = s.left ? -0.13 : 0.13;
+            const x = s.x + Math.cos(s.yaw) * side, z = s.z - Math.sin(s.yaw) * side, e = 0.15;
+            o.position.set(x, height(x, z) + 0.018, z);
+            o.rotation.order = 'YXZ';
+            o.rotation.set(Math.atan2(height(x - Math.sin(s.yaw) * e, z - Math.cos(s.yaw) * e) - height(x + Math.sin(s.yaw) * e, z + Math.cos(s.yaw) * e), 2 * e), s.yaw, 0);
+            o.updateMatrix(); m.setMatrixAt(n.current % PRINTS, o.matrix); n.current++;
+        }
+        m.count = Math.min(n.current, PRINTS); m.instanceMatrix.needsUpdate = true;
+    });
+    return (
+        <instancedMesh ref={ref} args={[geo, undefined, PRINTS]} frustumCulled={false} renderOrder={1}>
+            <meshBasicMaterial map={tex} transparent opacity={strength} depthWrite={false} polygonOffset polygonOffsetFactor={-6} polygonOffsetUnits={-6} />
+        </instancedMesh>
+    );
+}
+
+/** Your shadow, cast by the real Sun direction and draped over the ground */
+function MyShadow({ sun, height, astronaut }: { sun: Vector3; height: (x: number, z: number) => number; astronaut: boolean }) {
+    const W = 6, H = 20;
+    const ref = useRef<Mesh>(null);
+    const tex = useMemo(() => {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+        const g = c.getContext('2d')!; g.filter = 'blur(2px)'; g.fillStyle = '#000'; g.lineCap = 'round'; g.strokeStyle = '#000';
+        const k = astronaut ? 1 : 0.72;
+        g.beginPath(); g.arc(64, 34, 26 * k, 0, 7); g.fill();
+        g.beginPath(); g.roundRect(64 - 34 * k, 56, 68 * k, 100, 18); g.fill();
+        g.lineWidth = 24 * k; g.beginPath(); g.moveTo(64 - 34 * k, 74); g.lineTo(64 - 44 * k, 150); g.moveTo(64 + 34 * k, 74); g.lineTo(64 + 44 * k, 150); g.stroke();
+        g.lineWidth = 28 * k; g.beginPath(); g.moveTo(50, 150); g.lineTo(46, 248); g.moveTo(78, 150); g.lineTo(82, 248); g.stroke();
+        return new CanvasTexture(c);
+    }, [astronaut]);
+    const geo = useMemo(() => new PlaneGeometry(1, 1, W, H), []);
+    const mat = useMemo(() => new MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.72, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), [tex]);
+    useFrame(() => {
+        const m = ref.current; if (!m) return;
+        const p = geo.attributes.position as BufferAttribute, uv = geo.attributes.uv as BufferAttribute;
+        const flat = Math.hypot(sun.x, sun.z), sx = -sun.x / flat, sz = -sun.z / flat, len = flat / sun.y;
+        for (let i = 0; i < p.count; i++) {
+            const h = uv.getY(i) * 1.85 + body.lift, w = (uv.getX(i) - 0.5) * 0.92;
+            const x = body.x + sx * h * len - sz * w, z = body.z + sz * h * len + sx * w;
+            p.setXYZ(i, x, height(x, z) + 0.03, z);
+        }
+        p.needsUpdate = true;
+    });
+    return <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} renderOrder={2} />;
 }
 
 /** A generic small lander, about 4 m tall, for a sense of scale */
@@ -165,6 +312,17 @@ function Ger({ position, rotation }: { position: [number, number, number]; rotat
     );
 }
 
+/** Shared by the sky and the clouds while falling */
+type FallU = Record<'dim' | 'cover' | 'white' | 'deckY', { value: number }> & Record<'under' | 'deep', { value: Color }>;
+function makeFallU(site: SurfaceSite): FallU {
+    const c = site.clouds;
+    return {
+        dim: { value: 1 }, cover: { value: 0 }, white: { value: 0 }, deckY: { value: -30 },
+        under: { value: c ? new Color(c.low).lerp(new Color(c.high), 0.55) : new Color(site.sky.horizon) },
+        deep: { value: new Color(c ? c.deep : site.sky.horizon) },
+    };
+}
+
 /** Earth seen from the Moon: true angular size (1.9°), lit by the same Sun */
 function EarthInSky({ sun }: { sun: Vector3 }) {
     const [map, clouds] = useTexture(['/textures/earth.jpg', '/textures/earth_clouds.png']);
@@ -185,44 +343,124 @@ function EarthInSky({ sun }: { sun: Vector3 }) {
     return <group ref={ref as never} rotation={[0.35, 2.6, 0.2]}><mesh material={mat}><sphereGeometry args={[12000 * Math.tan(MathUtils.degToRad(0.95)), 64, 32]} /></mesh></group>;
 }
 
-function Sky({ site, sun, ringMap }: { site: SurfaceSite; sun: Vector3; ringMap?: Texture }) {
+function Sky({ site, sun, fall, ringMap }: { site: SurfaceSite; sun: Vector3; fall: FallU; ringMap?: Texture }) {
     const mat = useMemo(() => new ShaderMaterial({
         side: BackSide, depthWrite: false, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
         uniforms: {
+            ...fall,
             zenith: { value: new Color(site.sky.zenith) }, horizon: { value: new Color(site.sky.horizon) },
             sunDir: { value: sun }, glow: { value: new Color(site.sun.glow) }, glowPower: { value: site.sun.glowPower },
             sunRad: { value: MathUtils.degToRad(0.2666 / site.au) }, sunOn: { value: site.sun.visible ? 1 : 0 },
             cirrus: { value: site.kind === 'clouds' ? 0.55 : site.id === 'earth' ? 0.8 : 0 },
             time: { value: 0 }, ringLat: { value: ringMap ? MathUtils.degToRad(24) : 0 }, ringMap: { value: ringMap ?? null },
         },
-    }), [site, sun, ringMap]);
+    }), [site, sun, fall, ringMap]);
     useFrame((_, dt) => { mat.uniforms.time.value += dt; });
     useEffect(() => () => mat.dispose(), [mat]);
     return <mesh material={mat} frustumCulled={false} renderOrder={-5}><sphereGeometry args={[1, 48, 32]} /></mesh>;
 }
 
-function RingedSky({ site, sun }: { site: SurfaceSite; sun: Vector3 }) {
+function RingedSky({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: FallU }) {
     const tex = useTexture('/textures/saturn_rings.png');
     if (tex.colorSpace !== SRGBColorSpace) { tex.colorSpace = SRGBColorSpace; tex.needsUpdate = true; }
-    return <Sky site={site} sun={sun} ringMap={tex} />;
+    return <Sky site={site} sun={sun} fall={fall} ringMap={tex} />;
 }
 
-function CloudSea({ site, sun }: { site: SurfaceSite; sun: Vector3 }) {
+function CloudSea({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: FallU }) {
     const c = site.clouds!;
     const geo = useMemo(() => polarGrid(190, 300, 0.25, 420), []);
     const mat = useMemo(() => new ShaderMaterial({
         vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG,
         uniforms: {
-            low: { value: new Color(c.low) }, high: { value: new Color(c.high) }, deep: { value: new Color(c.deep) },
-            horizon: { value: new Color(site.sky.horizon) }, sunDir: { value: sun },
+            ...fall,
+            low: { value: new Color(c.low) }, high: { value: new Color(c.high) }, horizon: { value: new Color(site.sky.horizon) }, sunDir: { value: sun },
             sunCol: { value: new Color(site.sun.color).multiplyScalar(site.sun.intensity * 0.55) }, glow: { value: new Color(site.sun.glow) },
             time: { value: 0 }, wind: { value: site.id === 'neptune' ? 0.55 : 0.16 }, relief: { value: c.relief },
             bands: { value: c.bands }, vis: { value: site.fogKm }, fill: { value: site.fill },
         },
-    }), [site, c, sun]);
+    }), [site, c, sun, fall]);
     useFrame((_, dt) => { mat.uniforms.time.value += Math.min(dt, 0.1); });
     useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
     return <mesh geometry={geo} material={mat} frustumCulled={false} />;
+}
+
+/** Falling with no ground: real pressure, temperature and speed, through each cloud deck and into the dark */
+function Faller({ site, ctl, fall }: { site: SurfaceSite; ctl: SurfaceControls; fall: FallU }) {
+    const camera = useThree(s => s.camera);
+    const path = useMemo(() => makeFall(site.id, site.gravity), [site]);
+    const flakes = useRef<Points>(null);
+    const N = 420, BOX = 9;
+    const geo = useMemo(() => {
+        const r = rng(9), a = new Float32Array(N * 3);
+        for (let i = 0; i < a.length; i++) a[i] = (r() - 0.5) * 2 * BOX;
+        const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(a, 3)); return g;
+    }, []);
+    const s = useRef({
+        t: 0, dt: 1 / 60, frames: 0, report: 1, done: false, looked: false,
+        yaw: -MathUtils.degToRad(site.view.az), pitch: MathUtils.degToRad(site.view.pitch), toYaw: -MathUtils.degToRad(site.view.az), toPitch: MathUtils.degToRad(site.view.pitch),
+    }).current;
+    useEffect(() => { camera.rotation.order = 'YXZ'; }, [camera]);
+    useFrame((_, rawDt) => {
+        if (s.frames < 4) { s.frames++; if (s.frames === 4) ctl.onReady?.(); rawDt = 0; }
+        s.dt += (Math.min(rawDt, 0.1) - s.dt) * 0.25;
+        const dt = rawDt === 0 ? 0 : s.dt, k = 1 - Math.exp(-14 * dt);
+        if (ctl.dx || ctl.dy) s.looked = true;
+        s.toYaw -= ctl.dx; ctl.dx = 0;
+        s.toPitch = MathUtils.clamp(s.toPitch - ctl.dy, -1.45, 1.45); ctl.dy = 0;
+        // Until you look around yourself, your gaze slowly sinks toward what is coming
+        if (!s.looked && s.t > 3) s.toPitch += (-0.42 - s.toPitch) * (1 - Math.exp(-0.45 * dt));
+        s.yaw += (s.toYaw - s.yaw) * k; s.pitch += (s.toPitch - s.pitch) * k;
+        if (!s.done) s.t += dt;
+        const q = path.at(s.t);
+
+        // Which cloud deck comes next, and how far below (km)
+        const km = q.depth / 1000, thick = 4.5 * site.clouds!.relief;
+        let i = path.decks.findIndex(d => km < d / 1000 + thick);
+        const none = i < 0; if (none) i = path.decks.length;
+        const gap = none ? 1e4 : path.decks[i] / 1000 - km;
+        const pass = path.decks.reduce((m, d) => Math.max(m, 1 - MathUtils.smoothstep(Math.abs(d / 1000 - km), thick * 0.45, thick)), 0);
+        fall.deckY.value = none ? -4000 : -gap - 1.5;
+        fall.white.value = pass;
+        const past = path.decks.reduce((n, d) => n + MathUtils.smoothstep(km, d / 1000 - 1, d / 1000 + 2), 0);
+        fall.cover.value = Math.min(1, past);
+        fall.dim.value = Math.pow(0.62, past) * Math.exp(-Math.pow(Math.max(0, q.p - 1) / 8.5, 1.35)) * MathUtils.clamp(s.t / 0.6, 0.2, 1);
+
+        const buffet = 0.004 + 0.009 * pass;
+        camera.position.set(0, 0, 0);
+        camera.rotation.set(s.pitch + buffet * Math.sin(s.t * 3.1) + buffet * 0.5 * Math.sin(s.t * 7.3), s.yaw + buffet * Math.sin(s.t * 2.3 + 1), 0.05 * Math.sin(s.t * 0.4) + buffet * Math.sin(s.t * 4.7));
+
+        // Ice crystals and droplets streaming up past the visor
+        const f = flakes.current;
+        if (f) {
+            const p = f.geometry.attributes.position as BufferAttribute, up = 9 * dt;
+            for (let n = 0; n < N; n++) { let y = p.getY(n) + up * (0.8 + (n % 7) * 0.07); if (y > BOX) y -= 2 * BOX; p.setY(n, y); }
+            p.needsUpdate = true;
+            (f.material as unknown as { opacity: number }).opacity = (0.16 + 0.5 * pass) * Math.min(1, fall.dim.value * 1.4);
+        }
+        if (Math.abs(s.t - s.report) > 0.1) { s.report = s.t; ctl.onFall?.(q); }
+        if (!s.done && s.t >= path.seconds) { s.done = true; ctl.onFallEnd?.(); }
+    }, -1);
+    return <points ref={flakes} geometry={geo} frustumCulled={false}><pointsMaterial size={0.035} color="#ffffff" transparent opacity={0.2} depthWrite={false} /></points>;
+}
+
+/** Fine dust drifting on the wind */
+function Motes() {
+    const ref = useRef<Points>(null);
+    const geo = useMemo(() => {
+        const r = rng(4), a = new Float32Array(360 * 3);
+        for (let i = 0; i < a.length; i++) a[i] = r() * 24;
+        const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(a, 3)); return g;
+    }, []);
+    useFrame(({ camera, clock }) => {
+        const m = ref.current; if (!m) return;
+        const p = geo.attributes.position as BufferAttribute, w = (v: number) => ((v % 24) + 24) % 24 - 12, r = rng(4), t = clock.elapsedTime;
+        for (let i = 0; i < p.count; i++) {
+            const x = r() * 24, y = r() * 24, z = r() * 24;
+            p.setXYZ(i, camera.position.x + w(x + t * 1.6 - camera.position.x), camera.position.y + w(y + Math.sin(t * 0.7 + i) * 0.4 - camera.position.y) * 0.35, camera.position.z + w(z + t * 0.5 - camera.position.z));
+        }
+        p.needsUpdate = true;
+    });
+    return <points ref={ref} geometry={geo} frustumCulled={false}><pointsMaterial size={0.018} color="#e9c7a2" transparent opacity={0.4} depthWrite={false} /></points>;
 }
 
 /** First-person body: descent, looking, walking and jumping under the world's own gravity */
@@ -230,7 +468,6 @@ function Walker({ site, height, ctl, instant }: {
     site: SurfaceSite; height: (x: number, z: number) => number; ctl: SurfaceControls; instant: boolean;
 }) {
     const camera = useThree(s => s.camera);
-    const rock = site.kind === 'rock';
     const s = useRef({
         t: instant ? DESCENT_S : 0, landed: false, x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, air: false,
         ground: height(0, 0), dip: 0, dipV: 0, stride: 0, frames: 0, dt: 1 / 60,
@@ -259,23 +496,17 @@ function Walker({ site, height, ctl, instant }: {
             s.t += dt;
             const k = Math.min(1, s.t / DESCENT_S);
             const left = Math.pow(1 - k, 2.6);                  // braking: slower and slower
-            const alt = rock ? DESCENT_FROM * left : 60 * left; // m, or km above the clouds
-            camera.position.set(0, (rock ? EYE + s.ground : 3.2) + alt, 0);
+            const alt = DESCENT_FROM * left;
+            camera.position.set(0, EYE + s.ground + alt, 0);
             camera.rotation.set(s.pitch - (1 - Math.pow(k, 1.6)) * 0.55, s.yaw, 0);
             if (s.clock - s.report > 0.05) { s.report = s.clock; ctl.onAltitude?.(alt); }
             if (k >= 1) { s.landed = true; s.clock = 0; ctl.jump = false; ctl.onAltitude?.(0); ctl.onStepOut?.(); }
             return;
         }
 
-        if (!rock) { // floating (starts from rest)
-            const w = Math.min(1, s.clock / 4);
-            camera.position.set(0, 3.2 + Math.sin(s.clock * 0.35) * 0.22 * w, 0);
-            camera.rotation.set(s.pitch, s.yaw, Math.sin(s.clock * 0.27) * 0.012 * w);
-            return;
-        }
-
         // Walking: speed builds up and fades out; in the air you keep your momentum
-        const speed = ctl.run ? 4.6 : 2.1;
+        const drag = site.id === 'venus' ? 0.6 : 1;          // air as thick as soup
+        const speed = (ctl.run ? 4.6 : 2.1) * drag;
         const len = Math.max(1, Math.hypot(ctl.forward, ctl.strafe));
         const f = ctl.forward / len * speed, r = ctl.strafe / len * speed;
         const wantX = -Math.sin(s.yaw) * f + Math.cos(s.yaw) * r;
@@ -300,7 +531,8 @@ function Walker({ site, height, ctl, instant }: {
             s.y += s.vy * dt - 0.5 * site.gravity * dt * dt;
             s.vy -= site.gravity * dt;
             if (s.y <= 0) {
-                s.y = 0; s.air = false; s.dipV = -0.75;         // knees give a little
+                s.y = 0; s.air = false; s.dipV = -0.75; ctl.onStep?.(1.4);
+                for (const left of [true, false]) body.steps.push({ x: s.x, z: s.z, yaw: s.yaw, left });         // knees give a little
                 ctl.onJump?.((JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity));
             }
         }
@@ -308,7 +540,11 @@ function Walker({ site, height, ctl, instant }: {
         s.dip += s.dipV * Math.min(dt, 0.04);
 
         const v = Math.hypot(s.vx, s.vz);
+        const before = Math.floor(s.stride * 2 / Math.PI);
         if (!s.air) s.stride += v * dt * 2.3;
+        const after = Math.floor(s.stride * 2 / Math.PI);
+        if (after !== before) { ctl.onStep?.(Math.min(1, 0.5 + v / 6)); body.steps.push({ x: s.x, z: s.z, yaw: Math.atan2(-s.vx, -s.vz), left: after % 2 === 0 }); }
+        body.x = s.x; body.z = s.z; body.lift = s.y;
         const bob = s.air ? 0 : Math.sin(s.stride * 2) * 0.016 * Math.min(1, v / 2);
         camera.position.set(s.x, s.ground + EYE + s.y + s.dip + bob, s.z);
         camera.rotation.set(s.pitch, s.yaw, 0);
@@ -326,6 +562,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
     const scene = useThree(s => s.scene);
     const light = useRef<DirectionalLight>(null);
     const sun = useMemo(() => new Vector3(...azEl(site.sun.az, site.sun.el)), [site]);
+    const fall = useMemo(() => makeFallU(site), [site]);
     const height = useMemo(() => site.terrain ? makeHeight(site.terrain) : () => 0, [site]);
     const rock = site.kind === 'rock';
 
@@ -363,9 +600,9 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
 
     return (
         <>
-            <Walker site={site} height={height} ctl={ctl} instant={instant} />
+            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} />}
             <Suspense fallback={null}>
-                {site.id === 'saturn' ? <RingedSky site={site} sun={sun} /> : <Sky site={site} sun={sun} />}
+                {site.id === 'saturn' ? <RingedSky site={site} sun={sun} fall={fall} /> : <Sky site={site} sun={sun} fall={fall} />}
                 {site.id === 'moon' && <EarthInSky sun={sun} />}
             </Suspense>
             {rock ? (
@@ -379,11 +616,15 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
                     <hemisphereLight args={[site.fogKm ? site.sky.horizon : '#8a8a90', site.terrain!.colorB, site.fill]} />
                     <Ground site={site} height={height} />
                     <Rocks site={site} height={height} />
+                    {site.terrain!.shrubs && <Shrubs count={site.terrain!.shrubs} seed={site.terrain!.seed} height={height} />}
+                    {site.id === 'mars' && <Motes />}
+                    {showCraft && site.terrain!.prints > 0 && <Footprints strength={site.terrain!.prints} height={height} />}
+                    {showCraft && site.sun.visible && <MyShadow sun={sun} height={height} astronaut={site.id !== 'earth'} />}
                     {showCraft && (site.id === 'earth'
                         ? <Ger position={prop} rotation={face} />
                         : <Lander position={prop} rotation={face} />)}
                 </>
-            ) : <CloudSea site={site} sun={sun} />}
+            ) : <CloudSea site={site} sun={sun} fall={fall} />}
         </>
     );
 }
