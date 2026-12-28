@@ -4,14 +4,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
-import { ArrowBigUp, ChevronDown, ChevronUp, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Volume2, VolumeX } from 'lucide-react';
+import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, FastForward, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Volume2, VolumeX } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { EXPERIENCE, fallMoment, FALL_END, makeFall } from '@/lib/experience';
 import { JUMP_SPEED, SURFACES } from '@/lib/surface';
 import { NAMES } from '@/lib/events';
 import { t } from '@/lib/i18n';
+import { DEEP, deepAt, TRIPS, tripText, TRIP_S } from '@/lib/journey';
+import { Cockpit, CockpitHandle } from './Cockpit';
+import { DeepDive, Journey, TripControls } from './Journey';
 import { Soundscape } from './sound';
-import { SurfaceControls, SurfaceScene } from './SurfaceScene';
+import { SurfaceScene } from './SurfaceScene';
 
 const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
     KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
@@ -19,12 +22,12 @@ const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
 };
 
 /** Full-screen first-person view from the ground (or cloud tops) of a world */
-export default function SurfaceView({ id }: { id: string }) {
+export default function SurfaceView({ id, withTrip }: { id: string; withTrip: boolean }) {
     const site = SURFACES[id];
     const lang = useAppStore(s => s.lang);
     const takeOff = useAppStore(s => s.actions.takeOff);
     const rock = site.kind === 'rock';
-    const ctl = useRef<SurfaceControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
+    const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
     const [sharp, setSharp] = useState(1.25); // pixel density, adapted to the device
     const altRef = useRef<HTMLSpanElement>(null);
     const [landed, setLanded] = useState(false);
@@ -34,9 +37,19 @@ export default function SurfaceView({ id }: { id: string }) {
     const exp = EXPERIENCE[id];
     const [bare, setBare] = useState(false);
     const [caption, setCaption] = useState('');
-    const [over, setOver] = useState<'bare' | 'fall' | null>(null);
+    const [over, setOver] = useState<'bare' | 'fall' | 'core' | null>(null);
     const [run, setRun] = useState(0);              // remounts the scene to fall again
     const [muted, setMuted] = useState(false);
+    // 'trip' = in the ship, 'place' = on the ground or falling, 'deep' = far below the clouds
+    const [stage, setStage] = useState<'trip' | 'place' | 'deep'>(withTrip ? 'trip' : 'place');
+    const [hatch, setHatch] = useState(false);
+    const cockpit = useRef<CockpitHandle>(null);
+    const said = useRef('');
+    const say = (s: string) => { if (said.current !== s) { said.current = s; setCaption(s); } };
+    const go = (next: 'trip' | 'place' | 'deep') => {
+        setBlack(true);
+        setTimeout(() => { said.current = ''; setCaption(''); setHatch(false); setOver(null); setBare(false); setLanded(false); fallText.current = null; setStage(next); setRun(n => n + 1); }, 520);
+    };
     const sound = useRef<Soundscape | null>(null);
     const clock = useRef(0);                        // seconds since stepping out / taking the suit off
     const fogLight = useRef(1);
@@ -50,7 +63,25 @@ export default function SurfaceView({ id }: { id: string }) {
     ctl.onAltitude = (m) => {
         if (altRef.current) altRef.current.textContent = `${m < 10 ? m.toFixed(1) : Math.round(m)} ${rock ? (lang === 'mn' ? 'м' : 'm') : (lang === 'mn' ? 'км' : 'km')}`;
     };
-    ctl.onReady = () => { setBlack(false); if (!rock) setLanded(true); };
+    ctl.onReady = () => { setBlack(false); if (!rock && stage === 'place') setLanded(true); sound.current?.ship(stage === 'place' ? null : 0); };
+    const lastRumble = useRef(0);
+    ctl.onTrip = (q, time, shake) => {
+        cockpit.current?.update(q, shake);
+        say(tripText(TRIPS[id], time, q.alt)[lang]);
+        if (!rock && time > TRIP_S - 1) setHatch(true);
+        if (Math.abs(time - lastRumble.current) > 0.15) { lastRumble.current = time; sound.current?.ship(TRIPS[id].air ? q.heat : q.alt < TRIPS[id].top ? 0.3 : 0); }
+    };
+    ctl.onTripEnd = () => go('place');
+    ctl.onDeep = (q, k) => {
+        const mn = lang === 'mn', n3 = (v: number) => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'), r2 = (v: number) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / p) * p; };
+        if (dRef.current) dRef.current.textContent = `${n3(r2(q.km))} ${mn ? 'км' : 'km'}`;
+        if (pRef.current) pRef.current.textContent = q.bar >= 1e6 ? `${(q.bar / 1e6).toFixed(1)} ${mn ? 'сая бар' : 'M bar'}` : `${n3(r2(q.bar))} ${mn ? 'бар' : 'bar'}`;
+        if (tRef.current) tRef.current.textContent = `${n3(q.c > 100 ? r2(q.c) : q.c)} °C`;
+        let text = ''; for (const x of DEEP[id].texts) if (k >= x.at) text = x.text[lang];
+        say(text);
+        if (Math.abs(k - lastRumble.current) > 0.01) { lastRumble.current = k; sound.current?.ship(0.25 + k * 0.5); }
+    };
+    ctl.onDeepEnd = () => { setCaption(''); setOver('core'); };
     ctl.onStep = (v) => sound.current?.step(v);
     ctl.onFall = (q) => {
         const mn = lang === 'mn';
@@ -119,6 +150,7 @@ export default function SurfaceView({ id }: { id: string }) {
     }, [landed, bare, over, run, lang, exp, rock]);
 
     const again = () => {
+        if (stage === 'deep') { go('place'); return; }
         setBlack(true);
         setTimeout(() => {
             setBare(false); setOver(null); fallText.current = null;
@@ -140,7 +172,7 @@ export default function SurfaceView({ id }: { id: string }) {
         };
         const down = (e: KeyboardEvent) => {
             if (e.code === 'Escape') { leave(); return; }
-            if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ctl.jump = true; return; }
+            if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ctl.jump = true; ctl.leap?.(); } return; }
             if (KEYS[e.code]) e.preventDefault();
             held.add(e.code); sync();
         };
@@ -156,6 +188,7 @@ export default function SurfaceView({ id }: { id: string }) {
         };
     }, [ctl, leave]);
 
+    ctl.leap = () => { if (stage === 'trip' && hatch) go('place'); };
     const drag = useRef<{ id: number; x: number; y: number } | null>(null);
     const g = site.gravity / 9.81;
     const jumpH = (JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity);
@@ -167,6 +200,10 @@ export default function SurfaceView({ id }: { id: string }) {
         [t('sfWeight', lang), `${Math.round(50 * g)} ${lang === 'mn' ? 'кг мэт' : 'kg'}`],
         [t('sfSun', lang), id === 'venus' ? t('sfHidden', lang) : site.au === 1 ? t('sfSame', lang) : `× ${num(sunSize)}`],
     ];
+    const core = DEEP[id] && deepAt(DEEP[id], 1);
+    const coreText = !core ? '' : lang === 'mn'
+        ? `Энд ойролцоогоор ${Math.round(core.c / 1000)} мянган °C халуун, даралт нь Дэлхийн агаарынхаас ${Math.round(core.bar / 1e6)} сая дахин их. Чамаас юу ч үлдэхгүй ч чи хаана ч “газардаагүй”. Хий аажмаар шингэн, шингэн нь аажмаар цөм болдог.`
+        : `It is about ${Math.round(core.c / 1000)},000 °C here, with around ${Math.round(core.bar / 1e6)} million times Earth’s air pressure. Nothing of you would be left, and yet you never “landed”. Gas slowly became liquid, and liquid slowly became core.`;
     const pill = 'pointer-events-auto h-12 px-5 rounded-full flex items-center justify-center gap-2 text-sm font-bold transition-colors select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300';
 
     return (
@@ -193,12 +230,16 @@ export default function SurfaceView({ id }: { id: string }) {
                         onDecline={() => setSharp(s => Math.max(0.6, s - 0.2))}
                         onIncline={() => setSharp(s => Math.min(1.5, s + 0.25))}
                         onFallback={() => setSharp(s => Math.min(0.9, s))} />
-                    <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} />
+                    {stage === 'trip' ? <Journey key={run} site={site} ctl={ctl} />
+                        : stage === 'deep' ? <DeepDive key={run} site={site} ctl={ctl} />
+                        : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} />}
                 </Canvas>
             </div>
 
+            {stage === 'trip' && <Cockpit ref={cockpit} trip={TRIPS[id]} lang={lang} ground={rock} />}
+
             {/* Your eyes and helmet */}
-            {landed && helmet && (
+            {((landed && helmet) || (stage === 'deep' && !over)) && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
                     <div ref={fogRef} className="absolute inset-0 transition-opacity duration-[1400ms] ease-in-out" style={{ opacity: 0.05, background: 'radial-gradient(ellipse 46% 34% at 50% 104%, rgba(225,238,245,.75), rgba(225,238,245,.22) 55%, transparent 78%)' }} />
                     <div className="absolute" style={{ inset: '-9% -7%', borderRadius: '46% / 40%', boxShadow: '0 0 0 60vmax #07090c, inset 0 0 70px 26px rgba(4,6,9,.85), inset 0 0 0 3px rgba(190,205,220,.14)' }} />
@@ -218,15 +259,17 @@ export default function SurfaceView({ id }: { id: string }) {
             {over && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-black p-6 animate-in fade-in duration-700">
                     <div className="max-w-md text-center">
-                        <h2 className="font-display text-2xl font-bold text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t('sfFallTitle', lang)}</h2>
+                        <h2 className="font-display text-2xl font-bold text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t(over === 'core' ? 'jyCoreTitle' : 'sfFallTitle', lang)}</h2>
                         <p className="mt-4 text-base leading-relaxed text-white/85">
-                            {over === 'bare' ? exp.bare!.end[lang] : lang === 'mn'
+                            {over === 'bare' ? exp.bare!.end[lang] : over === 'core' ? coreText : lang === 'mn'
                                 ? `Чи ${FALL_END} барын даралтад хүрлээ. Энэ нь усанд ${(FALL_END - 1) * 10} метр шумбасантай адил. Бархасбадьд унасан Галилео датчик ч ойролцоогоор ийм даралтад чимээгүй болсон. Доор нь газар байхгүй, хий улам шахагдаж шингэн болно.`
                                 : `You reached ${FALL_END} bar, like diving ${(FALL_END - 1) * 10} metres under water. The Galileo probe went silent in Jupiter at about this pressure. There is still no ground below. The gas is simply squeezed until it becomes a liquid.`}
                         </p>
-                        <p className="mt-3 text-xs text-white/55">{t('sfSim', lang)}</p>
+                        <p className="mt-3 text-xs text-white/55">{t(over === 'core' ? 'jyModel' : 'sfSim', lang)}</p>
                         <div className="mt-6 flex flex-wrap justify-center gap-2">
                             <button onClick={again} className={`${pill} bg-blue-600 text-white hover:bg-blue-500`}><RotateCcw className="w-4 h-4" /> {t(over === 'bare' ? 'sfAgain' : 'sfFallAgain', lang)}</button>
+                            {over === 'fall' && DEEP[id] && <button onClick={() => go('deep')} className={`${pill} bg-orange-500 text-black hover:bg-orange-400`}><ArrowBigDown className="w-5 h-5" /> {t('jyDeeper', lang)}</button>}
+                            {over !== 'bare' && <button onClick={() => go('trip')} className={`${pill} bg-white/10 text-white border border-white/25 hover:bg-white/20`}><Rocket className="w-4 h-4" /> {t('jyAgain', lang)}</button>}
                             <button onClick={leave} className={`${pill} bg-white text-black hover:bg-blue-100`}><Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}</button>
                         </div>
                     </div>
@@ -241,11 +284,11 @@ export default function SurfaceView({ id }: { id: string }) {
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
                                 <span className="block font-display text-base md:text-xl font-bold text-white">{NAMES[id][lang]}</span>
-                                <span className="block text-sm text-white/75 mt-0.5">{site.place[lang]}</span>
+                                <span className="block text-sm text-white/75 mt-0.5">{stage === 'trip' ? TRIPS[id].time[lang] : stage === 'deep' ? t('jyModel', lang) : site.place[lang]}</span>
                             </span>
-                            {open ? <ChevronUp className="w-5 h-5 text-white/60 mt-1" /> : <ChevronDown className="w-5 h-5 text-white/60 mt-1" />}
+                            {stage !== 'place' ? null : open ? <ChevronUp className="w-5 h-5 text-white/60 mt-1" /> : <ChevronDown className="w-5 h-5 text-white/60 mt-1" />}
                         </button>
-                        {open && (
+                        {open && stage === 'place' && (
                             <>
                                 <dl className="mt-3 pt-3 border-t border-white/10 space-y-1.5 text-[13px]">
                                     {stats.map(([k, v]) => (
@@ -273,19 +316,28 @@ export default function SurfaceView({ id }: { id: string }) {
                                 <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
                             </button>
                         </div>
-                        {!rock && landed && !over && (
+                        {!rock && (landed || stage === 'deep') && !over && (
                             <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[13px] space-y-1 w-52 tabular-nums">
-                                {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).map(([k, r]) => (
+                                {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).filter(([k]) => stage !== 'deep' || k !== 'sfSpeed').map(([k, r]) => (
                                     <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white font-mono" /></div>
                                 ))}
-                                <p className="pt-1 text-[11px] text-white/50">{t('sfFaster', lang)} × {rate}</p>
+                                <p className="pt-1 text-[11px] text-white/50">{stage === 'deep' ? t('jyApprox', lang) : `${t('sfFaster', lang)} × ${rate}`}</p>
                             </dl>
                         )}
                     </div>
                 </div>
 
                 <div className="flex flex-col items-center gap-3">
-                    {!landed ? (
+                    {stage === 'trip' ? (
+                        <div className="flex flex-col items-center gap-3 mb-28 md:mb-24">
+                            <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/80 text-white text-[15px] md:text-base leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
+                            {hatch
+                                ? <button onClick={() => go('place')} className={`${pill} h-14 px-8 text-base bg-orange-500 text-black hover:bg-orange-400`}><ArrowBigDown className="w-6 h-6" /> {t('jyJump', lang)}</button>
+                                : <button onClick={() => go('place')} className={`${pill} bg-black/75 text-white border border-white/20 hover:bg-black`}><FastForward className="w-4 h-4" /> {t('jySkip', lang)}</button>}
+                        </div>
+                    ) : stage === 'deep' ? (
+                        <p role="status" className={`max-w-xl mb-6 px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
+                    ) : !landed ? (
                         <p className="px-5 py-2.5 rounded-full bg-black/65 text-white text-sm font-mono tabular-nums">
                             {t('sfDescending', lang)} <span ref={altRef} className="font-bold" />
                         </p>

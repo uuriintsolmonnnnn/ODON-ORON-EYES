@@ -25,6 +25,20 @@ export class Soundscape {
         this.windLevel = cfg.wind;
     }
     private windLevel = 0;
+    private rumble?: GainNode; private rumbleTone?: BiquadFilterNode;
+    /** Inside the ship: a quiet hum in space, a roar when the air hits. null = you are outside */
+    ship(level: number | null) {
+        const c = this.ctx, t = c.currentTime;
+        if (!this.rumble) {
+            const f = this.rumbleTone = c.createBiquadFilter(), g = this.rumble = c.createGain(), s = c.createBufferSource();
+            f.type = 'lowpass'; f.frequency.value = 90; g.gain.value = 0; s.buffer = this.noise; s.loop = true;
+            s.connect(f); f.connect(g); g.connect(this.out); s.start();
+        }
+        this.windLevel = level === null ? this.cfg.wind : 0;
+        this.wind.gain.setTargetAtTime(this.windLevel, t, 0.3);
+        this.rumble.gain.setTargetAtTime(level === null ? 0 : 0.12 + level * 1.5, t, 0.15);
+        this.rumbleTone!.frequency.setTargetAtTime(80 + (level ?? 0) * 260, t, 0.2);
+    }
     resume() { if (this.ctx.state === 'suspended') void this.ctx.resume(); }
     setMuted(m: boolean) { this.muted = m; this.out.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.1); }
     setSuit(on: boolean) { this.suit = on; if (!on) this.breath.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1); }

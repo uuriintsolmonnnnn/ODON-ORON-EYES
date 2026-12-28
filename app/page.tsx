@@ -26,13 +26,15 @@ export default function Home() {
     const landing = useAppStore(s => s.landing);
     const onSurface = landing?.phase === 'surface';
 
-    // Shareable links: /?land=mars (and &lang=en)
+    // Shareable links: /?land=mars (on the ground) or /?trip=mars (the whole flight), and &lang=en
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
         const { actions } = useAppStore.getState();
         if (q.get('lang') === 'en') actions.setLang('en');
         const id = q.get('land');
-        if (id) actions.landOn(id, { direct: true });
+        const trip = q.get('trip');
+        if (trip) actions.landOn(trip, { direct: true, trip: true });
+        else if (id) actions.landOn(id, { direct: true });
     }, []);
 
     return (
@@ -44,7 +46,7 @@ export default function Home() {
             {!landing && <><HUD /><InfoPanel /></>}
             <div className={landing ? 'hidden' : 'contents'}><SkyFeed /></div>
             {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
-            {onSurface && <SurfaceView key={landing.id} id={landing.id} />}
+            {onSurface && <SurfaceView key={landing.id} id={landing.id} withTrip={landing.trip} />}
             <FITSViewer />
             <PythonLab />
 

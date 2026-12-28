@@ -43,7 +43,7 @@ interface AppState {
     /** id of the feed item / post currently shown in the 3D view */
     activeStory: string | null;
     /** Landing: first the camera dives at the planet, then the surface view opens */
-    landing: { id: string; phase: 'approach' | 'fade' | 'surface'; live: boolean } | null;
+    landing: { id: string; phase: 'approach' | 'fade' | 'surface'; live: boolean; trip: boolean } | null;
     isFITSViewerOpen: boolean;
     isPythonLabOpen: boolean;
 
@@ -59,7 +59,7 @@ interface AppState {
         selectObject: (id: string | null) => void;
         exitFocus: () => void;
         setCameraMode: (mode: CameraMode) => void;
-        landOn: (id: string, opts?: { direct?: boolean }) => void;
+        landOn: (id: string, opts?: { direct?: boolean; trip?: boolean }) => void;
         fadeOut: () => void;
         touchDown: () => void;
         takeOff: () => void;
@@ -140,13 +140,15 @@ export const useAppStore = create<AppState>((set, get) => ({
             if (!canLand(id)) return;
             set((s) => ({
                 skyTargets: null, instantCamera: !!opts.direct, activeStory: null, sceneOpts: null,
-                selectedObject: id, activePlanet: id, cameraMode: 'LANDING', flightId: s.flightId + 1,
+                selectedObject: id, activePlanet: id, cameraMode: 'FOCUS', flightId: s.flightId + 1,
                 isFITSViewerOpen: false, isPythonLabOpen: false,
                 landing: {
-                    id, phase: opts.direct ? 'surface' : 'approach',
+                    id, phase: opts.direct ? 'surface' : 'fade', trip: opts.trip ?? !opts.direct,
                     live: s.isPlaying && s.rateIndex === 1 && Math.abs(s.time - dateToDays(Date.now())) < 60 / 86400,
                 },
             }));
+            // The trip starts far out in space: fade the map out, then open the cockpit
+            if (!opts.direct) setTimeout(() => useAppStore.getState().actions.touchDown(), 520);
         },
         fadeOut: () => set((s) => (s.landing?.phase === 'approach' ? { landing: { ...s.landing, phase: 'fade' } } : {})),
         touchDown: () => set((s) => (s.landing ? { landing: { ...s.landing, phase: 'surface' } } : {})),
