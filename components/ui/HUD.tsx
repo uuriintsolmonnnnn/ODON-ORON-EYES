@@ -219,11 +219,13 @@ export function HUD() {
             </header>
 
             <div className="flex-1 min-h-0 flex flex-col justify-end md:justify-center px-5 md:px-12 pb-5 md:pb-0">
-                <section key={`${title}-${lang}`} className={`ui-rise max-h-full overflow-y-auto no-bar ${more ? 'pointer-events-auto fade-end pb-10' : ''} md:max-w-[27rem] lg:max-w-[33rem] ${news ? 'hidden lg:block' : ''}`}>
+                <section key={`${title}-${lang}`} className={`ui-rise max-h-full ${more ? 'pointer-events-auto overflow-y-auto no-bar fade-end pb-10' : ''} ${id || sky ? 'md:max-w-[27rem] lg:max-w-[33rem]' : 'w-max max-w-full'} ${news ? 'hidden lg:block' : ''}`}>
                     {(id || sky) && (
                         <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto -ml-1 mb-2 md:mb-4 h-9 flex items-center gap-1 ${quiet}`}><ChevronLeft className="w-4 h-4" />{t('solarSystem', lang)}</button>
                     )}
-                    <h1 className={`font-title font-extralight text-white leading-[1.04] tracking-[-0.03em] text-balance ${size}`}>{title}</h1>
+                    {id || sky
+                        ? <h1 className={`font-title font-extralight text-white leading-[1.04] tracking-[-0.03em] text-balance ${size}`}>{title}</h1>
+                        : <h1 className="sunlit">{title.split(' ').map((w, n) => <span key={n} className="block">{w} </span>)}</h1>}
                     <p className="mt-3 md:mt-5 text-[17px] md:text-[19px] leading-relaxed text-white/85 max-w-[25rem]">{line}</p>
                     {id && !sky && (
                         <div className="pointer-events-auto mt-5 md:mt-8 max-w-[26rem]">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "@fontsource/onest/400.css";
 import "@fontsource/onest/500.css";
 import "@fontsource/onest/600.css";
+import "@fontsource/forum/400.css";
 import "@fontsource/geologica/200.css";
 import "@fontsource/geologica/300.css";
 import "@fontsource/geologica/500.css";
