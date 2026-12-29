@@ -10,6 +10,7 @@ import { NAMES } from '@/lib/events';
 import { BODIES, groupDigits, RATE_NAMES } from '@/lib/bodies';
 import { canLand, SURFACES } from '@/lib/surface';
 import { t } from '@/lib/i18n';
+import { rememberLang } from '@/lib/lang';
 import type { Lang } from '@/lib/store';
 import { SkyFeed } from './SkyFeed';
 
@@ -148,6 +149,7 @@ function useDistances(id: string) {
 
 function Details({ id, lang }: { id: string; lang: Lang }) {
     const c = BODIES[id], d = useDistances(id), mn = lang === 'mn';
+    const no3D = useAppStore(s => s.no3D);
     const actions = useAppStore(s => s.actions);
     const far = (km: number) => km >= 1e6 ? `${(km / 1e6).toFixed(km < 1e8 ? 1 : 0)} ${mn ? 'сая км' : 'million km'}` : `${groupDigits(km)} ${mn ? 'км' : 'km'}`;
     const s = d ? d.earth / 299_792.458 : 0;
@@ -171,7 +173,7 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
                 ))}
             </dl>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-                <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
+                <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' || no3D ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
                 <button onClick={() => actions.setFITSViewerOpen(true)} className={`h-9 ${quiet}`}>{t('archive', lang)}</button>
                 <button onClick={() => actions.setPythonLabOpen(true)} className={`h-9 ${quiet}`}>{t('python', lang)}</button>
             </div>
@@ -190,11 +192,12 @@ export function HUD() {
     const [more, setMore] = useState(false);
     const news = useAppStore(s => s.newsOpen), setNews = actions.setNewsOpen;
     useEffect(() => setMore(false), [id]);
-    useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+    const no3D = useAppStore(s => s.no3D);
+    const other = lang === 'mn' ? 'en' : 'mn';
 
     const sky = cameraMode === 'SKY' && skyTargets;
     const title = sky ? skyTargets.map(x => NAMES[x]?.[lang]).join(', ') : id ? NAMES[id]?.[lang] : t('solarSystem', lang);
-    const line = sky ? t('viewFromEarth', lang) : id ? BODIES[id].line[lang] : t('overviewLine', lang);
+    const line = sky ? t('viewFromEarth', lang) : id ? BODIES[id].line[lang] : t(no3D ? 'overviewLineStill' : 'overviewLine', lang);
     // Long names (Тэнгэрийн ван) step down a size so they stay on one or two lines
     const size = (title ?? '').length > 9 ? 'text-[clamp(2.5rem,5vw,4.75rem)]' : 'text-[clamp(3.25rem,7.4vw,7rem)]';
 
@@ -214,7 +217,7 @@ export function HUD() {
                 <div className="pointer-events-auto flex items-center gap-5 md:gap-8">
                     <Clock lang={lang} onOpen={() => setNews(false)} />
                     <button onClick={() => setNews(!news)} aria-expanded={news} className={`h-11 ${quiet}`}>{t('skyNews', lang)}</button>
-                    <button onClick={() => actions.setLang(lang === 'mn' ? 'en' : 'mn')} className={`h-11 ${quiet}`} aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'}>{lang === 'mn' ? 'EN' : 'MN'}</button>
+                    <button onClick={() => { actions.setLang(other); rememberLang(other); }} className={`h-11 ${quiet}`} aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'}>{lang === 'mn' ? 'EN' : 'MN'}</button>
                 </div>
             </header>
 
@@ -230,7 +233,7 @@ export function HUD() {
                     {id && !sky && (
                         <div className="pointer-events-auto mt-5 md:mt-8 max-w-[26rem]">
                             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
-                                {canLand(id) && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
+                                {canLand(id) && !no3D && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
                                 <button onClick={() => setMore(m => !m)} aria-expanded={more} className={`h-11 ${quiet}`}>{t(more ? 'less' : 'more', lang)}</button>
                             </div>
                             {more && <div className="mt-5"><Details id={id} lang={lang} /></div>}

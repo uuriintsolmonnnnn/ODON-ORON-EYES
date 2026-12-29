@@ -9,6 +9,11 @@ import { FITSViewer } from '@/components/ui/FITSViewer';
 import { PythonLab } from '@/components/ui/PythonLab';
 import { accentOf } from '@/lib/bodies';
 import { useAppStore } from '@/lib/store';
+import { openingLang } from '@/lib/lang';
+import { t } from '@/lib/i18n';
+import { canDraw3D } from '@/lib/webgl';
+import { Catch3D } from '@/components/ui/Catch3D';
+import { StillView } from '@/components/ui/StillView';
 
 // Dynamic import for Three.js component to avoid SSR issues
 const UniverseCanvas = dynamic(() => import('@/components/engine/UniverseCanvas'), {
@@ -26,14 +31,18 @@ export default function Home() {
     const landing = useAppStore(s => s.landing);
     const intro = useAppStore(s => s.intro);
     const selected = useAppStore(s => s.selectedObject);
+    const lang = useAppStore(s => s.lang);
+    const no3D = useAppStore(s => s.no3D);
+    const { setNo3D } = useAppStore(s => s.actions);
     const [ready, setReady] = useState(false);
     const onSurface = landing?.phase === 'surface';
 
-    // Shareable links: /?land=mars (on the ground) or /?trip=mars (the whole flight), and &lang=en
+    // Shareable links: /?land=mars (on the ground) or /?trip=mars (the whole flight), and &lang=en or &lang=mn
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
         const { actions } = useAppStore.getState();
-        if (q.get('lang') === 'en') actions.setLang('en');
+        actions.setLang(openingLang(q));
+        if (!canDraw3D()) actions.setNo3D();
         const id = q.get('land');
         const trip = q.get('trip');
         if (trip) actions.landOn(trip, { direct: true, trip: true });
@@ -42,16 +51,22 @@ export default function Home() {
         setReady(true);
     }, []);
 
+    useEffect(() => {
+        if (!ready) return;
+        document.documentElement.lang = lang;
+        document.title = t('pageTitle', lang);
+    }, [ready, lang]);
+
     return (
         <main className="w-full h-[100dvh] relative overflow-hidden bg-black selection:bg-[var(--accent)] selection:text-black" style={{ '--accent': accentOf(landing?.id ?? selected) } as CSSProperties}>
             <div className="absolute inset-0 z-0">
-                <UniverseCanvas />
+                {ready && (no3D ? <StillView /> : <Catch3D fallback={<StillView />} onFail={setNo3D}><UniverseCanvas /></Catch3D>)}
             </div>
 
             {!ready && <div className="absolute inset-0 z-30 bg-black" />}
             {ready && !landing && (intro ? <Intro /> : <HUD />)}
             {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
-            {onSurface && <SurfaceView key={landing.id} id={landing.id} withTrip={landing.trip} />}
+            {onSurface && <Catch3D key={landing.id} onFail={setNo3D}><SurfaceView id={landing.id} withTrip={landing.trip} /></Catch3D>}
             <FITSViewer />
             <PythonLab />
         </main>

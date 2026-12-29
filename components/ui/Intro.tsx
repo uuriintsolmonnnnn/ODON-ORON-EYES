@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
+import { rememberLang } from '@/lib/lang';
 import { Mark, primaryBtn } from './HUD';
 
 /** The opening: sunrise over the night side of Earth, the name, one button */
 export function Intro() {
     const lang = useAppStore(s => s.lang);
+    const no3D = useAppStore(s => s.no3D);
     const actions = useAppStore(s => s.actions);
+    const other = lang === 'mn' ? 'en' : 'mn';
     const [lit, setLit] = useState(false), [leaving, setLeaving] = useState(false);
     useEffect(() => { const h = setTimeout(() => setLit(true), 500); return () => clearTimeout(h); }, []);
     useEffect(() => {
@@ -28,10 +31,10 @@ export function Intro() {
                 <Mark className="intro-1 w-11 h-11 text-white" />
                 <h1 className="intro-2 mt-5 font-title font-extralight text-white leading-[1] tracking-[-0.035em] text-[clamp(3.1rem,8.6vw,8.25rem)]">Odon Oron Eyes</h1>
                 <div className="intro-3 mt-6 md:mt-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <p className="text-[18px] md:text-[21px] leading-relaxed text-white/85 max-w-[34rem]">{t('introLine', lang)}</p>
+                    <p className="text-[18px] md:text-[21px] leading-relaxed text-white/85 max-w-[34rem]">{t(no3D ? 'introLineStill' : 'introLine', lang)}</p>
                     <div className="flex items-center gap-6">
                         <button onClick={begin} className={primaryBtn}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>
-                        <button onClick={() => actions.setLang(lang === 'mn' ? 'en' : 'mn')} className="h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
+                        <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className="h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
                     </div>
                 </div>
             </div>

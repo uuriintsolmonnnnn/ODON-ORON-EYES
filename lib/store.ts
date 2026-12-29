@@ -46,6 +46,8 @@ interface AppState {
     landing: { id: string; phase: 'approach' | 'fade' | 'surface'; live: boolean; trip: boolean } | null;
     /** The opening shot, before the visitor starts exploring */
     intro: boolean;
+    /** This browser cannot draw 3D: still pictures instead, and no landing */
+    no3D: boolean;
     newsOpen: boolean;
     isFITSViewerOpen: boolean;
     isPythonLabOpen: boolean;
@@ -66,6 +68,7 @@ interface AppState {
         setNewsOpen: (open: boolean) => void;
         startIntro: () => void;
         endIntro: () => void;
+        setNo3D: () => void;
         fadeOut: () => void;
         touchDown: () => void;
         takeOff: () => void;
@@ -96,6 +99,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     activeStory: null,
     landing: null,
     intro: false,
+    no3D: false,
     newsOpen: false,
     isFITSViewerOpen: false,
     isPythonLabOpen: false,
@@ -146,6 +150,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         }),
         landOn: (id, opts = {}) => {
             if (!canLand(id)) return;
+            if (get().no3D) { get().actions.selectObject(id); return; }
             set((s) => ({
                 skyTargets: null, instantCamera: !!opts.direct, activeStory: null, sceneOpts: null,
                 selectedObject: id, activePlanet: id, cameraMode: 'FOCUS', flightId: s.flightId + 1,
@@ -161,6 +166,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         setNewsOpen: (newsOpen) => set({ newsOpen }),
         startIntro: () => set({ intro: true }),
         endIntro: () => { set({ intro: false }); useAppStore.getState().actions.selectObject(null); },
+        setNo3D: () => set({ no3D: true, landing: null }),
         fadeOut: () => set((s) => (s.landing?.phase === 'approach' ? { landing: { ...s.landing, phase: 'fade' } } : {})),
         touchDown: () => set((s) => (s.landing ? { landing: { ...s.landing, phase: 'surface' } } : {})),
         takeOff: () => set((s) => ({
