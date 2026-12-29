@@ -28,7 +28,7 @@ export function Intro() {
             <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-[2600ms] ease-out ${lit ? 'opacity-0' : 'opacity-100'}`} />
             <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(0deg, rgba(2,3,6,.88), rgba(2,3,6,.45) 40%, transparent 62%)' }} />
             <div className={`absolute inset-0 flex flex-col justify-end px-5 md:px-12 pb-9 md:pb-14 transition-[opacity,transform] duration-[450ms] ease-in ${leaving ? 'opacity-0 -translate-y-3' : ''}`}>
-                <Mark className="intro-1 w-11 h-11 text-white" />
+                <Mark className="intro-1 w-16 h-16 text-white" />
                 <h1 className="intro-2 mt-5 font-title font-extralight text-white leading-[1] tracking-[-0.035em] text-[clamp(3.1rem,8.6vw,8.25rem)]">Odon Oron Eyes</h1>
                 <div className="intro-3 mt-6 md:mt-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <p className="text-[18px] md:text-[21px] leading-relaxed text-white/85 max-w-[34rem]">{t(no3D ? 'introLineStill' : 'introLine', lang)}</p>
