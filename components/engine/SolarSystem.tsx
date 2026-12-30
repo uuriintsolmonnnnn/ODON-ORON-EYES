@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useTexture } from '@react-three/drei';
+import { readAhead } from '@/lib/texture';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { Planet } from './Planet';
@@ -23,6 +26,14 @@ export function TimeDriver() {
 
 /** Lights the scene from the Sun, draws bodies + orbits. */
 export function SolarSystem() {
+    useEffect(() => {
+        let on = true;
+        const h = setTimeout(() => {
+            const e = SOLAR_SYSTEM_DATA.earth; useTexture.preload([e.textureUrl!, e.normalUrl!, e.specularUrl!, e.nightUrl!]); useTexture.preload(e.cloudUrl!);
+            readAhead(['jupiter', 'saturn', 'mars', 'uranus', 'neptune', 'venus', 'mercury', 'sun', 'moon'].map(k => SOLAR_SYSTEM_DATA[k].textureUrl!), () => on);
+        }, 3500);
+        return () => { on = false; clearTimeout(h); };
+    }, []);
 
     return (
         <group>

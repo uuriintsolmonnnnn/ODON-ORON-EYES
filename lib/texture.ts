@@ -38,3 +38,10 @@ export function useSharpTexture(small: string, full: string, want: boolean): Tex
 }
 /** /textures/mars.webp → /textures/small/mars.webp */
 export const smallOf = (url: string) => url.replace(/\/([^/]+)$/, '/small/$1');
+
+/** Fetch the sharp pictures one by one while nothing else is happening, so none has to pop in later */
+export async function readAhead(urls: string[], still: () => boolean) {
+    const n = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    if (n.connection?.saveData || /2g/.test(n.connection?.effectiveType ?? '')) return;
+    for (const u of urls) { if (!still()) return; await unpack(u).catch(() => null); await new Promise(r => setTimeout(r, 250)); }
+}

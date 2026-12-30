@@ -188,6 +188,29 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
     );
 }
 
+/** Real motion is far too slow to see on a map this size, so we count it */
+function Moving({ id, lang }: { id: string | null; lang: Lang }) {
+    const [x, setX] = useState<{ kms: number; km: number } | null>(null), who = id ?? 'earth';
+    useEffect(() => {
+        const t0 = performance.now(), P = (d: number) => { const p = getPositions(d), v = p[who].clone(); return who === 'moon' ? v.sub(p.earth) : v; };
+        const f = () => {
+            const s = useAppStore.getState(); if (!s.isPlaying || s.rateIndex !== 1) { setX(null); return; }
+            const kms = P(s.time + 0.02).distanceTo(P(s.time - 0.02)) / AU_SCALE * KM_PER_AU / (0.04 * 86400); getPositions(s.time);
+            setX({ kms, km: kms * (performance.now() - t0) / 1000 });
+        };
+        f(); const h = setInterval(f, 100); return () => clearInterval(h);
+    }, [who]);
+    if (!x || id === 'sun') return null;
+    const mn = lang === 'mn', v = x.kms.toFixed(1), n = <span className="text-white tabular-nums">{groupDigits(Math.round(x.km))} {mn ? 'км' : 'km'}</span>;
+    return (
+        <p className="mt-3 text-[15px] leading-relaxed text-white/70 max-w-[25rem] flex gap-2.5 [@media(max-height:740px)]:hidden">
+            <span className="mt-[9px] w-1.5 h-1.5 shrink-0 rounded-full bg-[var(--accent)] motion-safe:animate-pulse" />
+            <span>{mn ? <>{id ? (id === 'moon' ? 'Дэлхийг' : 'Нарыг') : 'Дэлхий Нарыг'} секундэд {v} км хурдтай тойрч байна. Чамайг харах хооронд {n} явлаа.</>
+                : <>{id ? (id === 'moon' ? 'It circles Earth' : 'It circles the Sun') : 'Earth circles the Sun'} at {v} km every second. Since you began to watch it has gone {n}.</>}</span>
+        </p>
+    );
+}
+
 /* ---------------- Moons of the chosen planet ---------------- */
 
 const moonBtn = `shrink-0 h-11 pl-1.5 pr-4 rounded-full border border-white/20 bg-black/30 flex items-center gap-2.5 text-[15px] text-white/90 hover:bg-white hover:text-black transition-colors ${focus}`;
@@ -195,8 +218,8 @@ const Disc = ({ url, bg = 'cover, 200% 100%', lift }: { url: string; bg?: string
 
 function smallText(id: string, big: number, lang: Lang) {
     const n = SMALL_COUNT[id] + big, all = KNOWN_MOONS[id];
-    return lang === 'mn' ? `${n === all ? `Мэдэгдэж байгаа ${all} сар бүгд энд байна.` : `Мэдэгдэж байгаа ${all} сарнаас ${n} нь энд байна.`} Цэг бүр нэг сар. Улбар шар нь гаригийнхаа эргэлтийн эсрэг тойрдог. Цэг дээр очиж нэрийг нь хараарай.`
-        : `${n === all ? `All ${all} known moons are here.` : `${n} of the ${all} known moons are here.`} Each dot is one moon. The orange ones circle against the spin of the planet. Point at a dot to see its name.`;
+    return lang === 'mn' ? `${n === all ? `Мэдэгдэж байгаа ${all} сар бүгд энд байна.` : `Мэдэгдэж байгаа ${all} сарнаас ${n} нь энд байна.`} Голд нь том сарнууд эгнэн тойрно. Захын жижгүүд нь гаригийн таталцалд баригдсан астероид, сүүлт од байсан гэж үздэг тул тойрог нь тал тал тийшээ хазгай. Улбар шар нь эсрэг чиглэлд явдаг. Цэг дээр очвол нэр, зам нь гарна.`
+        : `${n === all ? `All ${all} known moons are here.` : `${n} of the ${all} known moons are here.`} The large moons circle neatly in the middle. The small outer ones are thought to be captured asteroids and comets, so their paths tilt every way. The orange ones go backwards. Point at a dot to see its name and path.`;
 }
 
 function MoonRow({ id, lang }: { id: string; lang: Lang }) {
@@ -212,7 +235,7 @@ function MoonRow({ id, lang }: { id: string; lang: Lang }) {
                     {SMALL_COUNT[id] && <button onClick={() => actions.showMoons(wide === 2 ? 0 : 2)} aria-pressed={wide === 2} className={`h-9 underline underline-offset-[6px] ${wide === 2 ? '!text-white decoration-[var(--accent)] decoration-2' : 'decoration-white/35'} ${quiet}`}>{t('seeAll', lang)}</button>}
                 </div>}
             </div>
-            {wide === 2 ? <p className="mt-2.5 text-[15px] leading-relaxed text-white/80 max-w-[25rem]">{smallText(id, list.length, lang)}</p> : <div className="mt-2.5 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto no-bar">
+            {wide === 2 ? <p className="mt-2.5 text-[15px] leading-relaxed text-white/80 max-w-[25rem]">{smallText(id, list.length, lang)}</p> : <div className="mt-2.5 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap [@media(max-height:740px)]:!flex-nowrap gap-2 overflow-x-auto no-bar">
                 {id === 'earth' ? <button onClick={() => actions.selectObject('moon')} className={moonBtn}><Disc url={smallOf(SOLAR_SYSTEM_DATA.moon.textureUrl!)} />{NAMES.moon[lang]}</button>
                     : list.map(m => <Link key={m.id} href={`/satellites?at=${id}&id=${m.id}`} className={moonBtn}><Disc url={`/textures/moons/small/${MOON_FILE[m.id]}.webp`} lift={id === 'mars'} />{m.name[lang]}</Link>)}
             </div>}
@@ -223,7 +246,7 @@ function MoonRow({ id, lang }: { id: string; lang: Lang }) {
 /* ---------------- The main screen ---------------- */
 
 export function HUD() {
-    const cameraMode = useAppStore(s => s.cameraMode);
+    const cameraMode = useAppStore(s => s.cameraMode), wide = useAppStore(s => s.wide);
     const id = useAppStore(s => s.selectedObject);
     const skyTargets = useAppStore(s => s.skyTargets);
     const lang = useAppStore(s => s.lang);
@@ -247,6 +270,7 @@ export function HUD() {
             <div className="absolute inset-x-0 bottom-0 h-[62%] md:h-44 -z-10" style={{ background: 'linear-gradient(0deg, rgba(3,4,7,.92), rgba(3,4,7,.6) 45%, transparent)' }} />
 
             <div className={`md:hidden absolute inset-0 -z-10 bg-[#030407]/80 transition-opacity duration-500 ${more ? 'opacity-100' : 'opacity-0'}`} />
+            <div className={`md:hidden absolute inset-x-0 bottom-0 h-[72%] -z-10 transition-opacity duration-700 ${wide ? 'opacity-100' : 'opacity-0'}`} style={{ background: 'linear-gradient(0deg, #030407 84%, transparent)' }} />
 
             <header className="relative z-10 flex items-center justify-between gap-4 px-5 md:px-12 pt-4 md:pt-7">
                 <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focus}`}>
@@ -270,6 +294,7 @@ export function HUD() {
                         ? <h1 className={`font-title font-extralight text-white leading-[1.04] tracking-[-0.03em] text-balance ${size}`}>{title}</h1>
                         : <h1 className="sunlit">{title.split(' ').map((w, n) => <span key={n} className="block">{w} </span>)}</h1>}
                     <p className="mt-3 md:mt-5 text-[17px] md:text-[19px] leading-relaxed text-white/85 max-w-[25rem]">{line}</p>
+                    {!sky && !more && !no3D && <Moving key={id ?? 'all'} id={id} lang={lang} />}
                     {id && !sky && (
                         <div className="pointer-events-auto mt-5 md:mt-8 max-w-[26rem]">
                             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
