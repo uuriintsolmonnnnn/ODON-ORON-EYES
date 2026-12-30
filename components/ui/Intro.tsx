@@ -5,7 +5,8 @@ import { ArrowRight } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
-import { Mark, primaryBtn } from './HUD';
+import { primaryBtn } from './HUD';
+import { Mark } from './Mark';
 
 /** The opening: sunrise over the night side of Earth, the name, one button */
 export function Intro() {

@@ -85,6 +85,8 @@ export const T = {
     lightTime: { mn: 'Гэрэл нь бидэнд ирэх хугацаа', en: 'Its light reaches us in' },
     closeUp: { mn: 'Ойроос харах', en: 'Close-up' },
     close: { mn: 'Хаах', en: 'Close' },
+    moreData: { mn: 'Илүү их өгөгдөл', en: 'More data' },
+    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Дагуулын тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
     distSun: { mn: 'Нараас', en: 'Distance to Sun' },
 } as const;
 

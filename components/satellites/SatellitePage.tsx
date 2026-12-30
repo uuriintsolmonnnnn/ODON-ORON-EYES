@@ -1,0 +1,138 @@
+"use client";
+
+import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { ChevronLeft } from 'lucide-react';
+import { buildSats, GroupId, GROUPS, look, Now, nowAt, Pass, passes, Sat } from '@/lib/satellites';
+import { compass, OBSERVER } from '@/lib/events';
+import { fmtLocalDate } from '@/lib/i18n';
+import { groupDigits } from '@/lib/bodies';
+import { canDraw3D } from '@/lib/webgl';
+import { focusRing, SiteHeader, useLang } from '@/components/ui/SiteNav';
+import type { Lang } from '@/lib/store';
+
+const Globe = dynamic(() => import('./Globe'), { ssr: false, loading: () => <div className="absolute inset-0 bg-black" /> });
+
+const T = {
+    title: { mn: 'Хиймэл дагуул', en: 'Satellites' },
+    line: { mn: 'Эдгээр дагуул яг одоо энд нисэж байна. Нэгийг нь сонгоход Улаанбаатар дээгүүр хэзээ өнгөрөхийг тооцно.', en: 'These satellites are here right now. Choose one to find out when it passes over Ulaanbaatar.' },
+    loading: { mn: 'Тойрог замын мэдээллийг авч байна', en: 'Fetching the latest orbits' },
+    failed: { mn: 'Тойрог замын мэдээлэл одоогоор ирсэнгүй. Хэдэн минутын дараа дахин оролдоорой.', en: 'The orbit data did not arrive. Please try again in a few minutes.' },
+    retry: { mn: 'Дахин оролдох', en: 'Try again' },
+    alt: { mn: 'Өндөр', en: 'Height' }, speed: { mn: 'Хурд', en: 'Speed' }, lap: { mn: 'Дэлхийг нэг тойрох', en: 'One lap of Earth' }, over: { mn: 'Доор нь', en: 'Above' },
+    next: { mn: 'Улаанбаатар дээгүүр дараагийн удаа', en: 'Next passes over Ulaanbaatar' },
+    seen: { mn: 'Нүдээр харагдах боломжтой', en: 'You could see it by eye' }, unseen: { mn: 'Нүдээр харагдахгүй', en: 'Not visible by eye' },
+    none: { mn: 'Ойрын гурван хоногт Улаанбаатараас харагдах зайд ирэхгүй.', en: 'It does not rise over Ulaanbaatar in the next three days.' },
+    here: { mn: 'Яг одоо Улаанбаатарын тэнгэрт байна', en: 'In the sky over Ulaanbaatar right now' },
+    all: { mn: 'Бүх дагуул', en: 'All satellites' }, source: { mn: 'Эх сурвалж: CelesTrak. Байршлыг SGP4 загвараар тооцсон.', en: 'Source: CelesTrak. Positions computed with the SGP4 model.' },
+    ub: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, rate: { mn: 'Хугацааны хурд', en: 'Speed of time' }, now: { mn: 'Бодит цаг', en: 'Real time' },
+} as const;
+const ORDER: GroupId[] = ['mongolia', 'station', 'telescope', 'bright', 'gps'];
+
+const hm = (d: Date) => { const l = new Date(d.getTime() + OBSERVER.utcOffsetH * 3_600_000); return `${String(l.getUTCHours()).padStart(2, '0')}:${String(l.getUTCMinutes()).padStart(2, '0')}`; };
+
+export default function SatellitePage() {
+    const [lang, toggle, ready] = useLang();
+    const [sats, setSats] = useState<Sat[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [id, setId] = useState<string | null>(null);
+    const [open, setOpen] = useState<GroupId | null>(null);
+    const [flat, setFlat] = useState(false);
+    const [rate, setRate] = useState(1);
+    const clock = useRef(Date.now()), rateRef = useRef(1);
+    rateRef.current = rate;
+
+    const load = useCallback(() => {
+        setFailed(false);
+        fetch('/api/satellites').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+            const s = buildSats(d.sats); if (!s.length) throw new Error();
+            setSats(s);
+            const q = new URLSearchParams(window.location.search).get('id'); if (q && s.some(x => x.id === q)) setId(q);
+        }).catch(() => setFailed(true));
+    }, []);
+    useEffect(() => { setFlat(!canDraw3D()); load(); }, [load]);
+
+    useEffect(() => {
+        let h = 0, last = performance.now();
+        const tick = (n: number) => { clock.current += (n - last) * rateRef.current; last = n; h = requestAnimationFrame(tick); };
+        h = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(h);
+    }, []);
+
+    const none = useMemo(() => new Set<string>(), []);
+    const hidden = useMemo(() => open ? new Set<string>(ORDER.filter(g => g !== open)) : none, [open, none]);
+    const sat = sats?.find(s => s.id === id) ?? null;
+    if (!ready) return <main className="w-full h-[100dvh] bg-black" />;
+    return (
+        <main className="relative w-full h-[100dvh] overflow-hidden bg-black text-white" style={{ '--accent': sat ? GROUPS[sat.group].color : '#9cc7ff' } as CSSProperties}>
+            {!flat && <Globe sats={sats ?? EMPTY} clock={clock} selected={sat} onPick={setId} lang={lang} ub={T.ub[lang]} hidden={hidden} />}
+            <div className="absolute inset-0 flex flex-col pointer-events-none">
+                <SiteHeader lang={lang} toggle={toggle} here="/satellites" />
+                <div className="flex-1 min-h-0 flex flex-col justify-end md:flex-row md:justify-end md:pt-5">
+                    <section className="pointer-events-auto h-[46dvh] md:h-auto md:w-[400px] overflow-y-auto bg-[#05070b]/90 border-t md:border-l border-white/10 md:rounded-tl-2xl px-5 md:px-8 pt-5 md:pt-7 pb-8">
+                        {sat ? <Card key={sat.id} s={sat} lang={lang} clock={clock} onBack={() => setId(null)} /> : (
+                            <div className="ui-in">
+                                <h1 className="font-title font-extralight tracking-[-0.03em] leading-[1.06] text-[clamp(2.2rem,3.6vw,3.2rem)]">{T.title[lang]}</h1>
+                                <p className="mt-3 text-[16px] leading-relaxed text-white/85">{T.line[lang]}</p>
+                                {failed ? <div className="mt-6"><p className="text-[16px] leading-relaxed text-white/85">{T.failed[lang]}</p><button onClick={load} className={`mt-4 h-11 px-6 rounded-full border border-white/25 text-[15px] hover:bg-white/10 ${focusRing}`}>{T.retry[lang]}</button></div>
+                                    : !sats ? <p className="mt-6 text-[15px] text-white/65">{T.loading[lang]}…</p>
+                                        : <ul className="mt-6 border-t border-white/15">{ORDER.map(g => {
+                                            const list = sats.filter(s => s.group === g);
+                                            if (!list.length) return null;
+                                            return (
+                                                <li key={g} className="border-b border-white/10">
+                                                    <button onClick={() => setOpen(open === g ? null : g)} aria-expanded={open === g} className={`w-full h-12 flex items-center gap-3 text-left text-[16px] ${focusRing}`}>
+                                                        <span className="w-2.5 h-2.5 rounded-full" style={{ background: GROUPS[g].color }} /><span className="flex-1">{GROUPS[g].name[lang]}</span><span className="text-white/65 tabular-nums">{list.length}</span>
+                                                    </button>
+                                                    {open === g && <ul className="pb-3">{list.map(s => <li key={s.id}><button onClick={() => setId(s.id)} className={`w-full py-2 pl-[22px] text-left text-[15px] text-white/80 hover:text-white ${focusRing}`}>{s.name[lang]}</button></li>)}</ul>}
+                                                </li>
+                                            );
+                                        })}</ul>}
+                                <p className="mt-5 text-[13px] leading-relaxed text-white/60">{T.source[lang]}</p>
+                            </div>
+                        )}
+                    </section>
+                </div>
+            </div>
+            {!flat && <div className="absolute left-5 md:left-12 bottom-[calc(46dvh+12px)] md:bottom-8 flex gap-2" role="group" aria-label={T.rate[lang]}>
+                {[1, 60, 600].map(r => <button key={r} aria-pressed={rate === r} onClick={() => { if (r === 1) clock.current = Date.now(); setRate(r); }} className={`h-11 px-4 rounded-full text-[15px] tabular-nums transition-colors ${focusRing} ${rate === r ? 'bg-white text-black' : 'bg-[#0c0e12]/85 text-white/85 hover:text-white border border-white/15'}`}>{r === 1 ? T.now[lang] : `× ${r}`}</button>)}
+            </div>}
+        </main>
+    );
+}
+const EMPTY: Sat[] = [];
+
+function Card({ s, lang, clock, onBack }: { s: Sat; lang: Lang; clock: { current: number }; onBack: () => void }) {
+    const [n, setN] = useState<Now | null>(null), [list, setList] = useState<Pass[] | null>(null), [up, setUp] = useState(false);
+    useEffect(() => {
+        const f = () => { const w = new Date(clock.current); setN(nowAt(s, w)); setUp((look(s, w)?.alt ?? -1) > 0); };
+        f(); const h = setInterval(f, 500);
+        const k = setTimeout(() => setList(passes(s, new Date())), 60);
+        return () => { clearInterval(h); clearTimeout(k); };
+    }, [s, clock]);
+    const mn = lang === 'mn', min = Math.round(s.periodMin);
+    const lap = min < 180 ? `${min} ${mn ? 'минут' : 'minutes'}` : s.periodMin < 2880 ? `${(s.periodMin / 60).toFixed(1)} ${mn ? 'цаг' : 'hours'}` : `${(s.periodMin / 1440).toFixed(1)} ${mn ? 'хоног' : 'days'}`;
+    const ns = n ? (mn ? (n.lat >= 0 ? 'хойд' : 'өмнөд') : n.lat >= 0 ? 'N' : 'S') : '', ew = n ? (mn ? (n.lon >= 0 ? 'зүүн' : 'баруун') : n.lon >= 0 ? 'E' : 'W') : '';
+    const rows: [string, string][] = n ? [
+        [T.alt[lang], `${groupDigits(n.altKm)} ${mn ? 'км' : 'km'}`], [T.speed[lang], `${groupDigits(Math.round(n.kmh / 10) * 10)} ${mn ? 'км/цаг' : 'km/h'}`], [T.lap[lang], lap],
+        [T.over[lang], mn ? `${ns} ${Math.abs(n.lat).toFixed(1)}°, ${ew} ${Math.abs(n.lon).toFixed(1)}°` : `${Math.abs(n.lat).toFixed(1)}° ${ns}, ${Math.abs(n.lon).toFixed(1)}° ${ew}`]] : [];
+    return (
+        <article className="ui-in">
+            <button onClick={onBack} className={`-ml-1 mb-3 h-9 flex items-center gap-1 text-[15px] text-white/75 hover:text-white ${focusRing}`}><ChevronLeft className="w-4 h-4" />{T.all[lang]}</button>
+            <h1 className="font-title font-light tracking-[-0.02em] leading-tight text-[clamp(1.7rem,2.6vw,2.3rem)] break-words">{s.name[lang]}</h1>
+            <p className="mt-1 text-[15px]" style={{ color: GROUPS[s.group].color }}>{GROUPS[s.group].name[lang]}</p>
+            <p className="mt-4 text-[16px] leading-relaxed text-white/85">{s.about[lang]}</p>
+            {up && <p className="mt-4 text-[16px] text-[var(--accent)]">{T.here[lang]}</p>}
+            <dl className="mt-5 border-t border-white/15">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-5 py-2.5 border-b border-white/10 text-[15px]"><dt className="text-white/65">{k}</dt><dd className="text-right tabular-nums">{v}</dd></div>)}</dl>
+            <h2 className="mt-7 text-[17px]">{T.next[lang]}</h2>
+            {list === null ? <p className="mt-2 text-white/65">…</p> : !list.length ? <p className="mt-2 text-[15px] leading-relaxed text-white/75">{T.none[lang]}</p> : (
+                <ul className="mt-2">{list.map(p => (
+                    <li key={p.start.getTime()} className="py-3 border-b border-white/10">
+                        <p className="text-[15px] tabular-nums">{fmtLocalDate(p.start.toISOString(), lang)} · {hm(p.start)}–{hm(p.end)}</p>
+                        <p className="text-[14px] text-white/70">{mn ? `${compass(p.fromAz).mn} зүгээс ${compass(p.toAz).mn} зүг рүү, хамгийн өндөр ${Math.round(p.maxAlt)}°` : `From ${compass(p.fromAz).en} to ${compass(p.toAz).en}, up to ${Math.round(p.maxAlt)}° high`}</p>
+                        {(s.group === 'station' || s.group === 'bright' || s.id === '20580') && <p className={`text-[14px] ${p.visible ? 'text-[var(--accent)]' : 'text-white/55'}`}>{T[p.visible ? 'seen' : 'unseen'][lang]}</p>}
+                    </li>))}</ul>)}
+            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{T.source[lang]}</p>
+        </article>
+    );
+}

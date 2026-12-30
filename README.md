@@ -8,12 +8,22 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 
 **Монголоор:** Нарны аймгийг бодит цагийн байрлалаар нь 3D хэлбэрээр үзүүлдэг, монгол, англи хоёр хэлтэй сайт. Гараг бүр дээр бууж, алхаж, тэнгэрт удахгүй болох үзэгдлүүдийг харж болно.
 
+## Хуудсууд
+
+- [odon-oron-eyes.com](https://odon-oron-eyes.com): нарны аймаг, гариг дээр буух
+- [/sky](https://odon-oron-eyes.com/sky): Монгол тэнгэр, оддын монгол нэр, домог
+- [/satellites](https://odon-oron-eyes.com/satellites): хиймэл дагуулын бодит байршил
+- [/research](https://odon-oron-eyes.com/research): LY Aurigae судалгаа
+
 ## Хаана юу байгаа вэ
 
 | Юу өөрчлөх вэ | Хаана |
 |---|---|
 | Сайтын монгол, англи үгс | `lib/i18n.ts` |
-| Гарагуудын мэдээлэл, хэмжээ, тоо | `lib/data.ts` |
+| Гарагуудын мэдээлэл, хэмжээ, тоо | `lib/data.ts`, `lib/facts.ts` |
+| Монгол тэнгэрийн домог, тайлбар | `lib/mongolSky.ts` |
+| Хиймэл дагуул | `lib/satellites.ts`, `app/api/satellites/` |
+| Судалгааны хуудас | `components/research/` |
 | Гараг дээр буух хэсэг | `components/surface/`, `lib/surface.ts` |
 | 3D дүрслэл | `components/engine/` |
 | Товч, цэс, самбар | `components/ui/` |
@@ -62,3 +72,11 @@ npm run dev          # http://localhost:3000
 | `content/` | Published posts and drafts waiting for approval |
 | `public/` | Planet textures, still images, post images |
 | `scripts/` | Command-line tools for the post pipeline |
+
+## Data and credits
+
+- Stars: Hipparcos (XHIP, Anderson & Francis 2012) via d3-celestial (BSD-3-Clause)
+- Satellites: CelesTrak GP data, propagated with satellite.js (MIT)
+- Planet facts: NASA NSSDC Planetary Fact Sheets
+- Research: ASAS-SN, TESS, Gaia and ZTF public data
+- Legends: sources are listed next to each story in `lib/mongolSky.ts`

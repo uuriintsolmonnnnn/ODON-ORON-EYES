@@ -7,6 +7,7 @@ import {
     PerspectiveCamera, SRGBColorSpace, Vector3,
 } from 'three';
 import { createStarMaterial } from '@/lib/shaders';
+import { starTint, useStars } from '@/lib/stars';
 
 const D2R = Math.PI / 180;
 const RADIUS = 2e5;
@@ -23,24 +24,8 @@ export function raDecToScene(raDeg: number, decDeg: number) {
     return new Vector3(x, ze, -ye).normalize();
 }
 
-function rng(seed: number) {
-    return () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-    };
-}
-
-const STAR_TINTS: [number, number, number][] = [
-    [0.66, 0.76, 1.0],   // hot blue-white
-    [0.85, 0.9, 1.0],
-    [1.0, 1.0, 1.0],
-    [1.0, 0.95, 0.85],   // sun-like
-    [1.0, 0.82, 0.62],   // orange
-    [1.0, 0.7, 0.5],     // red giant
-];
-
 /**
- * Crisp bright stars drawn on top of the photographic Milky Way (SkyBox).
+ * The 5,044 real stars brighter than magnitude 6 (Hipparcos), drawn on top of the photographic Milky Way (SkyBox).
  * The sphere follows the camera, so stars are always "at infinity".
  */
 export function StarField() {
@@ -48,36 +33,29 @@ export function StarField() {
     const gl = useThree(s => s.gl);
     const material = useMemo(() => createStarMaterial(), []);
 
+    const stars = useStars();
     const geometry = useMemo(() => {
-        const rand = rng(1337);
-
-        const pos: number[] = [], size: number[] = [], tint: number[] = [];
-        const push = (dir: Vector3, s: number, c: [number, number, number], b: number) => {
-            pos.push(dir.x * RADIUS, dir.y * RADIUS, dir.z * RADIUS);
-            size.push(s);
-            tint.push(c[0] * b, c[1] * b, c[2] * b);
-        };
-        // 1. Field stars (uniform), with a magnitude-like power law
-        for (let i = 0; i < 3500; i++) {
-            const z = rand() * 2 - 1, t = rand() * Math.PI * 2, r = Math.sqrt(1 - z * z);
-            const dir = new Vector3(r * Math.cos(t), z, r * Math.sin(t));
-            const m = Math.pow(rand(), 7);              // most stars faint, few bright
-            const c = STAR_TINTS[Math.floor(rand() * STAR_TINTS.length)];
-            push(dir, 1.2 + m * 4.0, c, 0.22 + m * 1.0);
-        }
-
         const g = new BufferGeometry();
-        g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-        g.setAttribute('size', new BufferAttribute(new Float32Array(size), 1));
-        g.setAttribute('tint', new BufferAttribute(new Float32Array(tint), 3));
+        if (!stars) return g;
+        const n = stars.length, pos = new Float32Array(n * 3), size = new Float32Array(n), tint = new Float32Array(n * 3);
+        stars.forEach((s, i) => {
+            raDecToScene(s.ra, s.dec).multiplyScalar(RADIUS).toArray(pos, i * 3);
+            const m = Math.min(1, Math.pow(10, -0.4 * (s.mag - 1)) ** 0.5);     // 1 at magnitude 1, falling with faintness
+            size[i] = 1.2 + m * 4;
+            starTint(s.bv).forEach((c, k) => { tint[i * 3 + k] = c * (0.2 + m * 1.0); });
+        });
+        g.setAttribute('position', new BufferAttribute(pos, 3));
+        g.setAttribute('size', new BufferAttribute(size, 1));
+        g.setAttribute('tint', new BufferAttribute(tint, 3));
         return g;
-    }, []);
+    }, [stars]);
 
     useFrame(({ camera }) => {
         material.uniforms.pixelRatio.value = gl.getPixelRatio();
         pointsRef.current?.position.copy(camera.position);
     });
 
+    if (!stars) return null;
     return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} renderOrder={-10} />;
 }
 
