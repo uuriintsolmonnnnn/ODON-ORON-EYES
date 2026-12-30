@@ -83,7 +83,7 @@ function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props 
     useEffect(() => {
         const s = geo.attributes.size as BufferAttribute, c = geo.attributes.tint as BufferAttribute;
         sats.forEach((x, i) => {
-            const on = x === selected, big = x.group === 'station' || x.group === 'mongolia' || x.group === 'telescope';
+            const on = x === selected, big = x.group === 'station' || x.group === 'telescope';
             s.setX(i, hidden.has(x.group) && !on ? 0 : on ? 20 : big ? 13 : 8);
             const col = new Color(GROUPS[x.group].color); if (selected && !on) col.multiplyScalar(0.5); c.setXYZ(i, col.r, col.g, col.b);
         });

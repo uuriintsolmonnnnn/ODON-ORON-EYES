@@ -6,10 +6,8 @@ import { NextRequest, NextResponse } from 'next/server';
  * kept for 2 hours and shared by every visitor.
  */
 const SETS = [
-    { group: 'mongolia', query: 'NAME=ONDOSAT' },
     { group: 'station', query: 'GROUP=stations' },
     { group: 'telescope', query: 'CATNR=20580' },   // Hubble
-    { group: 'telescope', query: 'CATNR=43435' },   // TESS, whose data the research page uses
     { group: 'gps', query: 'GROUP=gps-ops' },
     { group: 'bright', query: 'GROUP=visual' },
 ];

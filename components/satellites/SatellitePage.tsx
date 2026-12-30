@@ -27,7 +27,7 @@ const T = {
     all: { mn: 'Бүх дагуул', en: 'All satellites' }, source: { mn: 'Эх сурвалж: CelesTrak. Байршлыг SGP4 загвараар тооцсон.', en: 'Source: CelesTrak. Positions computed with the SGP4 model.' },
     ub: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, rate: { mn: 'Хугацааны хурд', en: 'Speed of time' }, now: { mn: 'Бодит цаг', en: 'Real time' },
 } as const;
-const ORDER: GroupId[] = ['mongolia', 'station', 'telescope', 'bright', 'gps'];
+const ORDER: GroupId[] = ['station', 'telescope', 'bright', 'gps'];
 
 const hm = (d: Date) => { const l = new Date(d.getTime() + OBSERVER.utcOffsetH * 3_600_000); return `${String(l.getUTCHours()).padStart(2, '0')}:${String(l.getUTCMinutes()).padStart(2, '0')}`; };
 

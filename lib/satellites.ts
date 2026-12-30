@@ -6,11 +6,10 @@ import type { Lang } from './store';
 
 type Bi = Record<Lang, string>;
 const b = (mn: string, en: string): Bi => ({ mn, en });
-export type GroupId = 'mongolia' | 'station' | 'telescope' | 'gps' | 'bright';
+export type GroupId = 'station' | 'telescope' | 'gps' | 'bright';
 
 export const GROUPS: Record<GroupId, { name: Bi; color: string; about: Bi }> = {
-    mongolia: { name: b('Монголын дагуул', 'Mongolian satellites'), color: '#ff7d5c', about: b('Монголын ONDO Space компанийн жижиг дагуул. Сүлжээгүй газраас мал, машины байршлын мэдээ дамжуулах зорилготой.', 'A small satellite of the Mongolian company ONDO Space, meant to relay data about herds and vehicles from places without a network.') },
-    station: { name: b('Сансрын станц', 'Space stations'), color: '#ffd27a', about: b('Сансрын станц, эсвэл түүнд залгагдсан хөлөг.', 'A space station, or a craft that travels with one.') },
+    station: { name: b('Сансрын станц', 'Space stations'), color: '#ffd27a', about: b('Сансрын станцын хэсэг, түүнд залгагдсан хөлөг, эсвэл станцаас гаргасан жижиг дагуул.', 'Part of a space station, a craft docked to it, or a small satellite released from it.') },
     telescope: { name: b('Сансрын дуран', 'Space telescopes'), color: '#c9a8ff', about: b('Агаар мандлын гаднаас одод, гаригуудыг ажигладаг дуран.', 'A telescope watching stars and planets from above the air.') },
     gps: { name: b('GPS', 'GPS'), color: '#7fd6a8', about: b('Утсанд чинь хаана байгааг чинь хэлж өгдөг дохиог эндээс илгээдэг.', 'It sends the signals that tell your phone where you are.') },
     bright: { name: b('Нүдээр харагддаг', 'Visible by eye'), color: '#9cc7ff', about: b('Тод дагуул, эсвэл пуужингийн үлдсэн хэсэг. Нарны гэрэл ойхоор нь нүдээр харж болно.', 'A bright satellite or a spent rocket. It shines by reflected sunlight, so you can see it by eye.') },
@@ -21,7 +20,6 @@ export const KNOWN: Record<string, { name: Bi; about: Bi }> = {
     '25544': { name: b('Олон улсын сансрын станц', 'International Space Station'), about: b('Хүмүүс 2000 оноос хойш тасралтгүй амьдарч байгаа станц. Шөнийн тэнгэрт хурдан хөдлөх маш тод од шиг харагдана.', 'People have lived here without a break since 2000. At night it looks like a very bright, fast-moving star.') },
     '48274': { name: b('Тэнгэрийн ордон станц', 'Tiangong space station'), about: b('Хятадын сансрын станц. Гурван хүний баг ээлжлэн ажилладаг.', 'China’s space station, home to crews of three.') },
     '20580': { name: b('Хаббл дуран', 'Hubble Space Telescope'), about: b('1990 оноос хойш ажиллаж байгаа дуран. Сансрын хамгийн алдартай зургуудыг авсан.', 'At work since 1990, it took many of the most famous pictures of space.') },
-    '43435': { name: b('TESS дуран', 'TESS telescope'), about: b('Оддын гэрлийн өчүүхэн өөрчлөлтийг хэмждэг. Энэ сайтын судалгаа TESS-ийн өгөгдлийг ашигласан.', 'It measures tiny changes in starlight. The research on this site uses its data.') },
 };
 
 export interface Sat { id: string; raw: string; group: GroupId; rec: SatRec; name: Bi; about: Bi; periodMin: number }
