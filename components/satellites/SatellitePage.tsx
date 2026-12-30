@@ -2,7 +2,7 @@
 
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowDown, ChevronLeft } from 'lucide-react';
 import { buildMovers, buildSats, GroupId, GROUPS, look, Mover, Now, nowAt, Pass, passes, Sat } from '@/lib/satellites';
 import { earthKm, track, World, WORLD_ORDER, WORLDS } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
@@ -12,9 +12,14 @@ import { fmtLocalDate } from '@/lib/i18n';
 import { groupDigits } from '@/lib/bodies';
 import { canDraw3D } from '@/lib/webgl';
 import { focusRing, SiteHeader, useLang } from '@/components/ui/SiteNav';
-import type { Lang } from '@/lib/store';
+import { Catch3D } from '@/components/ui/Catch3D';
+import { kindOf, NASA } from '@/lib/craft';
+import { moonParent } from '@/lib/moonSites';
+import { MOON_FILE } from '@/lib/moonFiles';
+import { Lang, useAppStore } from '@/lib/store';
 
 const Globe = dynamic(() => import('./Globe'), { ssr: false, loading: () => <div className="absolute inset-0 bg-black" /> });
+const SurfaceView = dynamic(() => import('@/components/surface/SurfaceView'), { ssr: false, loading: () => <div className="absolute inset-0 z-40 bg-black" /> });
 
 const T = {
     title: { mn: 'Хиймэл дагуул', en: 'Satellites' },
@@ -31,6 +36,12 @@ const T = {
     sourceJpl: { mn: 'Эх сурвалж: NASA/JPL Horizons. Сүүлийн мэдээллээс цааших хөдөлгөөнийг тооцоолж үзүүлнэ.', en: 'Source: NASA/JPL Horizons. Motion beyond the latest data is computed from it.' },
     away: { mn: 'Гадаргаас', en: 'Above the surface' }, size: { mn: 'Диаметр', en: 'Diameter' }, lapOf: { mn: 'Нэг тойрох хугацаа', en: 'One lap' }, signal: { mn: 'Дохио нь Дэлхийд ирэх', en: 'Its signal reaches Earth in' },
     worlds: { mn: 'Гариг сонгох', en: 'Choose a world' }, back: { mn: 'Бүгд', en: 'All' },
+    land: { mn: 'Гадаргуу дээр нь буух', en: 'Land on it' },
+    big: { mn: 'Хөлгийг харагдуулахын тулд маш их томруулсан.', en: 'The spacecraft is drawn far larger than life so that you can see it.' },
+    generic: { mn: 'Энэ дагуулын яг хэлбэр биш, ийм төрлийн дагуулын ерөнхий дүрслэл.', en: 'This is a typical satellite of its kind, not an exact likeness.' },
+    model: { mn: '3D загвар: NASA.', en: '3D model: NASA.' },
+    trueSize: { mn: 'Хэмжээ, байрлал, гаригтаа харсан тал нь бодит.', en: 'Its size, place and the side that faces the planet are true.' },
+    blank: { mn: 'Толигор саарал хэсгийг нь хараахан нэг ч хөлөг зурагласангүй.', en: 'No spacecraft has photographed the smooth grey part yet.' },
     ub: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, rate: { mn: 'Хугацааны хурд', en: 'Speed of time' }, now: { mn: 'Бодит цаг', en: 'Real time' },
 } as const;
 const ORDER: GroupId[] = ['station', 'telescope', 'bright', 'gps'];
@@ -47,6 +58,10 @@ export default function SatellitePage() {
     const [open, setOpen] = useState<GroupId | null>(null);
     const [flat, setFlat] = useState(false);
     const [rate, setRate] = useState(1);
+    const [dive, setDive] = useState(false);                    // coming in to land
+    const [ground, setGround] = useState<string | null>(null);  // standing on this moon
+    const setStoreLang = useAppStore(s => s.actions.setLang);
+    useEffect(() => { setStoreLang(lang); }, [lang, setStoreLang]);
     const clock = useRef(Date.now()), rateRef = useRef(1);
     rateRef.current = rate;
 
@@ -64,8 +79,9 @@ export default function SatellitePage() {
     const go = useCallback((where: string, pick: string | null = null) => { setAt(where); setId(pick); clock.current = Date.now(); setRate(1); load(where); }, [load]);
     useEffect(() => {
         setFlat(!canDraw3D());
-        const q = new URLSearchParams(window.location.search), where = q.get('at') ?? '';
-        go(WORLDS[where] ? where : 'earth', q.get('id'));
+        const q = new URLSearchParams(window.location.search), land = q.get('land'), where = moonParent(land) ?? q.get('at') ?? '';
+        go(WORLDS[where] ? where : 'earth', moonParent(land) ? Object.keys(MOON_FILE).find(k => MOON_FILE[k] === land) ?? null : q.get('id'));
+        if (moonParent(land) && canDraw3D()) setGround(land);
     }, [go]);
 
     useEffect(() => {
@@ -75,18 +91,21 @@ export default function SatellitePage() {
         return () => cancelAnimationFrame(h);
     }, []);
 
+    const landOn = useCallback((moon: string) => { setDive(true); setTimeout(() => { setGround(moon); setDive(false); }, 1500); }, []);
     const none = useMemo(() => new Set<string>(), []);
     const hidden = useMemo(() => open ? new Set<string>(ORDER.filter(g => g !== open)) : none, [open, none]);
     const sat = sats?.find(s => s.id === id) ?? null;
     if (!ready || !at) return <main className="w-full h-[100dvh] bg-black" />;
     return (
         <main className="relative w-full h-[100dvh] overflow-hidden bg-black text-white" style={{ '--accent': sat ? GROUPS[sat.group].color : '#9cc7ff' } as CSSProperties}>
-            {!flat && <Globe key={at} world={world} sats={sats ?? EMPTY} clock={clock} selected={sat} onPick={setId} lang={lang} ub={world ? '' : T.ub[lang]} hidden={hidden} />}
+            {!flat && !ground && <Globe key={at} world={world} sats={sats ?? EMPTY} clock={clock} selected={sat} onPick={setId} lang={lang} ub={world ? '' : T.ub[lang]} hidden={hidden} dive={dive} />}
+            <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity ease-in ${dive || ground ? 'opacity-100 duration-[1400ms]' : 'opacity-0 duration-700'}`} />
+            {ground && <Catch3D onFail={() => setGround(null)}><SurfaceView id={ground} withTrip={false} onLeave={() => setGround(null)} /></Catch3D>}
             <div className="absolute inset-0 flex flex-col pointer-events-none">
                 <SiteHeader lang={lang} toggle={toggle} here="/satellites" />
                 <div className="flex-1 min-h-0 flex flex-col justify-end md:flex-row md:justify-end md:pt-5">
                     <section className="pointer-events-auto h-[42dvh] md:h-auto md:w-[400px] overflow-y-auto bg-[#05070b]/90 border-t md:border-l border-white/10 md:rounded-tl-2xl px-5 md:px-8 pt-5 md:pt-7 pb-8">
-                        {sat ? (world ? <FarCard key={sat.id} s={sat} world={world} lang={lang} clock={clock} onBack={() => setId(null)} /> : <Card key={sat.id} s={sat as Sat} lang={lang} clock={clock} onBack={() => setId(null)} />) : (
+                        {sat ? (world ? <FarCard key={sat.id} s={sat} world={world} lang={lang} clock={clock} onBack={() => setId(null)} onLand={flat ? undefined : landOn} /> : <Card key={sat.id} s={sat as Sat} lang={lang} clock={clock} onBack={() => setId(null)} />) : (
                             <div className="ui-in">
                                 <h1 className="font-title font-extralight tracking-[-0.03em] leading-[1.06] text-[clamp(2.2rem,3.6vw,3.2rem)]">{world ? NAMES[world.id][lang] : T.title[lang]}</h1>
                                 <p className="mt-3 text-[16px] leading-relaxed text-white/85">{world ? world.line[lang] : T.line[lang]}</p>
@@ -128,7 +147,7 @@ export default function SatellitePage() {
 const EMPTY: Mover[] = [];
 
 /** A moon or a spacecraft of another planet */
-function FarCard({ s, world, lang, clock, onBack }: { s: Mover; world: World; lang: Lang; clock: { current: number }; onBack: () => void }) {
+function FarCard({ s, world, lang, clock, onBack, onLand }: { s: Mover; world: World; lang: Lang; clock: { current: number }; onBack: () => void; onLand?: (moon: string) => void }) {
     const [n, setN] = useState<{ km: number; kms: number; light: number } | null>(null), mn = lang === 'mn';
     useEffect(() => {
         const v = new Vector3(), f = () => { const w = new Date(clock.current), r = track(s.states!, world, w, v); setN({ km: r.km - SOLAR_SYSTEM_DATA[world.id].radiusKm, kms: r.kms, light: earthKm(world.id, w) / 299_792.458 }); };
@@ -147,8 +166,9 @@ function FarCard({ s, world, lang, clock, onBack }: { s: Mover; world: World; la
             <h1 className="font-title font-light tracking-[-0.02em] leading-tight text-[clamp(1.7rem,2.6vw,2.3rem)] break-words">{s.name[lang]}</h1>
             <p className="mt-1 text-[15px]" style={{ color: GROUPS[s.group].color }}>{GROUPS[s.group].name[lang]}</p>
             <p className="mt-4 text-[16px] leading-relaxed text-white/85">{s.about[lang]}</p>
+            {onLand && MOON_FILE[s.id] && <button onClick={() => onLand(MOON_FILE[s.id])} className={`mt-5 h-12 px-7 rounded-full bg-white text-black text-[16px] font-medium flex items-center gap-2 hover:bg-white/85 transition-colors ${focusRing}`}>{T.land[lang]}<ArrowDown className="w-5 h-5" /></button>}
             <dl className="mt-5 border-t border-white/15">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-5 py-2.5 border-b border-white/10 text-[15px]"><dt className="text-white/65">{k}</dt><dd className="text-right tabular-nums">{v}</dd></div>)}</dl>
-            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{T.sourceJpl[lang]}</p>
+            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{s.group === 'moon' ? `${T.trueSize[lang]} ${world.id === 'uranus' || world.id === 'neptune' ? `${T.blank[lang]} ` : ''}` : `${T.big[lang]} ${NASA[kindOf(s)] ? `${T.model[lang]} ` : ''}`}{T.sourceJpl[lang]}</p>
         </article>
     );
 }
@@ -183,7 +203,7 @@ function Card({ s, lang, clock, onBack }: { s: Sat; lang: Lang; clock: { current
                         <p className="text-[14px] text-white/70">{mn ? `${compass(p.fromAz).mn} зүгээс ${compass(p.toAz).mn} зүг рүү, хамгийн өндөр ${Math.round(p.maxAlt)}°` : `From ${compass(p.fromAz).en} to ${compass(p.toAz).en}, up to ${Math.round(p.maxAlt)}° high`}</p>
                         {(s.group === 'station' || s.group === 'bright' || s.id === '20580') && <p className={`text-[14px] ${p.visible ? 'text-[var(--accent)]' : 'text-white/55'}`}>{T[p.visible ? 'seen' : 'unseen'][lang]}</p>}
                     </li>))}</ul>)}
-            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{T.source[lang]}</p>
+            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{T.big[lang]} {kindOf(s) === 'sat' || kindOf(s) === 'onewing' ? `${T.generic[lang]} ` : NASA[kindOf(s)] ? `${T.model[lang]} ` : ''}{T.source[lang]}</p>
         </article>
     );
 }

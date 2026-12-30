@@ -1,0 +1,2 @@
+/** Horizons number of a moon → its name in public/textures/moons and lib/moonSites.ts */
+export const MOON_FILE: Record<string, string> = { '401': 'phobos', '402': 'deimos', '501': 'io', '502': 'europa', '503': 'ganymede', '504': 'callisto', '601': 'mimas', '602': 'enceladus', '603': 'tethys', '604': 'dione', '605': 'rhea', '606': 'titan', '608': 'iapetus', '705': 'miranda', '701': 'ariel', '702': 'umbriel', '703': 'titania', '704': 'oberon', '801': 'triton' };

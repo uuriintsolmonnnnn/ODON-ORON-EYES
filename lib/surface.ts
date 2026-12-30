@@ -24,6 +24,7 @@ export interface TerrainStyle {
     ripples?: number;             // 0..1 wind-blown sand
     prints: number;               // 0..1 how clearly boots mark the soil
     shrubs?: number;              // desert bushes (Earth only!)
+    lava?: number;                // 0..1 glowing cracks (Io)
 }
 
 export interface SurfaceSite {
@@ -42,6 +43,11 @@ export interface SurfaceSite {
     fill: number;                 // light from the sky
     fogKm: number;                // visibility; 0 = no air
     terrain?: TerrainStyle;
+    radiusKm?: number;            // small worlds: how fast the ground curves away
+    /** the planet a moon circles: true width (degrees), height above the horizon, its axis, tilt of the axis */
+    planet?: { id: string; deg: number; el: number; axis: [number, number, number]; tilt: number };
+    /** an eruption on the horizon: direction, width and height in degrees */
+    plume?: { kind: 'umbrella' | 'jets' | 'dark'; az: number; wide: number; tall: number; color: string };
     clouds?: { low: string; high: string; deep: string; relief: number; bands: number };
 }
 
@@ -235,7 +241,8 @@ function craterField(x: number, z: number, seed: number, amount: number) {
 }
 
 /** Ground height (m) at local x, z */
-export function makeHeight(t: TerrainStyle) {
+export function makeHeight(t: TerrainStyle, radiusKm = 0) {
+    const R = radiusKm * 1000;
     const raw = (x: number, z: number) => {
         const r = Math.hypot(x, z);
         let h = fbm(x / 14, z / 14, 2, t.seed) * t.small;
@@ -255,7 +262,9 @@ export function makeHeight(t: TerrainStyle) {
         return h;
     };
     const h0 = raw(0, 0);
-    return (x: number, z: number) => raw(x, z) - h0;
+    // On a small world the ground falls away before your eyes
+    const drop = (r: number) => { if (!R) return 0; const q = Math.min(r, R * 0.9); return R - Math.sqrt(R * R - q * q) + (r - q) * 2; };
+    return (x: number, z: number) => raw(x, z) - h0 - drop(Math.hypot(x, z));
 }
 
 /** Deterministic random numbers for scattering rocks */

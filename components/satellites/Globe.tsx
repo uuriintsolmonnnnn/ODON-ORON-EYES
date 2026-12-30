@@ -1,6 +1,6 @@
 "use client";
 
-import { MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
+import { ElementRef, MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useTexture } from '@react-three/drei';
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Line, LineBasicMaterial, Mesh, PerspectiveCamera, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
@@ -11,9 +11,10 @@ import { starTint, useStars } from '@/lib/stars';
 import { bodyMatrix, sunFrom, World } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import type { Lang } from '@/lib/store';
+import { craftR, Fleet, Hero, Light, moonR, Moons } from './Bodies';
 
 export const PANEL_W = 400, PANEL_H = 0.54;
-interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<number>; selected: Mover | null; onPick: (id: string | null) => void; lang: Lang; ub: string; hidden: Set<string> }
+interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<number>; selected: Mover | null; onPick: (id: string | null) => void; lang: Lang; ub: string; hidden: Set<string>; /** coming in to land on the chosen moon */ dive?: boolean }
 
 function Earth({ clock }: { clock: MutableRefObject<number> }) {
     const ref = useRef<Mesh>(null);
@@ -114,7 +115,7 @@ function orbitPoint(x: Mover, t0: number, dt: number) {
     return x.from!(st[i], t0 + dt);
 }
 
-function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props & { host: MutableRefObject<HTMLDivElement | null> }) {
+function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }: Props & { host: MutableRefObject<HTMLDivElement | null> }) {
     const { camera, gl, size } = useThree();
     const mat = useMemo(dotMaterial, []);
     const where = useRef<Float32Array>(new Float32Array(0));
@@ -127,9 +128,9 @@ function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props 
     useEffect(() => {
         const s = geo.attributes.size as BufferAttribute, c = geo.attributes.tint as BufferAttribute;
         sats.forEach((x, i) => {
-            const on = x === selected, big = x.group === 'station' || x.group === 'telescope' || !!x.label;
-            s.setX(i, hidden.has(x.group) && !on ? 0 : on ? 20 : big ? 13 : 8);
-            const col = new Color(GROUPS[x.group].color); if (selected && !on) col.multiplyScalar(x.label ? 0.75 : 0.5); c.setXYZ(i, col.r, col.g, col.b);
+            const on = x === selected, moon = x.group === 'moon';
+            s.setX(i, on || (hidden.has(x.group)) ? 0 : moon ? 11 : 6);
+            const col = new Color(GROUPS[x.group].color); if (!moon) col.multiplyScalar(0.6); c.setXYZ(i, col.r, col.g, col.b);
         });
         s.needsUpdate = c.needsUpdate = true;
     }, [geo, sats, selected, hidden]);
@@ -158,26 +159,35 @@ function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props 
         return () => h.replaceChildren();
     }, [sats, selected, lang, ub, host]);
 
+    /** radius on the screen, in pixels */
+    const px = (m: Mover, p: Vector3) => (m.group === 'moon' && world ? moonR(m, world) : m === selected ? craftR(p) * 0.55 : 0) / p.distanceTo(camera.position) * size.height / 2 / Math.tan((camera as PerspectiveCamera).fov * Math.PI / 360);
     const pick = useRef(onPick); pick.current = onPick;
     const v = useMemo(() => new Vector3(), []);
     const hiddenBehind = (p: Vector3) => { const c = camera.position, d = p.clone().sub(c), L = d.length(); d.divideScalar(L); const b = c.dot(d), q = b * b - (c.lengthSq() - 0.998); return q > 0 && -b - Math.sqrt(q) > 0 && -b - Math.sqrt(q) < L - 0.01; };
     useFrame(() => {
         mat.uniforms.px.value = gl.getPixelRatio();
         const w = new Date(clock.current), pos = where.current;
-        sats.forEach((s, i) => { if (s.at(w, v)) v.toArray(pos, i * 3); else pos.fill(0, i * 3, i * 3 + 3); });
-        geo.attributes.position.needsUpdate = true;
-        const put = (e: HTMLElement | null, p: Vector3 | null, taken?: [number, number][]) => {
+        const dot = geo.attributes.size as BufferAttribute;
+        sats.forEach((s, i) => {
+            if (s.at(w, v)) v.toArray(pos, i * 3); else pos.fill(0, i * 3, i * 3 + 3);
+            if (s.group === 'moon') { const r = px(s, v), on = s === selected; dot.setX(i, hidden.has(s.group) ? 0 : on ? 0 : Math.max(0, 11 - Math.max(0, r - 1.5) * 4)); }
+        });
+        geo.attributes.position.needsUpdate = dot.needsUpdate = true;
+        const put = (e: HTMLElement | null, p: Vector3 | null, taken?: [number, number][], lift = 0) => {
             if (!e) return;
             if (!p || hiddenBehind(p)) { e.style.opacity = '0'; return; }
             const q = p.clone().project(camera);
-            let y = (1 - q.y) / 2 * size.height; const x = (q.x + 1) / 2 * size.width;
+            let y = (1 - q.y) / 2 * size.height - lift; const x = (q.x + 1) / 2 * size.width;
             // names that would cover each other step down a line
             if (taken) { for (let n = 0; n < 5 && taken.some(([a, b]) => Math.abs(a - x) < 90 && Math.abs(b - y) < 17); n++) y += 17; taken.push([x, y]); }
             e.style.opacity = q.z < 1 ? '1' : '0'; e.style.pointerEvents = q.z < 1 && e.tagName === 'BUTTON' ? 'auto' : 'none';
             e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         };
         const taken: [number, number][] = [];
-        tag.current.forEach(({ e, x }) => put(e, x.at(w, new Vector3()), taken));
+        // names of things hidden by the chosen moon are left out
+        const front = selected?.at(w, new Vector3()), disc = front && selected ? px(selected, front) : 0, eye = camera.position;
+        const covered = (p: Vector3) => !!front && selected?.group === 'moon' && p.distanceTo(eye) > front.distanceTo(eye) && p.clone().sub(eye).angleTo(front.clone().sub(eye)) * size.height / (42 * Math.PI / 180) < disc + 20;
+        tag.current.forEach(({ e, x }) => { let p = x.at(w, new Vector3()); if (p && x !== selected && covered(p)) p = null; put(e, p, taken, p ? Math.min(size.height * 0.3, px(x, p)) : 0); });
         put(home.current, observer(w, new Vector3()).multiplyScalar(1.002));
     });
 
@@ -189,7 +199,7 @@ function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props 
             sats.forEach((s, i) => {
                 if (hidden.has(s.group) && s !== selected) return;
                 const p = new Vector3().fromArray(where.current, i * 3); if (p.lengthSq() < 1 || hiddenBehind(p)) return;
-                p.project(camera); const q = Math.hypot((p.x + 1) / 2 * r.width - x, (1 - p.y) / 2 * r.height - y);
+                const big = px(s, p); p.project(camera); if (p.z > 1) return; const q = Math.max(0, Math.hypot((p.x + 1) / 2 * r.width - x, (1 - p.y) / 2 * r.height - y) - big);
                 if (q < best) { best = q; id = s.id; }
             });
             return id;
@@ -203,27 +213,49 @@ function Swarm({ sats, clock, selected, onPick, lang, ub, hidden, host }: Props 
     return <><points geometry={geo} material={mat} frustumCulled={false} />{orbits.map((o, i) => <primitive key={`${sats.length}-${selected?.id}-${i}`} object={o} />)}</>;
 }
 
-/** Starts above Mongolia; pulls back when a far orbit is chosen */
-function Rig({ clock, selected, world }: Pick<Props, 'clock' | 'selected' | 'world'>) {
-    const { camera } = useThree(), want = useRef<number | null>(null), face = useRef<Vector3 | null>(null), shift = useRef([0, 0]), began = useRef(false);
-    useEffect(() => { if (selected) { const p = selected.at(new Date(clock.current)); if (p) { want.current = Math.min(150, Math.max(3.6, p.length() * 2.9)); face.current = p.length() < 3 ? p.clone().normalize() : null; } } }, [selected, clock]);
+/** Starts above Mongolia; flies to whatever is chosen and then travels along with it */
+function Rig({ clock, selected, world, dive }: Pick<Props, 'clock' | 'selected' | 'world' | 'dive'>) {
+    const { camera } = useThree(), controls = useRef<ElementRef<typeof OrbitControls>>(null), shift = useRef([0, 0]), began = useRef(false);
+    const s = useRef({ t: 1, long: 1.9, from: new Vector3(), off: new Vector3(), goal: new Vector3(), at: new Vector3(), last: new Vector3(), home: new Vector3() }).current;
+    /** where the camera should end up, relative to its target */
+    const aim = (narrow: boolean) => {
+        const w = new Date(clock.current), p = selected?.at(w);
+        if (!selected || !p) { s.goal.copy(s.home); return; }
+        const sun = world ? sunFrom(world.id, w) : sunDir(w), out = p.clone().normalize(), up = new Vector3(0, 1, 0), moon = selected.group === 'moon' && world;
+        // from the sunlit side, with the planet behind it when that is possible
+        const side = new Vector3().crossVectors(up, out).normalize(); if (side.dot(sun) < 0) side.negate();
+        // a moon that shows us its night side from there is seen from the Sun's side instead
+        const day = moon ? 0.22 + 1.5 * Math.max(0, Math.min(1, 0.25 - out.dot(sun))) : 0.35;
+        s.goal.copy(out).multiplyScalar(0.9).addScaledVector(sun, day).addScaledVector(side, moon ? 0.2 : 0.45).addScaledVector(up, moon ? 0.12 : 0.3).setLength((moon ? moonR(selected, world) * 5 : craftR(p) * 2.5) * (narrow ? 1.55 : 1));
+    };
+    const first = useRef(true);
+    useEffect(() => { if (first.current) { first.current = false; if (!selected) return; } s.t = 0; s.long = 1.9; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); aim(window.innerWidth < 768); }, [selected]);   // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (dive) { s.t = 0; s.long = 1.5; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); s.goal.copy(s.off).setLength(moonR(selected!, world!) * 1.04); } }, [dive]);   // eslint-disable-line react-hooks/exhaustive-deps
     useFrame(({ size }, dt) => {
-        const cam = camera as PerspectiveCamera, narrow = size.width < 768, k = 1 - Math.exp(-Math.min(dt, 0.1) * 2.5);
-        if (!began.current) { began.current = true; const w = new Date(clock.current);
+        const cam = camera as PerspectiveCamera, narrow = size.width < 768, k = 1 - Math.exp(-Math.min(dt, 0.1) * 2.5), c = controls.current, w = new Date(clock.current);
+        if (!began.current) {
+            began.current = true;
             // other planets: from the sunny side, a little above the plane of the moons
-            if (world) { const s = sunFrom(world.id, w), m = bodyMatrix(world, w), up = new Vector3().setFromMatrixColumn(m, 1), side = new Vector3().crossVectors(up, s).normalize(); cam.position.copy(s).multiplyScalar(0.75).addScaledVector(side, 0.6).addScaledVector(up, 0.42).setLength(world.view * (narrow ? 1.6 : 1)); cam.up.set(0, 1, 0); }
-            else { const o = observer(w); cam.position.copy(o.normalize()).add(new Vector3(0, 0.1, 0)).setLength(narrow ? 6.6 : 4); } }
-        if (want.current) { const L = cam.position.length(), n = L * Math.pow(want.current * (narrow ? 1.7 : 1) / L, k); cam.position.setLength(n); if (Math.abs(n / (want.current * (narrow ? 1.7 : 1)) - 1) < 0.01) want.current = null; }
-        // low orbits: come round to the side the satellite is on
-        if (face.current) {
-            const L = cam.position.length(), d = cam.position.clone().normalize(), a = d.angleTo(face.current);
-            if (a < 0.5) face.current = null;
-            else { d.applyAxisAngle(new Vector3().crossVectors(d, face.current).normalize(), Math.min(a, a * k)); d.y = Math.max(-0.9, Math.min(0.9, d.y)); cam.position.copy(d.normalize()).multiplyScalar(L); }
+            if (world) { const q = sunFrom(world.id, w), m = bodyMatrix(world, w), up = new Vector3().setFromMatrixColumn(m, 1), side = new Vector3().crossVectors(up, q).normalize(); cam.position.copy(q).multiplyScalar(0.75).addScaledVector(side, 0.6).addScaledVector(up, 0.42).setLength(world.view * (narrow ? 1.6 : 1)); cam.up.set(0, 1, 0); }
+            else { const o = observer(w); cam.position.copy(o.normalize()).add(new Vector3(0, 0.1, 0)).setLength(narrow ? 6.6 : 4); }
+            s.home.copy(cam.position); s.off.copy(cam.position);
         }
+        if (!selected || !selected.at(w, s.last)) s.last.set(0, 0, 0);
+        if (s.t < 1) {
+            s.t = Math.min(1, s.t + Math.min(dt, 0.05) / s.long);
+            const e = s.t * s.t * s.t * (s.t * (s.t * 6 - 15) + 10), a = s.off.length(), b = s.goal.length(), d = s.off.clone().divideScalar(a), g = s.goal.clone().divideScalar(b), ang = d.angleTo(g);
+            if (ang > 0.001) d.applyAxisAngle(new Vector3().crossVectors(d, g).normalize(), ang * e);
+            s.at.lerpVectors(s.from, s.last, 1 - Math.pow(1 - e, 2)); cam.position.copy(d).multiplyScalar(a * Math.pow(b / a, e)).add(s.at);
+        } else { cam.position.add(s.last).sub(s.at); s.at.copy(s.last); }
+        // never through the ground
+        const L = cam.position.length(), floor = 1.012; if (L < floor) cam.position.setLength(floor);
+        const dist = cam.position.distanceTo(s.at), moon = selected && selected.group === 'moon' && world ? moonR(selected, world) : 0;
+        if (c) { c.enabled = s.t >= 1; c.target.copy(s.at); c.minDistance = !selected ? 1.5 : moon ? moon * (dive ? 1.01 : 1.35) : craftR(s.last) * 0.8; c.maxDistance = selected ? Math.max(40, world ? world.view : 0) : 200; if (s.t >= 1) c.update(); else cam.lookAt(s.at); }
+        cam.near = Math.max(2e-6, Math.min(0.05, (dist - moon) * 0.2, (L - 1) * 0.3 + 1e-4));
         const sh = shift.current; sh[0] += ((!narrow ? PANEL_W / 2 / size.width : 0) - sh[0]) * k; sh[1] += ((narrow ? PANEL_H / 2 - 0.02 : 0) - sh[1]) * k;
-        cam.setViewOffset(size.width, size.height, sh[0] * size.width, sh[1] * size.height, size.width, size.height); cam.updateProjectionMatrix();
-    });
-    return <OrbitControls enablePan={false} enableDamping dampingFactor={0.08} rotateSpeed={0.5} minDistance={1.5} maxDistance={200} onStart={() => { want.current = null; face.current = null; }} />;
+        cam.setViewOffset(size.width, size.height, sh[0] * size.width, sh[1] * size.height, size.width, size.height); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    }, -1);
+    return <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={0.08} rotateSpeed={0.5} />;
 }
 
 export default function Globe(p: Props) {
@@ -231,8 +263,12 @@ export default function Globe(p: Props) {
     return (
         <div className="absolute inset-0 overflow-hidden bg-black">
             <Canvas dpr={[1, 2]} camera={{ fov: 42, near: 0.05, far: 900 }} gl={{ antialias: true }}>
-                <Rig clock={p.clock} selected={p.selected} world={p.world} />
+                <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} />
+                <Light world={p.world} clock={p.clock} selected={p.selected} />
                 <Sky />{p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} /></Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} /></Suspense><Air clock={p.clock} /></>}
+                {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} />}
+                <Fleet sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} hidden={p.hidden} />
+                {p.selected && p.selected.group !== 'moon' && <Hero key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
                 <Swarm {...p} host={host} />
             </Canvas>
             <div ref={host} className="absolute inset-0 pointer-events-none" />

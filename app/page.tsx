@@ -8,6 +8,7 @@ import { Intro } from '@/components/ui/Intro';
 import { accentOf } from '@/lib/bodies';
 import { useAppStore } from '@/lib/store';
 import { openingLang } from '@/lib/lang';
+import { moonParent } from '@/lib/moonSites';
 import { t } from '@/lib/i18n';
 import { canDraw3D } from '@/lib/webgl';
 import { Catch3D } from '@/components/ui/Catch3D';
@@ -43,6 +44,7 @@ export default function Home() {
         if (!canDraw3D()) actions.setNo3D();
         const id = q.get('land');
         const trip = q.get('trip');
+        if (moonParent(id)) { window.location.replace(`/satellites${window.location.search}`); return; }
         if (trip) actions.landOn(trip, { direct: true, trip: true });
         else if (id) actions.landOn(id, { direct: true });
         else if (!q.has('explore')) actions.startIntro();   // /?explore goes straight to the planets

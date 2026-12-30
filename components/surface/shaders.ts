@@ -12,7 +12,7 @@ float fb(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.
 export const GROUND_DECL = /* glsl */`
 varying vec3 vW;
 uniform vec3 colA; uniform vec3 colB;
-uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples;
+uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples; uniform float lava;
 ${NOISE}
 float plates(vec2 p){
     vec2 i=floor(p), f=fract(p); float a=9.0,b=9.0;
@@ -69,6 +69,16 @@ export const GROUND_COLOR = /* glsl */`#include <color_fragment>
     }
     if (slabs > 0.0) c *= mix(1.0, 0.5 + 0.5*plates(vW.xz*0.62 + vn(vW.xz*0.9)*0.35), slabs*exp(-dist/120.0));
     diffuseColor.rgb = c;
+}`;
+/** Lava showing through cracks, only in patches and away from where you land */
+export const GROUND_GLOW = /* glsl */`#include <emissivemap_fragment>
+if (lava > 0.0) {
+    float d0 = length(vW.xz), patchy = smoothstep(0.56, 0.68, vn(vW.xz*0.011 + 3.0)) * smoothstep(14.0, 40.0, d0) * smoothstep(420.0, 140.0, length(cameraPosition - vW));
+    if (patchy > 0.0) {
+        float crack = 1.0 - plates(vW.xz*0.16 + vn(vW.xz*0.5)*0.5), hot = pow(crack, 2.0)*patchy*(0.6 + 0.8*vn(vW.xz*1.7));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03,0.025,0.02), patchy*0.75);
+        totalEmissiveRadiance += lava*(vec3(5.0,1.1,0.12)*hot + vec3(4.0,2.6,0.6)*pow(hot, 3.0));
+    }
 }`;
 export const GROUND_NORMAL = /* glsl */`#include <normal_fragment_maps>
 {

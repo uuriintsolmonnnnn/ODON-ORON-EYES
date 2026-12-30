@@ -4,13 +4,15 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
-    BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, IcosahedronGeometry, InstancedMesh,
-    MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
+    BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, Group, IcosahedronGeometry, InstancedMesh,
+    MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, Quaternion, RingGeometry, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
 } from 'three';
 import { FallPoint, makeFall } from '@/lib/experience';
 import { mergeVertices } from 'three-stdlib';
+import { SOLAR_SYSTEM_DATA } from '@/lib/data';
+import { jumpOf } from '@/lib/moonSites';
 import { azEl, JUMP_SPEED, makeHeight, rng, SurfaceSite } from '@/lib/surface';
-import { CLOUD_FRAG, CLOUD_VERT, GROUND_COLOR, GROUND_DECL, GROUND_NORMAL, SKY_FRAG, SKY_VERT } from './shaders';
+import { CLOUD_FRAG, CLOUD_VERT, GROUND_COLOR, GROUND_DECL, GROUND_GLOW, GROUND_NORMAL, NOISE, SKY_FRAG, SKY_VERT } from './shaders';
 
 const EYE = 1.7;
 const WALK_LIMIT = 110;           // metres from the landing spot
@@ -25,6 +27,8 @@ export interface SurfaceControls {
     onReady?: () => void;
     onStepOut?: () => void;
     onJump?: (m: number) => void;
+    /** leaving the ground where a jump lasts long: how many times faster we show it */
+    onLift?: (faster: number) => void;
     onStep?: (strength: number) => void;
     onFall?: (q: FallPoint) => void;
     onFallEnd?: () => void;
@@ -67,11 +71,12 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
             Object.assign(s.uniforms, {
                 colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) },
                 strata: { value: t.strata ?? 0 }, slabs: { value: t.slabs ?? 0 },
-                pebbles: { value: t.pebbles }, ripples: { value: t.ripples ?? 0 },
+                pebbles: { value: t.pebbles }, ripples: { value: t.ripples ?? 0 }, lava: { value: t.lava ?? 0 },
             });
             s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
             s.fragmentShader = GROUND_DECL + s.fragmentShader
                 .replace('#include <color_fragment>', GROUND_COLOR)
+                .replace('#include <emissivemap_fragment>', GROUND_GLOW)
                 .replace('#include <normal_fragment_maps>', GROUND_NORMAL);
         };
         return m;
@@ -112,7 +117,7 @@ function Rocks({ site, height }: { site: SurfaceSite; height: (x: number, z: num
     const mat = useMemo(() => {
         const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 });
         m.onBeforeCompile = (sh) => {
-            Object.assign(sh.uniforms, { colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) }, strata: { value: 0 }, slabs: { value: 0 }, pebbles: { value: 0 }, ripples: { value: 0 } });
+            Object.assign(sh.uniforms, { colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) }, strata: { value: 0 }, slabs: { value: 0 }, pebbles: { value: 0 }, ripples: { value: 0 }, lava: { value: 0 } });
             sh.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.0)).xyz; vWN = normalize(mat3(instanceMatrix) * normal);');
             sh.fragmentShader = GROUND_DECL + 'varying vec3 vWN;\n' + sh.fragmentShader
@@ -343,6 +348,78 @@ function EarthInSky({ sun }: { sun: Vector3 }) {
     return <group ref={ref as never} rotation={[0.35, 2.6, 0.2]}><mesh material={mat}><sphereGeometry args={[12000 * Math.tan(MathUtils.degToRad(0.95)), 64, 32]} /></mesh></group>;
 }
 
+/** The planet a moon circles: true width, lit by the same Sun, its bands and rings lying the right way */
+function PlanetInSky({ planet, sun }: { planet: NonNullable<SurfaceSite['planet']>; sun: Vector3 }) {
+    const b = SOLAR_SYSTEM_DATA[planet.id], ring = b.ring?.textureUrl ? b.ring : null;
+    const [map, rings] = useTexture([b.textureUrl!, ring?.textureUrl ?? b.textureUrl!]);
+    const ref = useRef<Group>(null), FAR = 14000, R = FAR * Math.sin(MathUtils.degToRad(planet.deg / 2));
+    const dir = useMemo(() => new Vector3(...azEl(180, planet.el)), [planet]);
+    const turn = useMemo(() => {
+        const y = new Vector3(...planet.axis).applyAxisAngle(new Vector3(1, 0, 0), MathUtils.degToRad(planet.tilt)).applyAxisAngle(dir, MathUtils.degToRad(planet.tilt > 5 ? 12 : 0)).normalize(), z = new Vector3().crossVectors(new Vector3(1, 0, 0), y).normalize();
+        return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z));
+    }, [planet, dir]);
+    const mat = useMemo(() => new ShaderMaterial({
+        uniforms: { map: { value: map }, sunDir: { value: sun }, air: { value: new Color(b.atmosphere?.color ?? '#000') } },
+        vertexShader: 'varying vec2 u; varying vec3 n; varying vec3 w; void main(){ u=uv; n=normalize(mat3(modelMatrix)*normal); vec4 q=modelMatrix*vec4(position,1.0); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }',
+        fragmentShader: `varying vec2 u; varying vec3 n; varying vec3 w; uniform sampler2D map; uniform vec3 sunDir, air;
+            void main(){ vec3 c = pow(texture2D(map,u).rgb, vec3(2.2)), N = normalize(n); float d = dot(N, sunDir), l = smoothstep(-0.05, 0.12, d)*(0.25 + 0.75*max(d, 0.0));
+            float rim = pow(1.0 - max(dot(N, normalize(cameraPosition - w)), 0.0), 3.0);
+            gl_FragColor = vec4(c*(l*2.2 + 0.004) + air*rim*smoothstep(-0.15, 0.4, d)*0.25, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            }`,
+    }), [map, sun, b]);
+    const ringGeo = useMemo(() => {
+        if (!ring) return null;
+        rings.colorSpace = SRGBColorSpace; rings.needsUpdate = true;
+        const a = ring.innerRadius / b.radius, z = ring.outerRadius / b.radius, g = new RingGeometry(a, z, 180, 1), p = g.attributes.position, uv = g.attributes.uv, v = new Vector3();
+        for (let i = 0; i < p.count; i++) { const t = (v.fromBufferAttribute(p, i).length() - a) / (z - a); uv.setXY(i, t, ring.textureOuterAtTop ? t : 1 - t); }
+        return g;
+    }, [ring, rings, b]);
+    useFrame(({ camera }) => { ref.current?.position.copy(camera.position).addScaledVector(dir, FAR); });
+    return (
+        <group ref={ref} quaternion={turn} scale={R}>
+            <mesh material={mat} scale={[1, b.flattening ?? 1, 1]} rotation={[0, 1.2, 0]}><sphereGeometry args={[1, 96, 64]} /></mesh>
+            {ringGeo && <mesh geometry={ringGeo} rotation={[-Math.PI / 2, 0, 0]}><meshBasicMaterial map={rings} side={DoubleSide} transparent depthWrite={false} color="#d8d2c6" /></mesh>}
+        </group>
+    );
+}
+
+/** An eruption on the horizon: Io's umbrella, the ice jets of Enceladus, the dark smoke of Triton */
+function Plume({ plume, sun }: { plume: NonNullable<SurfaceSite['plume']>; sun: Vector3 }) {
+    const ref = useRef<Mesh>(null), D = 8000, dir = useMemo(() => new Vector3(...azEl(plume.az, 0)), [plume]);
+    const w = 2 * D * Math.tan(MathUtils.degToRad(plume.wide / 2)), h = D * Math.tan(MathUtils.degToRad(plume.tall));
+    const mat = useMemo(() => new ShaderMaterial({
+        transparent: true, depthWrite: false, side: DoubleSide,
+        uniforms: { col: { value: new Color(plume.color) }, kind: { value: ['umbrella', 'jets', 'dark'].indexOf(plume.kind) }, time: { value: 0 }, lit: { value: 0.75 + 0.35 * Math.max(0, sun.dot(dir)) } },
+        vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: `varying vec2 u; uniform vec3 col; uniform int kind; uniform float time, lit; ${NOISE}
+            void main(){ float x = (u.x-0.5)*2.0, y = u.y, a = 0.0;
+            if (kind == 0) {
+                float r = length(vec2(x, y*0.98)), dome = smoothstep(1.0, 0.94, r)*(0.10 + 0.55*smoothstep(0.62, 0.97, r));
+                float jet = exp(-pow(x/(0.03 + 0.10*y), 2.0))*smoothstep(1.0, 0.1, y)*0.8;
+                float ray = 0.7 + 0.5*vn(vec2(atan(x, y)*16.0, r*3.0 - time*0.10));
+                a = (dome + jet)*ray*smoothstep(0.0, 0.05, y+0.02);
+            } else if (kind == 1) {
+                for (int i=0;i<7;i++){ float k = float(i), c = -0.78 + k*0.26 + 0.06*sin(k*5.1), t = 0.55 + 0.45*h21(vec2(k, 3.0)), lean = (h21(vec2(k, 8.0))-0.5)*0.35, q = x - c - lean*y;
+                    a += exp(-pow(q/(0.012 + 0.11*y), 2.0))*pow(max(0.0, 1.0 - y/t), 1.3)*(0.65 + 0.7*vn(vec2(q*22.0/(0.2+y), y*7.0 - time*0.35 + k*9.0)))*0.85; }
+                a += 0.10*exp(-y*4.0)*(1.0-abs(x));
+            } else {
+                float bend = smoothstep(0.62, 0.95, y), cx = -0.55 + 0.02*sin(y*20.0 - time*0.2), n = fb(vec2(x*7.0 - time*0.05, y*6.0 - time*0.12));
+                float col1 = exp(-pow((x-cx)/(0.02 + 0.03*y), 2.0))*(1.0-bend);
+                float trail = smoothstep(cx-0.05, cx+0.08, x)*exp(-pow((y - 0.84 - 0.05*(x-cx))/(0.035 + 0.06*(x-cx)), 2.0))*(1.0 - smoothstep(0.7, 1.45, x-cx));
+                a = (col1*0.95 + trail*0.8)*(0.45 + 0.9*n);
+            }
+            a *= smoothstep(1.0, 0.9, abs(x))*smoothstep(1.0, 0.93, y);
+            gl_FragColor = vec4(col*lit, clamp(a, 0.0, 0.92));
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            }`,
+    }), [plume, sun, dir]);
+    useFrame(({ camera }, dt) => { const m = ref.current; if (!m) return; mat.uniforms.time.value += Math.min(dt, 0.1); m.position.set(camera.position.x + dir.x * D, h / 2 - D * 0.012, camera.position.z + dir.z * D); m.rotation.y = Math.atan2(-dir.x, -dir.z); });
+    return <mesh ref={ref} material={mat} frustumCulled={false} renderOrder={-1}><planeGeometry args={[w, h]} /></mesh>;
+}
+
 function Sky({ site, sun, fall, ringMap }: { site: SurfaceSite; sun: Vector3; fall: FallU; ringMap?: Texture }) {
     const mat = useMemo(() => new ShaderMaterial({
         side: BackSide, depthWrite: false, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
@@ -468,6 +545,7 @@ function Walker({ site, height, ctl, instant }: {
     site: SurfaceSite; height: (x: number, z: number) => number; ctl: SurfaceControls; instant: boolean;
 }) {
     const camera = useThree(s => s.camera);
+    const faster = Math.max(1, Math.round(2 * JUMP_SPEED / site.gravity / 13));   // on tiny moons a jump lasts for minutes
     const s = useRef({
         t: instant ? DESCENT_S : 0, landed: false, x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, air: false,
         ground: height(0, 0), dip: 0, dipV: 0, stride: 0, frames: 0, dt: 1 / 60,
@@ -525,15 +603,16 @@ function Walker({ site, height, ctl, instant }: {
         // Feet follow the ground softly
         s.ground += (height(s.x, s.z) - s.ground) * ease(9);
 
-        if (!s.air && ctl.jump) { s.air = true; s.vy = JUMP_SPEED; s.y = 0; }
+        if (!s.air && ctl.jump) { s.air = true; s.vy = JUMP_SPEED; s.y = 0; if (faster > 1) ctl.onLift?.(faster); }
         ctl.jump = false;
         if (s.air) {
-            s.y += s.vy * dt - 0.5 * site.gravity * dt * dt;
-            s.vy -= site.gravity * dt;
+            const jt = dt * faster;
+            s.y += s.vy * jt - 0.5 * site.gravity * jt * jt;
+            s.vy -= site.gravity * jt;
             if (s.y <= 0) {
                 s.y = 0; s.air = false; s.dipV = -0.75; ctl.onStep?.(1.4);
                 for (const left of [true, false]) body.steps.push({ x: s.x, z: s.z, yaw: s.yaw, left });         // knees give a little
-                ctl.onJump?.((JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity));
+                ctl.onJump?.(site.planet ? jumpOf(site).h : (JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity));
             }
         }
         s.dipV += (-s.dip * 130 - s.dipV * 17) * Math.min(dt, 0.04);
@@ -563,7 +642,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
     const light = useRef<DirectionalLight>(null);
     const sun = useMemo(() => new Vector3(...azEl(site.sun.az, site.sun.el)), [site]);
     const fall = useMemo(() => makeFallU(site), [site]);
-    const height = useMemo(() => site.terrain ? makeHeight(site.terrain) : () => 0, [site]);
+    const height = useMemo(() => site.terrain ? makeHeight(site.terrain, site.radiusKm) : () => 0, [site]);
     const rock = site.kind === 'rock';
 
     const prop = useMemo(() => {
@@ -604,6 +683,8 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
             <Suspense fallback={null}>
                 {site.id === 'saturn' ? <RingedSky site={site} sun={sun} fall={fall} /> : <Sky site={site} sun={sun} fall={fall} />}
                 {site.id === 'moon' && <EarthInSky sun={sun} />}
+                {site.planet && <PlanetInSky planet={site.planet} sun={sun} />}
+                {site.plume && <Plume plume={site.plume} sun={sun} />}
             </Suspense>
             {rock ? (
                 <>

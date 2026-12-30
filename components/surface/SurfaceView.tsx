@@ -9,6 +9,7 @@ import { useAppStore } from '@/lib/store';
 import { EXPERIENCE, fallMoment, FALL_END, makeFall } from '@/lib/experience';
 import { JUMP_SPEED, SURFACES } from '@/lib/surface';
 import { NAMES } from '@/lib/events';
+import { jumpOf, MOON_EXPERIENCE, MOON_NAMES, MOON_SITES, spell } from '@/lib/moonSites';
 import { t } from '@/lib/i18n';
 import { DEEP, deepAt, TRIPS, tripText, TRIP_S } from '@/lib/journey';
 import { Cockpit, CockpitHandle } from './Cockpit';
@@ -22,10 +23,10 @@ const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
 };
 
 /** Full-screen first-person view from the ground (or cloud tops) of a world */
-export default function SurfaceView({ id, withTrip }: { id: string; withTrip: boolean }) {
-    const site = SURFACES[id];
+export default function SurfaceView({ id, withTrip, onLeave }: { id: string; withTrip: boolean; /** moons are visited from the satellites page */ onLeave?: () => void }) {
+    const site = SURFACES[id] ?? MOON_SITES[id];
     const lang = useAppStore(s => s.lang);
-    const takeOff = useAppStore(s => s.actions.takeOff);
+    const back = useAppStore(s => s.actions.takeOff), takeOff = onLeave ?? back;
     const rock = site.kind === 'rock';
     const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
     const [sharp, setSharp] = useState(1.25); // pixel density, adapted to the device
@@ -33,8 +34,9 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
     const [landed, setLanded] = useState(false);
     const [black, setBlack] = useState(true);
     const [jumped, setJumped] = useState<number | null>(null);
+    const [flying, setFlying] = useState(0);        // a long jump under way: how much it is sped up
     const [open, setOpen] = useState(false);
-    const exp = EXPERIENCE[id];
+    const exp = EXPERIENCE[id] ?? MOON_EXPERIENCE[id];
     const [bare, setBare] = useState(false);
     const [caption, setCaption] = useState('');
     const [over, setOver] = useState<'bare' | 'fall' | 'core' | null>(null);
@@ -98,7 +100,8 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
         setBlack(true); // brief blackout: from the cabin to the ground
         setTimeout(() => { setLanded(true); setBlack(false); }, 650);
     };
-    ctl.onJump = (m) => { setJumped(m); jumpUntil.current = performance.now() + 6000; };
+    ctl.onLift = setFlying;
+    ctl.onJump = (m) => { setFlying(0); setJumped(m); jumpUntil.current = performance.now() + 6000; };
     const jumpUntil = useRef(0);
 
     // Sound starts with the landing; browsers may need one tap first
@@ -197,8 +200,8 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
     const stats: [string, string][] = [
         [t('sfTemp', lang), site.temp[lang]],
         [t('sfAir', lang), site.air[lang]],
-        [t('sfWeight', lang), `${Math.round(50 * g)} ${lang === 'mn' ? 'кг мэт' : 'kg'}`],
-        [t('sfSun', lang), id === 'venus' ? t('sfHidden', lang) : site.au === 1 ? t('sfSame', lang) : `× ${num(sunSize)}`],
+        [t('sfWeight', lang), 50 * g < 0.95 ? `${Math.round(50000 * g)} ${lang === 'mn' ? 'грамм мэт' : 'grams'}` : `${50 * g < 10 ? (50 * g).toFixed(1) : Math.round(50 * g)} ${lang === 'mn' ? 'кг мэт' : 'kg'}`],
+        [t('sfSun', lang), !site.sun.visible ? t('sfHidden', lang) : site.au === 1 ? t('sfSame', lang) : `× ${num(sunSize)}`],
     ];
     const core = DEEP[id] && deepAt(DEEP[id], 1);
     const coreText = !core ? '' : lang === 'mn'
@@ -283,7 +286,7 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                     <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
-                                <span className="block font-title text-lg md:text-[26px] leading-tight font-light text-white">{NAMES[id][lang]}</span>
+                                <span className="block font-title text-lg md:text-[26px] leading-tight font-light text-white">{(NAMES[id] ?? MOON_NAMES[id])[lang]}</span>
                                 <span className="block text-sm text-white/75 mt-0.5">{stage === 'trip' ? TRIPS[id].time[lang] : stage === 'deep' ? t('jyModel', lang) : site.place[lang]}</span>
                             </span>
                             {stage !== 'place' ? null : open ? <ChevronUp className="w-5 h-5 text-white/60 mt-1" /> : <ChevronDown className="w-5 h-5 text-white/60 mt-1" />}
@@ -344,9 +347,10 @@ export default function SurfaceView({ id, withTrip }: { id: string; withTrip: bo
                     ) : (
                         <>
                             {bare && !over && <p className="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold tabular-nums">{t('sfNoSuit', lang)} · <span ref={barRef}>0.0</span> {lang === 'mn' ? 'с' : 's'}</p>}
-                            <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption || jumped !== null ? '' : 'invisible'}`}>
-                                {jumped !== null
-                                    ? `${t('sfJumped', lang)} ${jumped.toFixed(2)} ${lang === 'mn' ? 'м' : 'm'} · ${NAMES.earth[lang]}: ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
+                            <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption || flying || jumped !== null ? '' : 'invisible'}`}>
+                                {flying ? (lang === 'mn' ? `Чи ${num(jumpOf(site).h)} метр хүртэл хөөрнө. ${spell(jumpOf(site).sec).mn} үргэлжлэх тул × ${flying} хурдасгаж үзүүлж байна.` : `You rise to ${num(jumpOf(site).h)} metres. It takes ${spell(jumpOf(site).sec).en}, so it is shown × ${flying} faster.`)
+                                    : jumped !== null
+                                    ? `${t('sfJumped', lang)} ${jumped < 10 ? jumped.toFixed(2) : Math.round(jumped)} ${lang === 'mn' ? 'м' : 'm'} · ${NAMES.earth[lang]}: ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
                                     : caption || '\u00a0'}
                             </p>
                             <div className="flex flex-wrap justify-center gap-2">

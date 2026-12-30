@@ -78,7 +78,7 @@ export function LiveNow({ lang }: { lang: Lang }) {
 }
 
 /** Somewhere worth seeing, different every time */
-const WONDERS = ['/?trip=jupiter', '/?land=mars', '/?trip=saturn', '/?land=venus', '/?land=moon', '/?trip=neptune', '/sky?f=michid', '/sky?f=burkhan', '/satellites?at=jupiter', '/satellites?at=saturn&id=602', '/satellites?at=mars&id=401', '/research?'];
+const WONDERS = ['/?trip=jupiter', '/?land=mars', '/?trip=saturn', '/?land=venus', '/?land=moon', '/?trip=neptune', '/sky?f=michid', '/sky?f=burkhan', '/satellites?at=jupiter', '/satellites?land=titan', '/satellites?land=enceladus', '/satellites?land=io', '/satellites?land=phobos', '/satellites?id=25544', '/satellites?at=jupiter&id=-61', '/satellites?at=saturn&id=602', '/satellites?at=mars&id=401', '/research?'];
 export function surprise(lang: Lang) {
     let last = ''; try { last = window.sessionStorage.getItem('ooe-wonder') ?? ''; } catch { /* storage is blocked */ }
     const list = WONDERS.filter(w => w !== last), w = list[Math.floor(Math.random() * list.length)];
