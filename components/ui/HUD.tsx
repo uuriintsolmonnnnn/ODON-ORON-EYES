@@ -17,6 +17,7 @@ import { SkyFeed } from './SkyFeed';
 import { Mark } from './Mark';
 import { MenuLinks } from './SiteNav';
 import { moonsOf } from '@/lib/moonOrbits';
+import { SMALL_COUNT } from '@/lib/smallMoons';
 import { MOON_FILE } from '@/lib/moonFiles';
 import { FACTS, FACT_LABELS } from '@/lib/facts';
 
@@ -190,20 +191,31 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
 const moonBtn = `shrink-0 h-11 pl-1.5 pr-4 rounded-full border border-white/20 bg-black/30 flex items-center gap-2.5 text-[15px] text-white/90 hover:bg-white hover:text-black transition-colors ${focus}`;
 const Disc = ({ url, bg = 'cover, 200% 100%', lift }: { url: string; bg?: string; lift?: boolean }) => <span className="w-8 h-8 rounded-full shrink-0" style={{ backgroundImage: `radial-gradient(circle at 34% 34%, transparent 35%, rgba(0,0,0,.7) 95%), url(${url})`, backgroundSize: bg, backgroundPosition: 'center', filter: lift ? 'brightness(3.4)' : undefined }} />;
 
+/** Known moons, December 2026 */
+const TOTAL: Record<string, number> = { mars: 2, jupiter: 115, saturn: 293, uranus: 29, neptune: 16 };
+function smallText(id: string, big: number, lang: Lang) {
+    const n = SMALL_COUNT[id] + big, all = TOTAL[id];
+    return lang === 'mn' ? `Мэдэгдэж байгаа ${all} сарнаас ${n} нь энд байна. Үлдсэн ${all - n}-ийн тойрог замын мэдээлэл хараахан орж ирээгүй. Цэг бүр нэг жижиг сар, байршил нь ойролцоо. Улбар шар нь гаригийнхаа эргэлтийн эсрэг тойрдог. Цэг дээр очиж нэрийг нь хараарай.`
+        : `${n} of the ${all} known moons are shown. Orbits for the other ${all - n} are not in our data yet. Each dot is a small moon, in its approximate place. The orange ones circle against the spin of the planet. Point at a dot to see its name.`;
+}
+
 function MoonRow({ id, lang }: { id: string; lang: Lang }) {
     const list = moonsOf(id), wide = useAppStore(s => s.wide), no3D = useAppStore(s => s.no3D), actions = useAppStore(s => s.actions);
     if (id === 'mercury' || id === 'venus') return <p className="mt-5 text-[15px] text-white/65">{t('noMoons', lang)}</p>;
     if (id !== 'earth' && !list.length) return null;
     return (
         <div className="mt-6 pointer-events-auto max-w-full">
-            <div className="flex items-baseline gap-5">
-                <h2 className="text-[17px] text-white">{t(id === 'earth' ? 'itsMoon' : 'itsMoons', lang)}</h2>
-                {!!list.length && !no3D && <button onClick={() => actions.showMoons(!wide)} aria-pressed={wide} className={`h-9 underline underline-offset-[6px] decoration-white/35 ${quiet}`}>{t(wide ? 'nearer' : 'seeAll', lang)}</button>}
+            <div className="flex items-baseline gap-4 md:gap-5 whitespace-nowrap">
+                <h2 className="text-[17px] text-white">{t(id === 'earth' ? 'itsMoon' : 'itsMoons', lang)}{TOTAL[id] && <span className="text-white/60 tabular-nums"> · {TOTAL[id]}</span>}</h2>
+                {!!list.length && !no3D && <div className="flex gap-4">
+                    <button onClick={() => actions.showMoons(wide === 1 ? 0 : 1)} aria-pressed={wide === 1} className={`h-9 underline underline-offset-[6px] ${wide === 1 ? '!text-white decoration-[var(--accent)] decoration-2' : 'decoration-white/35'} ${quiet}`}>{t(id === 'mars' ? 'seeBoth' : 'seeBig', lang)}</button>
+                    {SMALL_COUNT[id] && <button onClick={() => actions.showMoons(wide === 2 ? 0 : 2)} aria-pressed={wide === 2} className={`h-9 underline underline-offset-[6px] ${wide === 2 ? '!text-white decoration-[var(--accent)] decoration-2' : 'decoration-white/35'} ${quiet}`}>{t('seeAll', lang)}</button>}
+                </div>}
             </div>
-            <div className="mt-2.5 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto no-bar">
+            {wide === 2 ? <p className="mt-2.5 text-[15px] leading-relaxed text-white/80 max-w-[25rem]">{smallText(id, list.length, lang)}</p> : <div className="mt-2.5 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto no-bar">
                 {id === 'earth' ? <button onClick={() => actions.selectObject('moon')} className={moonBtn}><Disc url={SOLAR_SYSTEM_DATA.moon.textureUrl!} />{NAMES.moon[lang]}</button>
                     : list.map(m => <a key={m.id} href={`/satellites?at=${id}&id=${m.id}`} className={moonBtn}><Disc url={`/textures/moons/${MOON_FILE[m.id]}.webp`} lift={id === 'mars'} />{m.name[lang]}</a>)}
-            </div>
+            </div>}
         </div>
     );
 }

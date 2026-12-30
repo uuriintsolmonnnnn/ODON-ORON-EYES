@@ -90,6 +90,7 @@ npm run dev          # http://localhost:3000
   - Deimos: Phil Stooke, NASA PDS (CC0)
   - Europa: John van Vliet. Callisto: Askaniy after John van Vliet. Mimas, Enceladus, Tethys, Dione, Rhea, Iapetus: after Paul Schenk and Björn Jónsson (part of CelestiaContent)
 - Shapes of Phobos and Deimos: Ernst et al. 2023, [doi:10.1186/s40623-023-01814-7](https://doi.org/10.1186/s40623-023-01814-7) (CC BY 4.0), simplified
+- Orbits of the small moons (`public/data/moons.json`): from CelestiaContent `minormoons.ssc` (Chris Laurel, Grant Hutchison, Askaniy Anpilogov, SevenSpheres, AstroChara, Pedro J. Garcia; GPL-2.0-or-later), converted with `scripts/small-moons.py`
 - Planet facts: NASA NSSDC Planetary Fact Sheets
 - Research: ASAS-SN, TESS, Gaia and ZTF public data
 - Legends: sources are listed next to each story in `lib/mongolSky.ts`

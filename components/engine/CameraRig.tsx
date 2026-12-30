@@ -45,6 +45,7 @@ function litDirection(bodyPos: Vector3, elevation: number) {
 }
 
 /** How far back all the moons fit in view, in planet radii */
+const FAR: Record<string, number> = { jupiter: 1000, saturn: 950, uranus: 1900, neptune: 4600 };
 const WIDE: Record<string, number> = { mars: 22, jupiter: 78, saturn: 58, uranus: 70, neptune: 46 };
 /** From the sunny side and well above the plane the moons circle in, so their paths open up */
 function aboveMoons(id: string, bodyPos: Vector3, days: number) {
@@ -142,7 +143,7 @@ export function CameraRig() {
         } else {
             const rings = body.ring ? 2.05 : body.rings ? 1.7 : 1;
             const portrait = state0.width < state0.height ? 1.3 : 1;
-            d1 = wide && WIDE[id] ? body.radius * WIDE[id] * portrait : body.radius * 4.2 * rings * portrait;
+            d1 = wide && WIDE[id] ? body.radius * (wide === 2 && FAR[id] || WIDE[id]) * portrait : body.radius * 4.2 * rings * portrait;
             endDir = sceneOpts?.surface && id === 'earth'
                 ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
                 : wide && WIDE[id] ? aboveMoons(id, target, time) : litDirection(target, 0.3);

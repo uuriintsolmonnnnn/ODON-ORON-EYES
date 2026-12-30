@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, useTexture } from '@react-three/drei';
-import { BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, Matrix4, Mesh, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, PerspectiveCamera, Points, PointsMaterial, SRGBColorSpace, Vector3 } from 'three';
+import { orbitPoint, smallNow, useSmallMoons } from '@/lib/smallMoons';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
@@ -23,7 +24,53 @@ export function Moons() {
     const id = useAppStore(s => s.selectedObject), off = useAppStore(s => s.intro || s.cameraMode === 'SKY');
     const list = off ? [] : moonsOf(id);
     useEffect(() => { if (list.length) refreshMoons(id!); }, [id, list.length]);
-    return <>{list.map(m => <Moon key={m.id} m={m} world={id!} />)}</>;
+    return <>{list.map(m => <Moon key={m.id} m={m} world={id!} />)}{!!list.length && <Swarm key={id} world={id!} />}</>;
+}
+
+let round: CanvasTexture | null = null;
+function disc() {
+    if (round) return round;
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 11, 0, 7); g.fill();
+    return round = new CanvasTexture(c);
+}
+
+/** The small moons: dots, because even the best telescopes see them only as points of light */
+function Swarm({ world }: { world: string }) {
+    const list = useSmallMoons(world), show = useAppStore(s => s.wide === 2), tag = useRef<HTMLDivElement>(null), mark = useRef<Group>(null), hot = useRef<number>(-1);
+    const { gl, camera, size } = useThree();
+    const [dots, paths] = useMemo(() => {
+        const g = new BufferGeometry(), n = list.length, tint = new Float32Array(n * 3), seg: number[] = [], v = new Vector3(), c = new Color();
+        list.forEach((m, i) => {
+            c.set(m.back ? '#ffab78' : '#b9d2ff').toArray(tint, i * 3);
+            for (let k = 0; k < 96; k++) for (const q of [k, k + 1]) orbitPoint(m, q / 96 * Math.PI * 2, v).toArray(seg, seg.length);
+        });
+        g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new BufferAttribute(tint, 3));
+        const p = new Points(g, new PointsMaterial({ map: disc(), alphaTest: 0.02, size: 7, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); p.frustumCulled = false;
+        const l = new LineSegments(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(seg), 3)), new LineBasicMaterial({ color: '#9fb0cc', transparent: true, opacity: 0.09, depthWrite: false })); l.frustumCulled = false;
+        return [p, l] as const;
+    }, [list]);
+    useEffect(() => () => { dots.geometry.dispose(); paths.geometry.dispose(); }, [dots, paths]);
+    const t = useMemo(() => new Vector3(), []);
+    useFrame(() => {
+        const s = useAppStore.getState(), P = getPositions(s.time)[world], a = dots.geometry.attributes.position as BufferAttribute;
+        dots.visible = paths.visible = show && !s.landing; if (!dots.visible) { if (tag.current) tag.current.style.opacity = '0'; return; }
+        list.forEach((m, i) => { smallNow(m, s.time, t); a.setXYZ(i, t.x, t.y, t.z); }); a.needsUpdate = true;
+        dots.position.copy(P); paths.position.copy(P);
+        const i = hot.current;
+        if (mark.current && i >= 0 && i < list.length) mark.current.position.fromBufferAttribute(a, i).add(P);
+        if (tag.current) { tag.current.style.opacity = i >= 0 ? '1' : '0'; if (i >= 0) tag.current.textContent = list[i].name; }
+    }, -2);
+    // point at a dot to read its name
+    useEffect(() => {
+        if (!show) { hot.current = -1; return; }
+        const find = (e: PointerEvent) => {
+            const r = gl.domElement.getBoundingClientRect(), a = dots.geometry.attributes.position as BufferAttribute; let best = e.pointerType === 'touch' ? 30 : 16; hot.current = -1;
+            for (let i = 0; i < a.count; i++) { t.fromBufferAttribute(a, i).add(dots.position).project(camera); const d = Math.hypot((t.x + 1) / 2 * r.width - (e.clientX - r.left), (1 - t.y) / 2 * r.height - (e.clientY - r.top)); if (t.z < 1 && d < best) { best = d; hot.current = i; } }
+        };
+        window.addEventListener('pointermove', find); window.addEventListener('pointerdown', find);
+        return () => { window.removeEventListener('pointermove', find); window.removeEventListener('pointerdown', find); };
+    }, [show, dots, camera, gl, t, size]);
+    return <><primitive object={paths} /><primitive object={dots} /><group ref={mark}><Html zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}><div ref={tag} className="whitespace-nowrap text-[14px] font-medium text-white" style={{ opacity: 0, transform: 'translate(10px,-22px)', textShadow: '0 0 4px #000, 0 0 8px #000' }} /></Html></group></>;
 }
 
 function Moon({ m, world }: { m: Orbiter; world: string }) {
@@ -62,7 +109,8 @@ function Moon({ m, world }: { m: Orbiter; world: string }) {
         const e = tag.current; if (!e) return;
         t.a.copy(g.position).sub(cam.position); t.b.copy(P).sub(cam.position);
         const k = Math.min(1, Math.max(0, t.b.dot(t.a) / t.a.lengthSq())), hid = t.a.multiplyScalar(k).distanceTo(t.b) < SOLAR_SYSTEM_DATA[world].radius;
-        e.style.opacity = hid || landing ? '0' : '1'; e.style.pointerEvents = hid || landing ? 'none' : 'auto';
+        const tiny = t.p.length() * pxPerUnit(cam, size.height, cam.position.distanceTo(P)) < 34;       // squeezed against the planet
+        e.style.opacity = hid || landing || tiny ? '0' : '1'; e.style.pointerEvents = hid || landing || tiny ? 'none' : 'auto';
     }, -2);
     return (
         <>

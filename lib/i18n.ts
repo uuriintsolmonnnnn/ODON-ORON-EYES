@@ -88,7 +88,7 @@ export const T = {
     close: { mn: 'Хаах', en: 'Close' },
     orbiters: { mn: 'Сар, хиймэл дагуулууд нь яг одоо', en: 'Moons and spacecraft now' },
     itsMoons: { mn: 'Сарнууд нь', en: 'Its moons' }, itsMoon: { mn: 'Сар нь', en: 'Its moon' },
-    seeAll: { mn: 'Бүгдийг нь харах', en: 'See them all' }, nearer: { mn: 'Гаригтаа ойртох', en: 'Back to the planet' },
+    seeAll: { mn: 'Бүгдийг нь', en: 'All of them' }, seeBig: { mn: 'Томуудыг', en: 'The large ones' }, seeBoth: { mn: 'Хоёуланг нь харах', en: 'See both' },
     noMoons: { mn: 'Энэ гаригт сар байхгүй.', en: 'This planet has no moon.' },
     moreData: { mn: 'Илүү их өгөгдөл', en: 'More data' },
     factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Сарны тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
