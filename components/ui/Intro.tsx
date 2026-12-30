@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
 import { primaryBtn } from './HUD';
 import { Mark } from './Mark';
+import { MenuLinks } from './SiteNav';
 import { LiveNow, surprise } from './LiveNow';
 
 /** The opening: sunrise over the night side of Earth, the name, one button */
@@ -38,12 +39,14 @@ export function Intro() {
                     <div className="flex items-center gap-4 md:gap-6 whitespace-nowrap">
                         <button onClick={begin} className={`${primaryBtn} max-md:px-6`}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>
                         {!no3D && <button onClick={() => surprise(lang)} className="h-11 text-[15px] md:text-[16px] text-white/85 hover:text-white underline underline-offset-[6px] decoration-white/35 hover:decoration-white transition-colors">{t('surprise', lang)}</button>}
-                        <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className="hidden md:block h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
                     </div>
                 </div>
                 <div className="intro-3"><LiveNow lang={lang} /></div>
             </div>
-            <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className="intro-1 md:hidden absolute right-5 top-4 h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
+            <div className="intro-1 absolute right-5 md:right-12 top-4 md:top-7 flex items-center gap-5 md:gap-8">
+                <MenuLinks lang={lang} />
+                <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className="h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
+            </div>
         </div>
     );
 }

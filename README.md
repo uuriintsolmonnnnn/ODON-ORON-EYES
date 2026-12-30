@@ -12,7 +12,7 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 
 - [odon-oron-eyes.com](https://odon-oron-eyes.com): нарны аймаг, гариг дээр буух
 - [/sky](https://odon-oron-eyes.com/sky): Монгол тэнгэр, оддын монгол нэр, домог
-- [/satellites](https://odon-oron-eyes.com/satellites): хиймэл дагуулын бодит байршил
+- [/satellites](https://odon-oron-eyes.com/satellites): дагуул, хөлгүүдийн бодит байршил, дагуул дээр буух
 - [/research](https://odon-oron-eyes.com/research): LY Aurigae судалгаа
 
 ## Хаана юу байгаа вэ

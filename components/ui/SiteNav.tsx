@@ -10,8 +10,9 @@ export const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-vi
 const quiet = `text-[15px] text-white/75 hover:text-white transition-colors duration-300 ${focusRing}`;
 
 export const PAGES = [
+    { href: '/?explore', name: { mn: 'Гаригууд', en: 'Planets' }, line: { mn: 'Нарны аймгаар аялж, гариг дээр буух', en: 'Fly through the Solar System and land' } },
+    { href: '/satellites', name: { mn: 'Дагуул, хөлгүүд', en: 'Moons & spacecraft' }, line: { mn: 'Яг одоо хаана байгааг харж, дагуул дээр буух', en: 'See where they are now, and land on moons' } },
     { href: '/sky', name: { mn: 'Монгол тэнгэр', en: 'Mongolian sky' }, line: { mn: 'Оддын монгол нэр, домог', en: 'Star names and legends of the steppe' } },
-    { href: '/satellites', name: { mn: 'Дагуулууд', en: 'Satellites' }, line: { mn: 'Дэлхий, бусад гариг дээр яг одоо', en: 'Around Earth and other planets, right now' } },
     { href: '/research', name: { mn: 'Судалгаа', en: 'Research' }, line: { mn: 'Хуурамч хувьсах одны мөрөөр', en: 'On the trail of a false variable star' } },
 ];
 
@@ -28,10 +29,10 @@ export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {
     }, [open]);
     return (
         <>
-            <nav className="hidden lg:flex items-center gap-8" aria-label={lang === 'mn' ? 'Хуудсууд' : 'Pages'}>
+            <nav className="hidden min-[1180px]:flex items-center gap-7" aria-label={lang === 'mn' ? 'Хуудсууд' : 'Pages'}>
                 {PAGES.map(p => <a key={p.href} href={p.href} aria-current={here === p.href ? 'page' : undefined} className={`h-11 flex items-center ${quiet} ${here === p.href ? '!text-white underline decoration-[var(--accent)] decoration-2 underline-offset-8' : ''}`}>{p.name[lang]}</a>)}
             </nav>
-            <div ref={box} className="lg:hidden order-last">
+            <div ref={box} className="min-[1180px]:hidden order-last">
                 <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={lang === 'mn' ? 'Цэс' : 'Menu'} className={`-mr-2 w-11 h-11 flex items-center justify-center text-white/85 ${focusRing}`}>{open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}</button>
                 {open && (
                     <nav className="ui-in fixed inset-x-5 top-16 z-50 rounded-2xl bg-[#0c0e12] border border-white/10 p-2 sm:left-auto sm:w-80">

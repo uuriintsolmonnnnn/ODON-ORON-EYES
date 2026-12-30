@@ -217,7 +217,7 @@ export function HUD() {
                     <span className="font-title text-[15px] font-medium leading-none hidden min-[430px]:inline">Odon Oron Eyes</span>
                 </button>
                 <div className="pointer-events-auto flex items-center gap-4 min-[430px]:gap-5 md:gap-8">
-                    <MenuLinks lang={lang} />
+                    <MenuLinks lang={lang} here="/?explore" />
                     <Clock lang={lang} onOpen={() => setNews(false)} />
                     <button onClick={() => setNews(!news)} aria-expanded={news} className={`h-11 ${quiet}`}>{t('skyNews', lang)}</button>
                     <button onClick={() => { actions.setLang(other); rememberLang(other); }} className={`h-11 ${quiet}`} aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'}>{lang === 'mn' ? 'EN' : 'MN'}</button>
@@ -238,6 +238,7 @@ export function HUD() {
                             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
                                 {canLand(id) && !no3D && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
                                 <button onClick={() => setMore(m => !m)} aria-expanded={more} className={`h-11 ${quiet}`}>{t(more ? 'less' : 'more', lang)}</button>
+                                {id in WORLDS && !more && <a href={`/satellites?at=${id}`} className={`h-11 flex items-center ${quiet}`}>{t('orbiters', lang)}</a>}
                             </div>
                             {more && <div className="mt-5"><Details id={id} lang={lang} /></div>}
                         </div>
