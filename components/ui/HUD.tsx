@@ -215,8 +215,6 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
             </dl>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
                 <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' || no3D ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
-                <button onClick={() => actions.setFITSViewerOpen(true)} className={`h-9 ${quiet}`}>{t('archive', lang)}</button>
-                <button onClick={() => actions.setPythonLabOpen(true)} className={`h-9 ${quiet}`}>{t('python', lang)}</button>
             </div>
         </div>
     );

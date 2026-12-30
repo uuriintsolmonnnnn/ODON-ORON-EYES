@@ -84,8 +84,6 @@ export const T = {
     fromSunNow: { mn: 'Нараас яг одоо', en: 'From the Sun right now' },
     lightTime: { mn: 'Гэрэл нь бидэнд ирэх хугацаа', en: 'Its light reaches us in' },
     closeUp: { mn: 'Ойроос харах', en: 'Close-up' },
-    archive: { mn: 'Дурангийн зураг', en: 'Telescope image' },
-    python: { mn: 'Python лаборатори', en: 'Python lab' },
     close: { mn: 'Хаах', en: 'Close' },
     distSun: { mn: 'Нараас', en: 'Distance to Sun' },
 } as const;

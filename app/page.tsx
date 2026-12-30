@@ -5,8 +5,6 @@ import dynamic from 'next/dynamic';
 import { HUD } from '@/components/ui/HUD';
 import { Intro } from '@/components/ui/Intro';
 
-import { FITSViewer } from '@/components/ui/FITSViewer';
-import { PythonLab } from '@/components/ui/PythonLab';
 import { accentOf } from '@/lib/bodies';
 import { useAppStore } from '@/lib/store';
 import { openingLang } from '@/lib/lang';
@@ -67,8 +65,6 @@ export default function Home() {
             {ready && !landing && (intro ? <Intro /> : <HUD />)}
             {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
             {onSurface && <Catch3D key={landing.id} onFail={setNo3D}><SurfaceView id={landing.id} withTrip={landing.trip} /></Catch3D>}
-            <FITSViewer />
-            <PythonLab />
         </main>
     );
 }

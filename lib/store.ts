@@ -49,8 +49,6 @@ interface AppState {
     /** This browser cannot draw 3D: still pictures instead, and no landing */
     no3D: boolean;
     newsOpen: boolean;
-    isFITSViewerOpen: boolean;
-    isPythonLabOpen: boolean;
 
     actions: {
         setTime: (t: number) => void;
@@ -75,8 +73,6 @@ interface AppState {
         setCameraDistanceKm: (km: number) => void;
         setLang: (l: Lang) => void;
         applyScene: (scene: Scene, opts?: { instant?: boolean; storyId?: string | null; play?: boolean }) => void;
-        setFITSViewerOpen: (isOpen: boolean) => void;
-        setPythonLabOpen: (isOpen: boolean) => void;
     }
 }
 
@@ -101,8 +97,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     intro: false,
     no3D: false,
     newsOpen: false,
-    isFITSViewerOpen: false,
-    isPythonLabOpen: false,
 
     actions: {
         setTime: (time) => set({ time }),
@@ -129,8 +123,6 @@ export const useAppStore = create<AppState>((set, get) => ({
             activePlanet: id,
             cameraMode: id ? 'FOCUS' : 'UNIVERSE',
             flightId: s.flightId + 1,
-            isFITSViewerOpen: false,
-            isPythonLabOpen: false
         })),
         exitFocus: () => set((s) => ({
             skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null,
@@ -154,7 +146,6 @@ export const useAppStore = create<AppState>((set, get) => ({
             set((s) => ({
                 skyTargets: null, instantCamera: !!opts.direct, activeStory: null, sceneOpts: null,
                 selectedObject: id, activePlanet: id, cameraMode: 'FOCUS', flightId: s.flightId + 1,
-                isFITSViewerOpen: false, isPythonLabOpen: false,
                 landing: {
                     id, phase: opts.direct ? 'surface' : 'fade', trip: opts.trip ?? !opts.direct,
                     live: s.isPlaying && s.rateIndex === 1 && Math.abs(s.time - dateToDays(Date.now())) < 60 / 86400,
@@ -193,7 +184,5 @@ export const useAppStore = create<AppState>((set, get) => ({
                 flightId: s.flightId + 1,
             };
         }),
-        setFITSViewerOpen: (isFITSViewerOpen: boolean) => set({ isFITSViewerOpen }),
-        setPythonLabOpen: (isPythonLabOpen: boolean) => set({ isPythonLabOpen }),
     }
 }));
