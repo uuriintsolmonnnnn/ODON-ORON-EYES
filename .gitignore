@@ -1,5 +1,8 @@
 node_modules
 .next
 .cache
+.vercel
+.env*.local
 .DS_Store
+*.log
 tsconfig.tsbuildinfo

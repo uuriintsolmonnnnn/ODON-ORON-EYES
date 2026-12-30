@@ -1,7 +1,12 @@
-# ODON ORON EYES (OOOL)
+# ODON ORON EYES
 
-Mongolia's Open Astronomy Data & Learning Platform — a NASA Eyes–style, real-time 3D Solar System
-with a bilingual (MN/EN) sky-news feed, linked to **The Cosmic Stickman** YouTube channel.
+A real-time 3D Solar System in Mongolian and English, made to bring space science to young people in Mongolia.
+
+**Live site:** https://odon-oron-eyes.vercel.app · **YouTube:** [The Cosmic Stickman](https://www.youtube.com/@TheCosmicStickman)
+
+![Solar System view](public/stills/overview.jpg)
+
+**Монголоор:** Нарны аймгийг бодит цагийн байрлалаар нь 3D хэлбэрээр үзүүлдэг, монгол, англи хоёр хэлтэй сайт. Гараг бүр дээр бууж, алхаж, тэнгэрт удахгүй болох үзэгдлүүдийг харж болно.
 
 ## Run it
 
@@ -30,4 +35,13 @@ npm run dev          # http://localhost:3000
 5. **Publish to the site** — `node scripts/publish-post.mjs <id>` (adds it to `content/posts.json`; the draft is kept, marked `published`).
 6. **Social** — post the image + `captions.instagram` on Instagram and `captions.youtube` on the YouTube Community tab.
 
-A scheduled task prepares new drafts twice a week and sends a notification for approval.
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `app/` | Pages and global styles |
+| `components/` | `engine/` 3D scene, `surface/` landing on planets, `ui/` panels and menus |
+| `lib/` | Orbit math, sky events, translations, shared state |
+| `content/` | Published posts and drafts waiting for approval |
+| `public/` | Planet textures, still images, post images |
+| `scripts/` | Command-line tools for the post pipeline |
