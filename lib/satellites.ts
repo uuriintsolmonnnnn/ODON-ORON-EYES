@@ -2,16 +2,20 @@ import { json2satrec, propagate, gstime, eciToGeodetic, SatRec } from 'satellite
 import { Vector3 } from 'three';
 import { geo, OBSERVER } from './events';
 import { dateToDays } from './kepler';
+import type { State, World } from './worlds';
+import { periodMin, track } from './worlds';
 import type { Lang } from './store';
 
 type Bi = Record<Lang, string>;
 const b = (mn: string, en: string): Bi => ({ mn, en });
-export type GroupId = 'station' | 'telescope' | 'gps' | 'bright';
+export type GroupId = 'station' | 'telescope' | 'gps' | 'bright' | 'moon' | 'craft';
 
 export const GROUPS: Record<GroupId, { name: Bi; color: string; about: Bi }> = {
     station: { name: b('Сансрын станц', 'Space stations'), color: '#ffd27a', about: b('Сансрын станцын хэсэг, түүнд залгагдсан хөлөг, эсвэл станцаас гаргасан жижиг дагуул.', 'Part of a space station, a craft docked to it, or a small satellite released from it.') },
     telescope: { name: b('Сансрын дуран', 'Space telescopes'), color: '#c9a8ff', about: b('Агаар мандлын гаднаас одод, гаригуудыг ажигладаг дуран.', 'A telescope watching stars and planets from above the air.') },
     gps: { name: b('GPS', 'GPS'), color: '#7fd6a8', about: b('Утсанд чинь хаана байгааг чинь хэлж өгдөг дохиог эндээс илгээдэг.', 'It sends the signals that tell your phone where you are.') },
+    moon: { name: b('Дагуул', 'Moons'), color: '#e6dfd2', about: b('', '') },
+    craft: { name: b('Сансрын хөлөг', 'Spacecraft'), color: '#ff9b7a', about: b('', '') },
     bright: { name: b('Нүдээр харагддаг', 'Visible by eye'), color: '#9cc7ff', about: b('Тод дагуул, эсвэл пуужингийн үлдсэн хэсэг. Нарны гэрэл ойхоор нь нүдээр харж болно.', 'A bright satellite or a spent rocket. It shines by reflected sunlight, so you can see it by eye.') },
 };
 
@@ -22,7 +26,9 @@ export const KNOWN: Record<string, { name: Bi; about: Bi }> = {
     '20580': { name: b('Хаббл дуран', 'Hubble Space Telescope'), about: b('1990 оноос хойш ажиллаж байгаа дуран. Сансрын хамгийн алдартай зургуудыг авсан.', 'At work since 1990, it took many of the most famous pictures of space.') },
 };
 
-export interface Sat { id: string; raw: string; group: GroupId; rec: SatRec; name: Bi; about: Bi; periodMin: number }
+/** Anything that can be drawn circling a globe */
+export interface Mover { id: string; group: GroupId; name: Bi; about: Bi; periodMin: number; at: (when: Date, out?: Vector3) => Vector3 | null; label?: boolean; size?: number; states?: State[]; /** two-body lap from one state */ from?: (s: State, t: number) => Vector3 }
+export interface Sat extends Mover { rec: SatRec }
 export const RE = 6378.137;
 const D = Math.PI / 180;
 
@@ -33,7 +39,8 @@ export function buildSats(rows: Record<string, string>[]): Sat[] {
             const rec = json2satrec(r as never);
             if (rec.error) continue;
             const id = String(r.NORAD_CAT_ID), k = KNOWN[id], group = (r.group in GROUPS ? r.group : 'bright') as GroupId;
-            out.push({ id, raw: r.OBJECT_NAME, group, rec, name: k?.name ?? b(r.OBJECT_NAME, r.OBJECT_NAME), about: k?.about ?? GROUPS[group].about, periodMin: 1440 / Number(r.MEAN_MOTION) });
+            const sat: Sat = { id, group, rec, name: k?.name ?? b(r.OBJECT_NAME, r.OBJECT_NAME), about: k?.about ?? GROUPS[group].about, periodMin: 1440 / Number(r.MEAN_MOTION), at: (w, o) => eci(sat, w, o) };
+            out.push(sat);
         } catch { /* skip a broken row */ }
     }
     return out;
@@ -104,4 +111,12 @@ export function passes(s: Sat, from: Date, hours = 72, want = 3): Pass[] {
         else if (l.alt < -30) t += step;     // far below: hurry a little
     }
     return out;
+}
+
+/** Moons and spacecraft of another planet */
+export function buildMovers(w: World, states: Record<string, State[]>): Mover[] {
+    return w.list.filter(o => states[o.id]?.length).map(o => {
+        const st = states[o.id], mid = st[Math.floor(st.length / 2)];
+        return { id: o.id, group: o.kind, name: o.name, about: o.about, size: o.size, label: true, states: st, periodMin: periodMin(mid, w.gm), at: (when: Date, out = new Vector3()) => track(st, w, when, out).out, from: (s: State, t: number) => track([s], w, new Date(t), new Vector3()).out };
+    });
 }

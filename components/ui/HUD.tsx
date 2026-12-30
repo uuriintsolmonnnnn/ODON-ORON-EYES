@@ -8,6 +8,7 @@ import { getPositions } from '@/lib/ephemeris';
 import { AU_SCALE, dateToDays, daysToDate, KM_PER_AU } from '@/lib/kepler';
 import { NAMES } from '@/lib/events';
 import { BODIES, groupDigits, RATE_NAMES } from '@/lib/bodies';
+import { WORLDS } from '@/lib/worlds';
 import { canLand, SURFACES } from '@/lib/surface';
 import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
@@ -175,6 +176,7 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
             </dl>
             <p className="mt-3 text-[13px] leading-relaxed text-white/60">{t('factSource', lang)}</p>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                {id in WORLDS && <a href={`/satellites?at=${id}`} className={`h-9 flex items-center ${quiet}`}>{t('orbiters', lang)}</a>}
                 <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' || no3D ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
             </div>
         </div>

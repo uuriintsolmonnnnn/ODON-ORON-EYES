@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import SatellitePage from '@/components/satellites/SatellitePage';
 
 export const metadata: Metadata = {
-    title: 'Хиймэл дагуул · Satellites · Odon Oron Eyes',
-    description: 'Real satellites where they are right now, and when each one passes over Ulaanbaatar.',
+    title: 'Дагуулууд · Satellites · Odon Oron Eyes',
+    description: 'Satellites, moons and spacecraft where they are right now, around Earth and seven other worlds.',
 };
 export default function Page() { return <SatellitePage />; }

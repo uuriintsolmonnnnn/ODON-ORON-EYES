@@ -11,7 +11,7 @@ const quiet = `text-[15px] text-white/75 hover:text-white transition-colors dura
 
 export const PAGES = [
     { href: '/sky', name: { mn: 'Монгол тэнгэр', en: 'Mongolian sky' }, line: { mn: 'Оддын монгол нэр, домог', en: 'Star names and legends of the steppe' } },
-    { href: '/satellites', name: { mn: 'Хиймэл дагуул', en: 'Satellites' }, line: { mn: 'Яг одоо толгой дээгүүр нисэж буй нь', en: 'What is flying overhead right now' } },
+    { href: '/satellites', name: { mn: 'Дагуулууд', en: 'Satellites' }, line: { mn: 'Дэлхий, бусад гариг дээр яг одоо', en: 'Around Earth and other planets, right now' } },
     { href: '/research', name: { mn: 'Судалгаа', en: 'Research' }, line: { mn: 'Хуурамч хувьсах одны мөрөөр', en: 'On the trail of a false variable star' } },
 ];
 
