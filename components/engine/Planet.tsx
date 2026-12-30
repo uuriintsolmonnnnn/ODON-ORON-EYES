@@ -11,6 +11,7 @@ import { useAppStore } from '@/lib/store';
 import { CelestialBodyData, RingData, SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
 import { gmstDeg } from '@/lib/kepler';
+import { moonsOf, standOf } from '@/lib/moonOrbits';
 import { NAMES } from '@/lib/events';
 import { createAtmosphereHalo, createAtmosphereRim, getGlowTexture } from '@/lib/shaders';
 
@@ -59,6 +60,9 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     const posRef = useRef<Group>(null);
     const scaleRef = useRef<Group>(null);
     const spinRef = useRef<Group>(null);
+    const tiltRef = useRef<Group | null>(null);
+    // Planets with moons stand exactly as they do in space, so that moons and rings line up
+    const exact = moonsOf(body.id).length > 0;
     const cloudsRef = useRef<Mesh>(null);
     const labelRef = useRef<HTMLDivElement>(null);
     const glowRef = useRef<Sprite>(null);
@@ -122,6 +126,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
             } else {
                 angle = ((time * 24) / (body.rotationPeriodH ?? 24)) * TAU;
             }
+            if (exact && tiltRef.current) { standOf(body.id, time, tiltRef.current.quaternion); angle = 0; }
             spinRef.current.rotation.y = angle % TAU;
             if (cloudsRef.current) cloudsRef.current.rotation.y = (time * 0.35) % TAU;
         }
@@ -176,7 +181,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     return (
         <group ref={posRef}>
             <group ref={scaleRef}>
-                <group ref={(g) => { if (shadowUniforms) shadowUniforms.frame = g; }} rotation={[tiltRad, 0, 0]}>
+                <group ref={(g) => { tiltRef.current = g; if (shadowUniforms) shadowUniforms.frame = g; }} rotation={exact ? undefined : [tiltRad, 0, 0]}>
                     <group ref={spinRef} scale={[1, flat, 1]}>
                         <Suspense fallback={<FallbackSphere body={body} onClick={onClick} />}>
                             <Surface body={body} onClick={onClick} shadow={shadowUniforms} />

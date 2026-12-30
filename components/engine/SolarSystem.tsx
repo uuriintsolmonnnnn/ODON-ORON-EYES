@@ -5,6 +5,7 @@ import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { Planet } from './Planet';
 import { Orbit } from './Orbit';
+import { Moons } from './Moons';
 
 const BODIES = Object.values(SOLAR_SYSTEM_DATA);
 
@@ -32,6 +33,7 @@ export function SolarSystem() {
 
             {BODIES.filter(b => b.id !== 'sun').map(b => <Orbit key={`orbit-${b.id}`} body={b} />)}
             {BODIES.map(b => <Planet key={b.id} body={b} />)}
+            <Moons />
         </group>
     );
 }

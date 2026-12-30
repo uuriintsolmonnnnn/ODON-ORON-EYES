@@ -16,6 +16,8 @@ import type { Lang } from '@/lib/store';
 import { SkyFeed } from './SkyFeed';
 import { Mark } from './Mark';
 import { MenuLinks } from './SiteNav';
+import { moonsOf } from '@/lib/moonOrbits';
+import { MOON_FILE } from '@/lib/moonFiles';
 import { FACTS, FACT_LABELS } from '@/lib/facts';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]';
@@ -183,6 +185,29 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
     );
 }
 
+/* ---------------- Moons of the chosen planet ---------------- */
+
+const moonBtn = `shrink-0 h-11 pl-1.5 pr-4 rounded-full border border-white/20 bg-black/30 flex items-center gap-2.5 text-[15px] text-white/90 hover:bg-white hover:text-black transition-colors ${focus}`;
+const Disc = ({ url, bg = 'cover, 200% 100%', lift }: { url: string; bg?: string; lift?: boolean }) => <span className="w-8 h-8 rounded-full shrink-0" style={{ backgroundImage: `radial-gradient(circle at 34% 34%, transparent 35%, rgba(0,0,0,.7) 95%), url(${url})`, backgroundSize: bg, backgroundPosition: 'center', filter: lift ? 'brightness(3.4)' : undefined }} />;
+
+function MoonRow({ id, lang }: { id: string; lang: Lang }) {
+    const list = moonsOf(id), wide = useAppStore(s => s.wide), no3D = useAppStore(s => s.no3D), actions = useAppStore(s => s.actions);
+    if (id === 'mercury' || id === 'venus') return <p className="mt-5 text-[15px] text-white/65">{t('noMoons', lang)}</p>;
+    if (id !== 'earth' && !list.length) return null;
+    return (
+        <div className="mt-6 pointer-events-auto max-w-full">
+            <div className="flex items-baseline gap-5">
+                <h2 className="text-[17px] text-white">{t(id === 'earth' ? 'itsMoon' : 'itsMoons', lang)}</h2>
+                {!!list.length && !no3D && <button onClick={() => actions.showMoons(!wide)} aria-pressed={wide} className={`h-9 underline underline-offset-[6px] decoration-white/35 ${quiet}`}>{t(wide ? 'nearer' : 'seeAll', lang)}</button>}
+            </div>
+            <div className="mt-2.5 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto no-bar">
+                {id === 'earth' ? <button onClick={() => actions.selectObject('moon')} className={moonBtn}><Disc url={SOLAR_SYSTEM_DATA.moon.textureUrl!} />{NAMES.moon[lang]}</button>
+                    : list.map(m => <a key={m.id} href={`/satellites?at=${id}&id=${m.id}`} className={moonBtn}><Disc url={`/textures/moons/${MOON_FILE[m.id]}.webp`} lift={id === 'mars'} />{m.name[lang]}</a>)}
+            </div>
+        </div>
+    );
+}
+
 /* ---------------- The main screen ---------------- */
 
 export function HUD() {
@@ -238,8 +263,8 @@ export function HUD() {
                             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
                                 {canLand(id) && !no3D && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
                                 <button onClick={() => setMore(m => !m)} aria-expanded={more} className={`h-11 ${quiet}`}>{t(more ? 'less' : 'more', lang)}</button>
-                                {id in WORLDS && !more && <a href={`/satellites?at=${id}`} className={`h-11 flex items-center ${quiet}`}>{t('orbiters', lang)}</a>}
                             </div>
+                            {!more && <MoonRow id={id} lang={lang} />}
                             {more && <div className="mt-5"><Details id={id} lang={lang} /></div>}
                         </div>
                     )}

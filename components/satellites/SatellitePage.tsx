@@ -16,6 +16,7 @@ import { Catch3D } from '@/components/ui/Catch3D';
 import { kindOf, NASA } from '@/lib/craft';
 import { moonParent } from '@/lib/moonSites';
 import { SURFACES } from '@/lib/surface';
+import { startStates } from '@/lib/moonOrbits';
 import { MOON_FILE } from '@/lib/moonFiles';
 import { Lang, useAppStore } from '@/lib/store';
 
@@ -43,7 +44,7 @@ const T = {
     model: { mn: '3D загвар: NASA.', en: '3D model: NASA.' },
     trueSize: { mn: 'Хэмжээ, байрлал, гаригтаа харсан тал нь бодит.', en: 'Its size, place and the side that faces the planet are true.' },
     blank: { mn: 'Толигор саарал хэсгийг нь хараахан нэг ч хөлөг зурагласангүй.', en: 'No spacecraft has photographed the smooth grey part yet.' },
-    moons: { mn: 'Дагуулууд', en: 'Moons' }, crafts: { mn: 'Сансрын хөлгүүд', en: 'Spacecraft' }, step: { mn: 'Буух', en: 'Land' },
+    moons: { mn: 'Сарнууд', en: 'Moons' }, crafts: { mn: 'Хиймэл дагуулууд', en: 'Spacecraft' }, step: { mn: 'Буух', en: 'Land' },
     onMoon: { mn: 'Саран дээр буух', en: 'Land on the Moon' },
     onPlanet: { mn: 'Энэ гариг дээр буух', en: 'Land on this planet' }, onClouds: { mn: 'Энэ гаригийн үүл рүү унах', en: 'Fall into its clouds' },
     ub: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, rate: { mn: 'Хугацааны хурд', en: 'Speed of time' }, now: { mn: 'Бодит цаг', en: 'Real time' },
@@ -78,7 +79,12 @@ export default function SatellitePage() {
             if (mine !== turn.current) return;                 // the visitor has moved on
             if (!s.length) throw new Error();
             setSats(s);
-        }).catch(() => { if (mine === turn.current) setFailed(true); });
+        }).catch(() => {
+            if (mine !== turn.current) return;
+            // the moons can still be shown from their last known orbits
+            const s = w ? buildMovers(w, startStates()) : [];
+            if (s.length) setSats(s); else setFailed(true);
+        });
     }, []);
     const go = useCallback((where: string, pick: string | null = null) => { setAt(where); setId(pick); clock.current = Date.now(); setRate(1); load(where); }, [load]);
     useEffect(() => {

@@ -11,7 +11,7 @@ export const FACT_LABELS: Record<FactKey, Bi> = {
     pressure: { mn: 'Агаарын даралт', en: 'Air pressure' },
     air: { mn: 'Агаар мандал', en: 'Atmosphere' },
     tilt: { mn: 'Тэнхлэгийн налуу', en: 'Axial tilt' },
-    moons: { mn: 'Дагуул', en: 'Moons' },
+    moons: { mn: 'Сарны тоо', en: 'Moons' },
     first: { mn: 'Анх хүрсэн хөлөг', en: 'First spacecraft' },
 };
 

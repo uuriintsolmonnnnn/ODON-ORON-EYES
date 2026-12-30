@@ -24,7 +24,7 @@ const craft = (id: string, mn: string, en: string, am: string, ae: string): Orbi
 export const WORLDS: Record<string, World> = {
     mercury: {
         id: 'mercury', naif: 199, gm: 22031.87, pole: [281.01, 61.414], spin: [329.5988, 6.1385108], view: 5.5,
-        line: b('Байгалийн дагуулгүй. Харин 2026 оны 11-р сараас хойш хоёр хөлөг тойрч байна.', 'No moons of its own, but two spacecraft have circled it since November 2026.'),
+        line: b('Саргүй. Харин 2026 оны 11-р сараас хойш хоёр хөлөг тойрч байна.', 'No moons of its own, but two spacecraft have circled it since November 2026.'),
         list: [craft('-121', 'BepiColombo', 'BepiColombo', 'Европ, Японы хөлөг. Найман жил ниссэний эцэст 2026 оны 11-р сарын 21-нд Будын тойрогт оров. Японы Mio хөлөг 12-р сард түүнээс салж, тусдаа тойрч байна.', 'A European and Japanese mission. After eight years of travel it entered orbit on 21 November 2026. Japan’s Mio craft separated from it in December and now flies on its own.')],
     },
     moon: {
@@ -37,7 +37,7 @@ export const WORLDS: Record<string, World> = {
     },
     mars: {
         id: 'mars', naif: 499, gm: 42828.37, pole: [317.269, 54.4325], spin: [176.049863, 350.891982443], view: 6,
-        line: b('Хоёр жижиг дагуул, дэргэд нь олон орны хөлөг.', 'Two small moons and spacecraft from several countries.'),
+        line: b('Хоёр жижиг сар, дэргэд нь олон орны хөлөг.', 'Two small moons and spacecraft from several countries.'),
         list: [
             moon('401', 'Фобос', 'Phobos', 22, 'Ангарагийн өдрөөс хурдан тойрдог тул баруунаас мандаж зүүнд жаргадаг. Жил ирэх тусам ойртсоор хэзээ нэгэн цагт унах эсвэл бутарна.', 'It circles faster than Mars turns, so it rises in the west. It creeps closer all the time and will one day crash or break apart.'),
             moon('402', 'Деймос', 'Deimos', 12, 'Ердөө 12 километр. Дээр нь жаахан хүчтэй үсэрвэл бараг нисээд явна.', 'Only 12 kilometres across. A strong jump would almost carry you away.'),
@@ -49,42 +49,42 @@ export const WORLDS: Record<string, World> = {
     },
     jupiter: {
         id: 'jupiter', naif: 599, gm: 126686534, pole: [268.057, 64.495], spin: [284.95, 870.536], view: 36,
-        line: b('Галилейн 1610 онд харсан дөрвөн том дагуул, дэргэд нь NASA-гийн Juno.', 'The four great moons Galileo saw in 1610, and NASA’s Juno among them.'),
+        line: b('Галилейн 1610 онд харсан дөрвөн том сар, дэргэд нь NASA-гийн Juno.', 'The four great moons Galileo saw in 1610, and NASA’s Juno among them.'),
         list: [
             moon('501', 'Ио', 'Io', 3643, 'Нарны аймгийн хамгийн галт уултай ертөнц. Хэдэн зуун галт уул нь оргилсоор байдаг.', 'The most volcanic world we know, with hundreds of active volcanoes.'),
             moon('502', 'Европа', 'Europa', 3122, 'Мөсөн царцдасын доор нь Дэлхийнхээс их устай далай байж магадгүй. Амьдрал хайх гол газруудын нэг.', 'Under its ice there may be an ocean with more water than all of Earth’s. One of the best places to look for life.'),
-            moon('503', 'Ганимед', 'Ganymede', 5262, 'Нарны аймгийн хамгийн том дагуул. Буд гарагаас ч том.', 'The largest moon of all, bigger than the planet Mercury.'),
+            moon('503', 'Ганимед', 'Ganymede', 5262, 'Нарны аймгийн хамгийн том сар. Буд гарагаас ч том.', 'The largest moon of all, bigger than the planet Mercury.'),
             moon('504', 'Каллисто', 'Callisto', 4821, 'Тогоогоор бүрхэгдсэн эртний гадаргуу нь бараг өөрчлөгдөөгүй.', 'Its ancient, cratered surface has hardly changed.'),
             craft('-61', 'Juno', 'Juno', 'NASA-гийн хөлөг, 2016 оноос. Сунасан тойргоор үүлэнд нь тулж ирээд буцаад холддог.', 'NASA’s orbiter, there since 2016. Its stretched orbit dives close to the clouds and swings far out again.'),
         ],
     },
     saturn: {
         id: 'saturn', naif: 699, gm: 37931207, pole: [40.589, 83.537], spin: [38.9, 810.7939024], view: 34,
-        line: b('293 дагуултайгаас хамгийн том долоо нь энд байна.', 'It has 293 known moons. These are the seven largest.'),
+        line: b('293 сартай. Хамгийн том долоо нь энд байна.', 'It has 293 known moons. These are the seven largest.'),
         list: [
             moon('601', 'Мимас', 'Mimas', 396, 'Нэг тал дээрээ асар том тогоотой, бөмбөрцөг мөс.', 'A ball of ice with one enormous crater.'),
             moon('602', 'Энцелад', 'Enceladus', 504, 'Өмнөд туйлаасаа сансар руу ус оргилуулдаг. Доор нь далай бий.', 'Fountains of water shoot into space from its south pole. There is an ocean below.'),
             moon('603', 'Тетис', 'Tethys', 1062, 'Бараг дан мөсөөс бүтсэн.', 'Made almost entirely of ice.'),
             moon('604', 'Диона', 'Dione', 1123, 'Цагаан мөсөн хаднуудтай.', 'Crossed by bright cliffs of ice.'),
-            moon('605', 'Рея', 'Rhea', 1527, 'Санчирын хоёр дахь том дагуул.', 'Saturn’s second largest moon.'),
-            moon('606', 'Титан', 'Titan', 5149, 'Зузаан агаартай цорын ганц дагуул. Метанаар бороо орж, гол нуур урсдаг.', 'The only moon with thick air. It rains methane there, and rivers run into lakes.'),
+            moon('605', 'Рея', 'Rhea', 1527, 'Санчирын хоёр дахь том сар.', 'Saturn’s second largest moon.'),
+            moon('606', 'Титан', 'Titan', 5149, 'Зузаан агаартай цорын ганц сар. Метанаар бороо орж, гол нуур урсдаг.', 'The only moon with thick air. It rains methane there, and rivers run into lakes.'),
             moon('608', 'Япет', 'Iapetus', 1469, 'Нэг тал нь цагаан, нөгөө нь хар.', 'One half is white, the other black.'),
         ],
     },
     uranus: {
         id: 'uranus', naif: 799, gm: 5793951, pole: [257.311, -15.175], spin: [203.81, -501.1600928], view: 30,
-        line: b('Гариг нь хажуугаараа хэвтдэг тул дагуулууд нь дээрээс доош тойрдог.', 'The planet lies on its side, so its moons circle over the top and under the bottom.'),
+        line: b('Гариг нь хажуугаараа хэвтдэг тул сарнууд нь дээрээс доош тойрдог.', 'The planet lies on its side, so its moons circle over the top and under the bottom.'),
         list: [
             moon('705', 'Миранда', 'Miranda', 472, '20 орчим километр өндөр хадтай. Тэндээс унавал хэдэн минут унана.', 'It has a cliff about 20 kilometres high. A fall would last for minutes.'),
-            moon('701', 'Ариэль', 'Ariel', 1158, 'Тэнгэрийн вангийн хамгийн гэгээтэй дагуул.', 'The brightest moon of Uranus.'),
+            moon('701', 'Ариэль', 'Ariel', 1158, 'Тэнгэрийн вангийн хамгийн гэгээтэй сар.', 'The brightest moon of Uranus.'),
             moon('702', 'Умбриэль', 'Umbriel', 1169, 'Хамгийн бараан нь.', 'The darkest of them.'),
             moon('703', 'Титания', 'Titania', 1578, 'Хамгийн том нь. Нэрийг нь Шекспирийн жүжгээс авсан.', 'The largest, named after a queen in Shakespeare.'),
-            moon('704', 'Оберон', 'Oberon', 1523, 'Таван том дагуулын хамгийн хол нь.', 'The most distant of the five large moons.'),
+            moon('704', 'Оберон', 'Oberon', 1523, 'Таван том сарны хамгийн хол нь.', 'The most distant of the five large moons.'),
         ],
     },
     neptune: {
         id: 'neptune', naif: 899, gm: 6835100, pole: [299.33, 42.95], spin: [249.978, 541.1397757], view: 42,
-        line: b('Том дагуул Тритон нь гаригийнхаа эсрэг чиглэлд тойрдог.', 'Its big moon Triton travels backwards.'),
+        line: b('Том сар Тритон нь гаригийнхаа эсрэг чиглэлд тойрдог.', 'Its big moon Triton travels backwards.'),
         list: [moon('801', 'Тритон', 'Triton', 2707, 'Гаригийнхаа эргэлтийн эсрэг тойрдог тул өөр газраас баригдаж ирсэн гэж үздэг. −235 хэмийн хүйтэнд азотын гейзер оргилдог.', 'It circles against the spin of its planet, so it was probably captured. Nitrogen geysers erupt there at −235 °C.')],
     },
 };

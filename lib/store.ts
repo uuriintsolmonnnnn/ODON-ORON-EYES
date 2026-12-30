@@ -49,6 +49,8 @@ interface AppState {
     /** This browser cannot draw 3D: still pictures instead, and no landing */
     no3D: boolean;
     newsOpen: boolean;
+    /** pulled back so that all the moons of the chosen planet are in view */
+    wide: boolean;
 
     actions: {
         setTime: (t: number) => void;
@@ -60,6 +62,7 @@ interface AppState {
         togglePlay: () => void;
         setIsPlaying: (isPlaying: boolean) => void;
         selectObject: (id: string | null) => void;
+        showMoons: (wide: boolean) => void;
         exitFocus: () => void;
         setCameraMode: (mode: CameraMode) => void;
         landOn: (id: string, opts?: { direct?: boolean; trip?: boolean }) => void;
@@ -97,6 +100,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     intro: false,
     no3D: false,
     newsOpen: false,
+    wide: false,
 
     actions: {
         setTime: (time) => set({ time }),
@@ -119,11 +123,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         setIsPlaying: (isPlaying) => set({ isPlaying }),
         selectObject: (id) => set((s) => ({
             skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null,
-            selectedObject: id,
+            selectedObject: id, wide: false,
             activePlanet: id,
             cameraMode: id ? 'FOCUS' : 'UNIVERSE',
             flightId: s.flightId + 1,
         })),
+        showMoons: (wide) => set((s) => ({ wide, cameraMode: 'FOCUS', instantCamera: false, sceneOpts: null, flightId: s.flightId + 1 })),
         exitFocus: () => set((s) => ({
             skyTargets: null, instantCamera: false, activeStory: null, sceneOpts: null, landing: null,
             selectedObject: null,

@@ -3,11 +3,12 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { MOUSE, PerspectiveCamera, Vector3 } from 'three';
+import { MOUSE, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
+import { standOf } from '@/lib/moonOrbits';
 import { KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
 
 const UP = new Vector3(0, 1, 0);
@@ -41,6 +42,16 @@ function litDirection(bodyPos: Vector3, elevation: number) {
     const sunDir = bodyPos.clone().negate().normalize();
     const side = new Vector3().crossVectors(UP, sunDir).normalize();
     return sunDir.multiplyScalar(0.55).addScaledVector(side, 0.8).addScaledVector(UP, elevation).normalize();
+}
+
+/** How far back all the moons fit in view, in planet radii */
+const WIDE: Record<string, number> = { mars: 22, jupiter: 78, saturn: 58, uranus: 70, neptune: 46 };
+/** From the sunny side and well above the plane the moons circle in, so their paths open up */
+function aboveMoons(id: string, bodyPos: Vector3, days: number) {
+    const sunDir = bodyPos.clone().negate().normalize(), pole = UP.clone().applyQuaternion(standOf(id, days, new Quaternion()));
+    if (pole.dot(UP) < 0) pole.negate();
+    const side = new Vector3().crossVectors(UP, sunDir).normalize();
+    return sunDir.multiplyScalar(0.55).addScaledVector(side, 0.45).addScaledVector(pole, 0.5).normalize();
 }
 
 /** World direction from Earth's centre to a place on its surface at time `days` */
@@ -90,7 +101,7 @@ export function CameraRig() {
     useEffect(() => {
         const ctl = controls.current;
         if (!ctl || flightId === 0) return;
-        const { selectedObject, cameraMode, time, skyTargets, instantCamera, sceneOpts, landing } = useAppStore.getState();
+        const { selectedObject, cameraMode, time, skyTargets, instantCamera, sceneOpts, landing, wide } = useAppStore.getState();
         const cam = camera as PerspectiveCamera;
 
         // SKY: stand on Earth and look toward the targets
@@ -131,10 +142,10 @@ export function CameraRig() {
         } else {
             const rings = body.ring ? 2.05 : body.rings ? 1.7 : 1;
             const portrait = state0.width < state0.height ? 1.3 : 1;
-            d1 = body.radius * 4.2 * rings * portrait;
+            d1 = wide && WIDE[id] ? body.radius * WIDE[id] * portrait : body.radius * 4.2 * rings * portrait;
             endDir = sceneOpts?.surface && id === 'earth'
                 ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
-                : litDirection(target, 0.3);
+                : wide && WIDE[id] ? aboveMoons(id, target, time) : litDirection(target, 0.3);
         }
 
         const L0 = Math.log(d0), L1 = Math.log(d1);

@@ -86,9 +86,12 @@ export const T = {
     lightTime: { mn: 'Гэрэл нь бидэнд ирэх хугацаа', en: 'Its light reaches us in' },
     closeUp: { mn: 'Ойроос харах', en: 'Close-up' },
     close: { mn: 'Хаах', en: 'Close' },
-    orbiters: { mn: 'Дагуул, хөлгүүд яг одоо', en: 'Moons and spacecraft now' },
+    orbiters: { mn: 'Сар, хиймэл дагуулууд нь яг одоо', en: 'Moons and spacecraft now' },
+    itsMoons: { mn: 'Сарнууд нь', en: 'Its moons' }, itsMoon: { mn: 'Сар нь', en: 'Its moon' },
+    seeAll: { mn: 'Бүгдийг нь харах', en: 'See them all' }, nearer: { mn: 'Гаригтаа ойртох', en: 'Back to the planet' },
+    noMoons: { mn: 'Энэ гаригт сар байхгүй.', en: 'This planet has no moon.' },
     moreData: { mn: 'Илүү их өгөгдөл', en: 'More data' },
-    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Дагуулын тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
+    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Сарны тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
     distSun: { mn: 'Нараас', en: 'Distance to Sun' },
 } as const;
 

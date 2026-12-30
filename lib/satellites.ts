@@ -14,7 +14,7 @@ export const GROUPS: Record<GroupId, { name: Bi; color: string; about: Bi }> = {
     station: { name: b('Сансрын станц', 'Space stations'), color: '#ffd27a', about: b('Сансрын станцын хэсэг, түүнд залгагдсан хөлөг, эсвэл станцаас гаргасан жижиг дагуул.', 'Part of a space station, a craft docked to it, or a small satellite released from it.') },
     telescope: { name: b('Сансрын дуран', 'Space telescopes'), color: '#c9a8ff', about: b('Агаар мандлын гаднаас одод, гаригуудыг ажигладаг дуран.', 'A telescope watching stars and planets from above the air.') },
     gps: { name: b('GPS', 'GPS'), color: '#7fd6a8', about: b('Утсанд чинь хаана байгааг чинь хэлж өгдөг дохиог эндээс илгээдэг.', 'It sends the signals that tell your phone where you are.') },
-    moon: { name: b('Дагуул', 'Moons'), color: '#e6dfd2', about: b('', '') },
+    moon: { name: b('Сар', 'Moon'), color: '#e6dfd2', about: b('', '') },
     craft: { name: b('Сансрын хөлөг', 'Spacecraft'), color: '#ff9b7a', about: b('', '') },
     bright: { name: b('Нүдээр харагддаг', 'Visible by eye'), color: '#9cc7ff', about: b('Тод дагуул, эсвэл пуужингийн үлдсэн хэсэг. Нарны гэрэл ойхоор нь нүдээр харж болно.', 'A bright satellite or a spent rocket. It shines by reflected sunlight, so you can see it by eye.') },
 };

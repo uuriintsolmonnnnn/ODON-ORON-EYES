@@ -24,7 +24,8 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 | Монгол тэнгэрийн домог, тайлбар | `lib/mongolSky.ts` |
 | Хиймэл дагуул | `lib/satellites.ts`, `app/api/satellites/` |
 | Судалгааны хуудас | `components/research/` |
-| Дагуулууд дээр буух хэсэг (текст, тоо) | `lib/moonSites.ts` |
+| Гаригуудын сарнууд үндсэн дэлгэц дээр | `components/engine/Moons.tsx`, `lib/moonOrbits.ts` |
+| Сарнууд дээр буух хэсэг (текст, тоо) | `lib/moonSites.ts` |
 | Сансрын хөлгийн хэлбэр | `lib/craft.ts`, `public/models/` |
 | Гараг дээр буух хэсэг | `components/surface/`, `lib/surface.ts` |
 | 3D дүрслэл | `components/engine/` |
