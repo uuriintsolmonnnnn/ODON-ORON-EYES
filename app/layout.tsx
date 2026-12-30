@@ -19,7 +19,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
     title: "ODON ORON EYES — Нарны аймаг бодит цагаар",
-    description: "Mongolia's Open Astronomy Data & Learning Platform — the Solar System in real time, with sky events for Ulaanbaatar.",
+    description: "A real-time 3D Solar System in Mongolian and English, with sky events for Ulaanbaatar.",
 };
 
 export default function RootLayout({

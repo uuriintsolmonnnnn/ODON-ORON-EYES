@@ -2,11 +2,28 @@
 
 A real-time 3D Solar System in Mongolian and English, made to bring space science to young people in Mongolia.
 
-**Live site:** https://odon-oron-eyes.vercel.app · **YouTube:** [The Cosmic Stickman](https://www.youtube.com/@TheCosmicStickman)
+**Live site:** https://odon-oron-eyes.com · **YouTube:** [The Cosmic Stickman](https://www.youtube.com/@TheCosmicStickman)
 
 ![Solar System view](public/stills/overview.jpg)
 
 **Монголоор:** Нарны аймгийг бодит цагийн байрлалаар нь 3D хэлбэрээр үзүүлдэг, монгол, англи хоёр хэлтэй сайт. Гараг бүр дээр бууж, алхаж, тэнгэрт удахгүй болох үзэгдлүүдийг харж болно.
+
+## Хаана юу байгаа вэ
+
+| Юу өөрчлөх вэ | Хаана |
+|---|---|
+| Сайтын монгол, англи үгс | `lib/i18n.ts` |
+| Гарагуудын мэдээлэл, хэмжээ, тоо | `lib/data.ts` |
+| Гараг дээр буух хэсэг | `components/surface/`, `lib/surface.ts` |
+| 3D дүрслэл | `components/engine/` |
+| Товч, цэс, самбар | `components/ui/` |
+| Өнгө, үсгийн ерөнхий загвар | `app/globals.css` |
+| Нийтлэгдсэн мэдээ | `content/posts.json` |
+| Зөвшөөрөл хүлээж буй ноорог | `content/drafts/` |
+| Гарагийн зураг | `public/textures/` |
+| Мэдээний зураг | `public/posts/` |
+
+`main` салбарт орсон өөрчлөлт автоматаар odon-oron-eyes.com дээр гарна.
 
 ## Run it
 
