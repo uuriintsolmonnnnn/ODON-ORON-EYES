@@ -31,7 +31,9 @@ const securityHeaders = [
 const nextConfig = {
     poweredByHeader: false,
     async headers() {
-        return [{ source: '/:path*', headers: securityHeaders }];
+        // pictures and models rarely change: keep them in the browser for a month
+        const keep = [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=31536000' }];
+        return [{ source: '/:path*', headers: securityHeaders }, { source: '/textures/:path*', headers: keep }, { source: '/models/:path*', headers: keep }];
     },
 };
 

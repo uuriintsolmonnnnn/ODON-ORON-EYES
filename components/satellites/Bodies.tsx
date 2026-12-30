@@ -2,8 +2,9 @@
 
 import { MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
-import { BackSide, AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { useGLTF } from '@react-three/drei';
+import { useSharpTexture } from '@/lib/texture';
+import { BackSide, AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { Mover, sunDir } from '@/lib/satellites';
 import { sunFrom, World } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
@@ -46,12 +47,12 @@ function useLump(file: string) {
     }, [scene]);
 }
 
-function Moon({ m, world, clock, geo, scale }: { m: Mover; world: World; clock: Clock; geo: BufferGeometry; scale: number }) {
-    const ref = useRef<Mesh>(null), tex = useTexture(`/textures/moons/${MOON_FILE[m.id]}.webp`), gl = useThree(s => s.gl), titan = m.id === '606';
+function Moon({ m, world, clock, geo, scale, near }: { m: Mover; world: World; clock: Clock; geo: BufferGeometry; scale: number; near: boolean }) {
+    const ref = useRef<Mesh>(null), tex = useSharpTexture(`/textures/moons/small/${MOON_FILE[m.id]}.webp`, `/textures/moons/${MOON_FILE[m.id]}.webp`, near), titan = m.id === '606';
     const mat = useMemo(() => {
-        tex.colorSpace = SRGBColorSpace; tex.anisotropy = gl.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
-        return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: tex }, sun: { value: new Vector3(1, 0, 0) }, gain: { value: GAIN[m.id] ?? 1 }, light: { value: 1 }, air: { value: new Color('#e8a860') }, k: { value: titan ? 0.6 : 0 } } });
-    }, [tex, gl, m, titan]);
+        return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: null }, sun: { value: new Vector3(1, 0, 0) }, gain: { value: GAIN[m.id] ?? 1 }, light: { value: 1 }, air: { value: new Color('#e8a860') }, k: { value: titan ? 0.6 : 0 } } });
+    }, [m, titan]);
+    mat.uniforms.map.value = tex;
     const t = useMemo(() => ({ p: new Vector3(), q: new Vector3(), up: new Vector3(), x: new Vector3(), z: new Vector3() }), []);
     useFrame(() => {
         const mesh = ref.current, w = new Date(clock.current); if (!mesh || !m.at(w, t.p) || !m.at(new Date(clock.current + 600_000), t.q)) return;
@@ -70,22 +71,26 @@ function Haze({ sun }: { sun: Vector3 }) {
     }), [sun]);
     return <mesh material={mat}><sphereGeometry args={[1.09, 48, 32]} /></mesh>;
 }
-const Lumpy = (p: { m: Mover; world: World; clock: Clock }) => <Moon {...p} geo={useLump(MOON_FILE[p.m.id])} scale={1 / SOLAR_SYSTEM_DATA[p.world.id].radiusKm} />;
+const Lumpy = (p: { m: Mover; world: World; clock: Clock; near: boolean }) => <Moon {...p} geo={useLump(MOON_FILE[p.m.id])} scale={1 / SOLAR_SYSTEM_DATA[p.world.id].radiusKm} />;
 
-export function Moons({ sats, world, clock }: { sats: Mover[]; world: World; clock: Clock }) {
+export function Moons({ sats, world, clock, selected }: { sats: Mover[]; world: World; clock: Clock; selected: Mover | null }) {
     const ball = useMemo(() => new SphereGeometry(1, 96, 64), []);
     return <>{sats.filter(m => m.group === 'moon' && MOON_FILE[m.id]).map(m => (
-        <Suspense key={m.id} fallback={null}>{world.id === 'mars' ? <Lumpy m={m} world={world} clock={clock} /> : <Moon m={m} world={world} clock={clock} geo={ball} scale={moonR(m, world)} />}</Suspense>
+        <Suspense key={m.id} fallback={null}>{world.id === 'mars' ? <Lumpy m={m} world={world} clock={clock} near={m === selected} /> : <Moon m={m} world={world} clock={clock} geo={ball} scale={moonR(m, world)} near={m === selected} />}</Suspense>
     ))}</>;
 }
 
 /* ---- Spacecraft ---- */
 
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), A = new Vector3(), S = new Vector3();
+const planes = new WeakMap<Mover, { t: number; n: Vector3 }>();
 /** How a craft stands: nose along its flight, top away from the planet. Juno points at the Sun and Earth; spent rockets tumble. */
 function stand(m: Mover, kind: string, when: number, world: World | null, p: Vector3, out: Matrix4) {
-    if (!m.at(new Date(when), p) || !m.at(new Date(when + 20_000), A)) return false;
-    Y.copy(p).normalize(); X.copy(A).sub(p); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z);
+    if (!m.at(new Date(when), p)) return false;
+    // the plane of the orbit hardly turns: work it out once a minute, not on every frame
+    let q = planes.get(m);
+    if (!q || Math.abs(when - q.t) > 60_000) { if (!m.at(new Date(when + 20_000), A)) return false; q = { t: when, n: A.clone().sub(p).cross(p).normalize() }; planes.set(m, q); }
+    Y.copy(p).normalize(); Z.copy(q.n); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y);
     if (kind === 'juno') { sunAt(world, new Date(when), Y); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); const a = when / 30_000 * Math.PI * 2; A.copy(X); X.multiplyScalar(Math.cos(a)).addScaledVector(Z, Math.sin(a)); Z.crossVectors(X, Y); }
     if (kind === 'rocket') { const a = when / 47_000 * Math.PI * 2 + Number(m.id) % 7; A.copy(X); X.multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); Y.crossVectors(Z, X); }
     out.makeBasis(X, Y, Z);

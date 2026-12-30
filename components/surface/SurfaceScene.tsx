@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
@@ -56,15 +56,23 @@ function polarGrid(rings: number, segs: number, r0: number, r1: number) {
     return g;
 }
 
-function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: number) => number }) {
+function Ground({ site, height, ready }: { site: SurfaceSite; height: (x: number, z: number) => number; ready: { current: boolean } }) {
     const t = site.terrain!;
-    const geo = useMemo(() => {
-        const g = polarGrid(220, 320, 0.6, 9000);
-        const p = g.attributes.position as BufferAttribute;
-        for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
-        g.computeVertexNormals();
-        return g;
-    }, [height]);
+    const [geo, setGeo] = useState<BufferGeometry | null>(null);
+    // 70 000 points: worked out in short turns, so the page never freezes
+    useEffect(() => {
+        let on = true;
+        (async () => {
+            const g = polarGrid(220, 320, 0.6, 9000), p = g.attributes.position as BufferAttribute; let last = performance.now();
+            for (let i = 0; i < p.count; i++) {
+                p.setY(i, height(p.getX(i), p.getZ(i)));
+                if (i % 256 === 0 && performance.now() - last > 9) { await new Promise(r => setTimeout(r)); if (!on) return; last = performance.now(); }
+            }
+            await new Promise(r => setTimeout(r)); if (!on) return;
+            g.computeVertexNormals(); ready.current = true; setGeo(g);
+        })();
+        return () => { on = false; };
+    }, [height, ready]);
     const mat = useMemo(() => {
         const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 });
         m.onBeforeCompile = (s) => {
@@ -81,8 +89,9 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
         };
         return m;
     }, [t]);
-    useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
-    return <mesh geometry={geo} material={mat} receiveShadow castShadow />;
+    useEffect(() => () => { geo?.dispose(); }, [geo]);
+    useEffect(() => () => { mat.dispose(); }, [mat]);
+    return geo && <mesh geometry={geo} material={mat} receiveShadow castShadow />;
 }
 
 /** A boulder: a sphere chipped by random planes, then roughened */
@@ -330,7 +339,7 @@ function makeFallU(site: SurfaceSite): FallU {
 
 /** Earth seen from the Moon: true angular size (1.9°), lit by the same Sun */
 function EarthInSky({ sun }: { sun: Vector3 }) {
-    const [map, clouds] = useTexture(['/textures/earth.jpg', '/textures/earth_clouds.png']);
+    const [map, clouds] = useTexture(['/textures/earth.webp', '/textures/earth_clouds.webp']);
     const ref = useRef<Object3D>(null);
     const dir = useMemo(() => new Vector3(...azEl(262, 27)), []);
     const mat = useMemo(() => new ShaderMaterial({
@@ -541,8 +550,8 @@ function Motes() {
 }
 
 /** First-person body: descent, looking, walking and jumping under the world's own gravity */
-function Walker({ site, height, ctl, instant }: {
-    site: SurfaceSite; height: (x: number, z: number) => number; ctl: SurfaceControls; instant: boolean;
+function Walker({ site, height, ctl, instant, ready }: {
+    ready: { current: boolean }; site: SurfaceSite; height: (x: number, z: number) => number; ctl: SurfaceControls; instant: boolean;
 }) {
     const camera = useThree(s => s.camera);
     const faster = Math.max(1, Math.round(2 * JUMP_SPEED / site.gravity / 13));   // on tiny moons a jump lasts for minutes
@@ -557,6 +566,7 @@ function Walker({ site, height, ctl, instant }: {
 
     useFrame((_, rawDt) => {
         // The first frames compile shaders and upload the terrain: wait behind the fade
+        if (!ready.current) return;        // the ground is still being worked out
         if (s.frames < 4) { s.frames++; if (s.frames === 4) ctl.onReady?.(); rawDt = 0; }
         // Even out small timing jitter so steady motion looks steady
         s.dt += (Math.min(rawDt, 0.1) - s.dt) * 0.25;
@@ -643,7 +653,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
     const sun = useMemo(() => new Vector3(...azEl(site.sun.az, site.sun.el)), [site]);
     const fall = useMemo(() => makeFallU(site), [site]);
     const height = useMemo(() => site.terrain ? makeHeight(site.terrain, site.radiusKm) : () => 0, [site]);
-    const rock = site.kind === 'rock';
+    const rock = site.kind === 'rock', ready = useRef(false);
 
     const prop = useMemo(() => {
         const [dx, , dz] = azEl(site.view.az + (site.id === 'mercury' || site.id === 'mars' ? 10 : 17), 0);
@@ -679,7 +689,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
 
     return (
         <>
-            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} />}
+            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} ready={ready} /> : <Faller site={site} ctl={ctl} fall={fall} />}
             <Suspense fallback={null}>
                 {site.id === 'saturn' ? <RingedSky site={site} sun={sun} fall={fall} /> : <Sky site={site} sun={sun} fall={fall} />}
                 {site.id === 'moon' && <EarthInSky sun={sun} />}
@@ -695,7 +705,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
                         shadow-camera-near={1} shadow-camera-far={420}
                     />
                     <hemisphereLight args={[site.fogKm ? site.sky.horizon : '#8a8a90', site.terrain!.colorB, site.fill]} />
-                    <Ground site={site} height={height} />
+                    <Ground site={site} height={height} ready={ready} />
                     <Rocks site={site} height={height} />
                     {site.terrain!.shrubs && <Shrubs count={site.terrain!.shrubs} seed={site.terrain!.seed} height={height} />}
                     {site.id === 'mars' && <Motes />}

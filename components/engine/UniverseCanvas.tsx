@@ -17,7 +17,7 @@ export default function UniverseCanvas() {
     // Rest the solar system while the visitor is standing on a planet
     const onSurface = useAppStore(s => s.landing?.phase === 'surface');
     return (
-        <div className="w-full h-full bg-black">
+        <div className="w-full h-full bg-black scene-in">
             <Canvas
                 frameloop={onSurface ? 'never' : 'always'}
                 dpr={[Math.min(1, sharp), sharp]}

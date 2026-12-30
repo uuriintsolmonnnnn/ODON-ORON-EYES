@@ -122,3 +122,8 @@ body {
 .sat-name { text-align: left; }
 .sat-other { font-size: 14px; color: rgba(255, 255, 255, .85); cursor: pointer; }
 .sat-other:hover { color: #fff; }
+
+/* A new scene comes up out of the dark, so nothing pops in half-loaded */
+@keyframes scene-in { from { opacity: 0 } to { opacity: 1 } }
+.scene-in { animation: scene-in 1.1s .15s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .scene-in { animation: none } }

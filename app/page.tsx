@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { HUD } from '@/components/ui/HUD';
 import { Intro } from '@/components/ui/Intro';
 
+import { BODY_ORDER } from '@/lib/data';
 import { accentOf } from '@/lib/bodies';
 import { useAppStore } from '@/lib/store';
 import { openingLang } from '@/lib/lang';
@@ -47,9 +48,21 @@ export default function Home() {
         if (moonParent(id)) { window.location.replace(`/satellites${window.location.search}`); return; }
         if (trip) actions.landOn(trip, { direct: true, trip: true });
         else if (id) actions.landOn(id, { direct: true });
-        else if (!q.has('explore')) actions.startIntro();   // /?explore goes straight to the planets
+        else {
+            const p = q.get('planet');                      // /?planet=saturn opens on that planet
+            if (p && BODY_ORDER.includes(p)) { actions.selectObject(p); if (q.get('moons') === 'all') setTimeout(() => actions.showMoons(2), 1800); }
+            else if (q.has('explore')) actions.selectObject(null);   // straight to the planets
+            else actions.startIntro();
+        }
         setReady(true);
+        return () => { const s = useAppStore.getState(); if (s.intro || s.landing) useAppStore.setState({ intro: false, landing: null }); };
     }, []);
+
+    // The address follows along, so that Back and shared links lead to the same planet
+    useEffect(() => {
+        if (!ready || intro || landing) return;
+        window.history.replaceState(null, '', selected ? `/?planet=${selected}` : '/?explore');
+    }, [ready, intro, landing, selected]);
 
     useEffect(() => {
         if (!ready) return;

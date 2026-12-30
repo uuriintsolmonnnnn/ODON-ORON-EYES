@@ -97,7 +97,7 @@ export function SkyBox() {
     const meshRef = useRef<Mesh>(null);
     const material = useMemo(() => {
         const tex = new CubeTextureLoader().setPath('/textures/milkyway/')
-            .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg']);
+            .load(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(f => f + '.webp'));
         tex.colorSpace = SRGBColorSpace;
         return new ShaderMaterial({
             uniforms: { sky: { value: tex }, rot: { value: skyRotation() }, brightness: { value: 0.9 } },

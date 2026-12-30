@@ -9,7 +9,7 @@ export const T = {
     from: { mn: 'Улаанбаатараас', en: 'From Ulaanbaatar' },
     look: { mn: 'Харах', en: 'Look' },
     noStories: { mn: 'Удахгүй нийтлэлүүд энд гарна.', en: 'Stories will appear here soon.' },
-    nothingTonight: { mn: 'Өнөө шөнө нүцгэн нүдээр харагдах гараг алга.', en: 'No bright planets up tonight.' },
+    nothingTonight: { mn: 'Өнөө шөнө нүцгэн нүдээр харагдах гариг алга.', en: 'No bright planets up tonight.' },
     watchVideos: { mn: 'Сансрын адал явдлыг видеогоор', en: 'Space adventures on video' },
     viewFromEarth: { mn: 'Дэлхийгээс харахад', en: 'As seen from Earth' },
     backLive: { mn: 'Одоо руу буцах', en: 'Back to now' },
@@ -91,7 +91,7 @@ export const T = {
     seeAll: { mn: 'Бүгдийг нь', en: 'All of them' }, seeBig: { mn: 'Томуудыг', en: 'The large ones' }, seeBoth: { mn: 'Хоёуланг нь харах', en: 'See both' },
     noMoons: { mn: 'Энэ гаригт сар байхгүй.', en: 'This planet has no moon.' },
     moreData: { mn: 'Илүү их өгөгдөл', en: 'More data' },
-    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Сарны тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
+    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гаригийн хүснэгт. Сарны тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
     distSun: { mn: 'Нараас', en: 'Distance to Sun' },
 } as const;
 

@@ -32,6 +32,12 @@ export interface Sat extends Mover { rec: SatRec }
 export const RE = 6378.137;
 const D = Math.PI / 180;
 
+/** Several parts of the scene ask for the same moment: work it out once */
+function once(f: (w: Date, o: Vector3) => Vector3 | null) {
+    let t = NaN, ok = false; const v = new Vector3();
+    return (w: Date, out = new Vector3()) => { const n = w.getTime(); if (n !== t) { ok = !!f(w, v); t = n; } return ok ? out.copy(v) : null; };
+}
+
 export function buildSats(rows: Record<string, string>[]): Sat[] {
     const out: Sat[] = [];
     for (const r of rows) {
@@ -39,7 +45,7 @@ export function buildSats(rows: Record<string, string>[]): Sat[] {
             const rec = json2satrec(r as never);
             if (rec.error) continue;
             const id = String(r.NORAD_CAT_ID), k = KNOWN[id], group = (r.group in GROUPS ? r.group : 'bright') as GroupId;
-            const sat: Sat = { id, group, rec, name: k?.name ?? b(r.OBJECT_NAME, r.OBJECT_NAME), about: k?.about ?? GROUPS[group].about, periodMin: 1440 / Number(r.MEAN_MOTION), at: (w, o) => eci(sat, w, o) };
+            const sat: Sat = { id, group, rec, name: k?.name ?? b(r.OBJECT_NAME, r.OBJECT_NAME), about: k?.about ?? GROUPS[group].about, periodMin: 1440 / Number(r.MEAN_MOTION), at: once((w, o) => eci(sat, w, o)) };
             out.push(sat);
         } catch { /* skip a broken row */ }
     }
@@ -117,6 +123,6 @@ export function passes(s: Sat, from: Date, hours = 72, want = 3): Pass[] {
 export function buildMovers(w: World, states: Record<string, State[]>): Mover[] {
     return w.list.filter(o => states[o.id]?.length).map(o => {
         const st = states[o.id], mid = st[Math.floor(st.length / 2)];
-        return { id: o.id, group: o.kind, name: o.name, about: o.about, size: o.size, label: true, states: st, periodMin: periodMin(mid, w.gm), at: (when: Date, out = new Vector3()) => track(st, w, when, out).out, from: (s: State, t: number) => track([s], w, new Date(t), new Vector3()).out };
+        return { id: o.id, group: o.kind, name: o.name, about: o.about, size: o.size, label: true, states: st, periodMin: periodMin(mid, w.gm), at: once((when, out) => track(st, w, when, out).out), from: (s: State, t: number) => track([s], w, new Date(t), new Vector3()).out };
     });
 }

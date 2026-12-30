@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, ThreeEvent } from '@react-three/fiber';
 import { Html, useTexture } from '@react-three/drei';
 import {
@@ -13,6 +13,8 @@ import { getPositions } from '@/lib/ephemeris';
 import { gmstDeg } from '@/lib/kepler';
 import { moonsOf, standOf } from '@/lib/moonOrbits';
 import { NAMES } from '@/lib/events';
+import { smallOf, useSharpTexture } from '@/lib/texture';
+import { overWords } from './words';
 import { createAtmosphereHalo, createAtmosphereRim, getGlowTexture } from '@/lib/shaders';
 
 const D2R = Math.PI / 180;
@@ -72,6 +74,10 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     const lang = useAppStore(s => s.lang);
 
     const isSun = body.id === 'sun';
+    // the sharp pictures of a world are fetched the first time someone goes there
+    const near = useAppStore(s => s.selectedObject === body.id || (body.id === 'earth' && s.intro) || (body.id === 'moon' && s.selectedObject === 'earth'));
+    const [visited, setVisited] = useState(near);
+    useEffect(() => { if (near) setVisited(true); }, [near]);
     const flat = body.flattening ?? 1;
     // Shared by the planet surface (ring shadow) and the ring (planet shadow)
     const shadowUniforms = useMemo<ShadowUniforms | null>(() => body.ring ? {
@@ -167,6 +173,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
                 const r = SOLAR_SYSTEM_DATA[selectedObject].radius;
                 if (segmentHitsSphere(cam.position, p, occ, r)) op = 0;
             }
+            if (op > 0 && overWords(p, cam, state.size, selectedObject)) op = 0;
             el.style.opacity = op.toFixed(3);
             el.style.pointerEvents = op > 0.3 ? 'auto' : 'none';
         }
@@ -184,11 +191,13 @@ export function Planet({ body }: { body: CelestialBodyData }) {
                 <group ref={(g) => { tiltRef.current = g; if (shadowUniforms) shadowUniforms.frame = g; }} rotation={exact ? undefined : [tiltRad, 0, 0]}>
                     <group ref={spinRef} scale={[1, flat, 1]}>
                         <Suspense fallback={<FallbackSphere body={body} onClick={onClick} />}>
-                            <Surface body={body} onClick={onClick} shadow={shadowUniforms} />
+                            {body.id === 'earth' && visited
+                                ? <Suspense fallback={<Surface body={body} onClick={onClick} shadow={null} sharp={false} />}><EarthSurface body={body} onClick={onClick} /></Suspense>
+                                : <Surface body={body} onClick={onClick} shadow={shadowUniforms} sharp={visited} />}
                         </Suspense>
                     </group>
 
-                    {body.cloudUrl && (
+                    {body.cloudUrl && visited && (
                         <Suspense fallback={null}>
                             <Clouds url={body.cloudUrl} radius={body.radius} meshRef={cloudsRef} />
                         </Suspense>
@@ -268,43 +277,32 @@ function FallbackSphere({ body, onClick }: { body: CelestialBodyData; onClick: C
     );
 }
 
-function Surface({ body, onClick, shadow }: { body: CelestialBodyData; onClick: ClickFn; shadow: ShadowUniforms | null }) {
-    const gl = useThree(s => s.gl);
-    const urls = useMemo(() => {
-        const u: Record<string, string> = { map: body.textureUrl! };
-        if (body.normalUrl) u.normal = body.normalUrl;
-        if (body.specularUrl) u.specular = body.specularUrl;
-        if (body.nightUrl) u.night = body.nightUrl;
-        return u;
-    }, [body]);
-    const tex = useTexture(urls) as Record<string, Texture>;
-    useSRGB(tex.map, gl.capabilities.getMaxAnisotropy());
-    useSRGB(tex.night, gl.capabilities.getMaxAnisotropy());
-    const normalScale = useMemo(() => new Vector2(0.85, -0.85), []);
+function Surface({ body, onClick, shadow, sharp }: { body: CelestialBodyData; onClick: ClickFn; shadow: ShadowUniforms | null; sharp: boolean }) {
+    const map = useSharpTexture(smallOf(body.textureUrl!), body.textureUrl!, sharp);
     const ringShadow = useMemo(() => shadow ? ringShadowOnPlanet(shadow) : undefined, [shadow]);
-
     return (
         <mesh onClick={onClick} {...hover} name={`body-${body.id}`}
             onBeforeRender={shadow ? (_r, _sc, camera) => updateShadowUniforms(shadow, camera) : undefined}>
             <sphereGeometry args={[body.radius, 128, 64]} />
-            {body.id === 'sun' ? (
-                <meshBasicMaterial map={tex.map} toneMapped={false} color="#fff2dd" />
-            ) : body.id === 'earth' ? (
-                <meshPhongMaterial
-                    map={tex.map}
-                    normalMap={tex.normal}
-                    normalScale={normalScale}
-                    specularMap={tex.specular}
-                    specular="#4a5a70"
-                    shininess={22}
-                    emissiveMap={tex.night}
-                    emissive="#ffcf8a"
-                    emissiveIntensity={tex.night ? 1.6 : 0}
-                    onBeforeCompile={nightLightsOnly}
-                />
-            ) : (
-                <meshStandardMaterial map={tex.map} roughness={0.95} metalness={0} onBeforeCompile={ringShadow} />
-            )}
+            {body.id === 'sun'
+                ? <meshBasicMaterial map={map} toneMapped={false} color="#fff2dd" />
+                : <meshStandardMaterial map={map} roughness={0.95} metalness={0} onBeforeCompile={ringShadow} />}
+        </mesh>
+    );
+}
+
+/** Earth up close: seas that glint, mountains, city lights at night */
+function EarthSurface({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {
+    const gl = useThree(s => s.gl);
+    const tex = useTexture({ map: body.textureUrl!, normal: body.normalUrl!, specular: body.specularUrl!, night: body.nightUrl! });
+    useSRGB(tex.map, gl.capabilities.getMaxAnisotropy());
+    useSRGB(tex.night, gl.capabilities.getMaxAnisotropy());
+    const normalScale = useMemo(() => new Vector2(0.85, -0.85), []);
+    return (
+        <mesh onClick={onClick} {...hover} name="body-earth">
+            <sphereGeometry args={[body.radius, 128, 64]} />
+            <meshPhongMaterial map={tex.map} normalMap={tex.normal} normalScale={normalScale} specularMap={tex.specular} specular="#4a5a70" shininess={22}
+                emissiveMap={tex.night} emissive="#ffcf8a" emissiveIntensity={1.6} onBeforeCompile={nightLightsOnly} />
         </mesh>
     );
 }

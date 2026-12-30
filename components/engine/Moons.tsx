@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, useTexture } from '@react-three/drei';
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Line, LineBasicMaterial, LineSegments, Matrix4, Mesh, PerspectiveCamera, Points, PointsMaterial, SRGBColorSpace, Vector3 } from 'three';
@@ -13,6 +14,7 @@ import { MOON_FILE } from '@/lib/moonFiles';
 import { moonAt, moonsOf, refreshMoons } from '@/lib/moonOrbits';
 import { Orbiter, WORLDS } from '@/lib/worlds';
 import { pxPerUnit } from './Planet';
+import { overWords } from './words';
 
 const MIN_PX = 4;                  // far away they stay visible as small discs
 const GAIN: Record<string, number> = { '401': 4, '402': 3 };
@@ -82,7 +84,7 @@ function Moon({ m, world }: { m: Orbiter; world: string }) {
         const l = new Line(g, new LineBasicMaterial({ color: '#cfd6e4', transparent: true, opacity: 0, depthWrite: false })); l.frustumCulled = false; return l;
     }, []);
     const drawn = useRef(NaN);
-    const open = () => { window.location.href = moonLink(world, m.id); };
+    const router = useRouter(), open = () => { document.body.style.cursor = 'auto'; router.push(moonLink(world, m.id)); };
 
     useFrame(({ camera, size }) => {
         const g = place.current; if (!g) return;
@@ -110,7 +112,8 @@ function Moon({ m, world }: { m: Orbiter; world: string }) {
         t.a.copy(g.position).sub(cam.position); t.b.copy(P).sub(cam.position);
         const k = Math.min(1, Math.max(0, t.b.dot(t.a) / t.a.lengthSq())), hid = t.a.multiplyScalar(k).distanceTo(t.b) < SOLAR_SYSTEM_DATA[world].radius;
         const tiny = t.p.length() * pxPerUnit(cam, size.height, cam.position.distanceTo(P)) < 34;       // squeezed against the planet
-        e.style.opacity = hid || landing || tiny ? '0' : '1'; e.style.pointerEvents = hid || landing || tiny ? 'none' : 'auto';
+        const out = hid || landing || tiny || overWords(g.position, cam, size, world);
+        e.style.opacity = out ? '0' : '1'; e.style.pointerEvents = out ? 'none' : 'auto';
     }, -2);
     return (
         <>
@@ -128,7 +131,7 @@ function Moon({ m, world }: { m: Orbiter; world: string }) {
 }
 
 function Ball({ m, meshRef, onClick }: { m: Orbiter; meshRef: React.RefObject<Mesh>; onClick: () => void }) {
-    const tex = useTexture(`/textures/moons/${MOON_FILE[m.id]}.webp`), gl = useThree(s => s.gl);
+    const tex = useTexture(`/textures/moons/small/${MOON_FILE[m.id]}.webp`), gl = useThree(s => s.gl);
     const color = useMemo(() => new Color(1, 1, 1).multiplyScalar(GAIN[m.id] ?? 1), [m]);
     if (tex.colorSpace !== SRGBColorSpace) { tex.colorSpace = SRGBColorSpace; tex.anisotropy = gl.capabilities.getMaxAnisotropy(); tex.needsUpdate = true; }
     return (

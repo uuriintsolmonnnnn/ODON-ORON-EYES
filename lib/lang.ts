@@ -10,7 +10,7 @@ const isLang = (v: string | null): v is Lang => v === 'mn' || v === 'en';
  */
 export function openingLang(query: URLSearchParams): Lang {
     const asked = query.get('lang');
-    if (isLang(asked)) return asked;
+    if (isLang(asked)) { rememberLang(asked); return asked; }
     try {
         const saved = window.localStorage.getItem(KEY);
         if (isLang(saved)) return saved;

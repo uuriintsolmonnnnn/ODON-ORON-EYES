@@ -54,3 +54,6 @@ function rows(id: string, r: Raw): [FactKey, Bi][] {
 }
 
 export const FACTS: Record<string, [FactKey, Bi][]> = Object.fromEntries(Object.entries(RAW).map(([id, r]) => [id, rows(id, r)]));
+
+/** Known moons, December 2026 (JPL Solar System Dynamics) */
+export const KNOWN_MOONS: Record<string, number> = { mars: 2, jupiter: 115, saturn: 293, uranus: 29, neptune: 16 };

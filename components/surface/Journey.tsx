@@ -138,7 +138,7 @@ const cleanMap = (t: Texture) => { t.anisotropy = 8; };
 
 function Planet({ site, sun, U }: { site: SurfaceSite; sun: Vector3; U: Record<string, { value: number }> }) {
     const T = TRIPS[site.id];
-    const files = ['/textures/' + T.tex, ...(site.id === 'earth' ? ['/textures/earth_clouds.png'] : [])];
+    const files = ['/textures/' + T.tex, ...(site.id === 'earth' ? ['/textures/earth_clouds.webp'] : [])];
     const tex = useTexture(files);
     const mat = useMemo(() => {
         tex.forEach(cleanMap);

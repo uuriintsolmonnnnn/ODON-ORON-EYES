@@ -53,7 +53,7 @@ export const WORLDS: Record<string, World> = {
         list: [
             moon('501', 'Ио', 'Io', 3643, 'Нарны аймгийн хамгийн галт уултай ертөнц. Хэдэн зуун галт уул нь оргилсоор байдаг.', 'The most volcanic world we know, with hundreds of active volcanoes.'),
             moon('502', 'Европа', 'Europa', 3122, 'Мөсөн царцдасын доор нь Дэлхийнхээс их устай далай байж магадгүй. Амьдрал хайх гол газруудын нэг.', 'Under its ice there may be an ocean with more water than all of Earth’s. One of the best places to look for life.'),
-            moon('503', 'Ганимед', 'Ganymede', 5262, 'Нарны аймгийн хамгийн том сар. Буд гарагаас ч том.', 'The largest moon of all, bigger than the planet Mercury.'),
+            moon('503', 'Ганимед', 'Ganymede', 5262, 'Нарны аймгийн хамгийн том сар. Буд гаригаас ч том.', 'The largest moon of all, bigger than the planet Mercury.'),
             moon('504', 'Каллисто', 'Callisto', 4821, 'Тогоогоор бүрхэгдсэн эртний гадаргуу нь бараг өөрчлөгдөөгүй.', 'Its ancient, cratered surface has hardly changed.'),
             craft('-61', 'Juno', 'Juno', 'NASA-гийн хөлөг, 2016 оноос. Сунасан тойргоор үүлэнд нь тулж ирээд буцаад холддог.', 'NASA’s orbiter, there since 2016. Its stretched orbit dives close to the clouds and swings far out again.'),
         ],

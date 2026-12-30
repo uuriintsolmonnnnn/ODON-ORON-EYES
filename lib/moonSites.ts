@@ -57,7 +57,7 @@ const ROWS: Record<string, Row> = {
     },
     ganymede: {
         parent: 'jupiter', name: b('Ганимед', 'Ganymede'), r: 2631.2, a: 1070400, g: 1.428, temp: b('Дунджаар −160 °C', '−160 °C on average'), air: b('Бараг байхгүй', 'Almost none'), place: b('Ховилтой мөсөн тал', 'A plain of grooved ice'),
-        fact: b('Буд гарагаас ч том. Өөрийн соронзон оронтой ганц сар тул туйлдаа туяарч байдаг.', 'Bigger than the planet Mercury, and the only moon with its own magnetic field, so it has auroras.'),
+        fact: b('Буд гаригаас ч том. Өөрийн соронзон оронтой ганц сар тул туйлдаа туяарч байдаг.', 'Bigger than the planet Mercury, and the only moon with its own magnetic field, so it has auroras.'),
         notes: [b('Бараан газар нь эртний царцдас, цайвар нь дараа нь гарсан шинэ мөс.', 'The dark ground is ancient crust, the bright ground is newer ice.'), b('Европын JUICE хөлөг 2034 онд энд тойрог замд орно.', 'Europe’s JUICE spacecraft will go into orbit here in 2034.')],
         ground: { colorA: '#7c756d', colorB: '#c4c0b9', rockColor: '#a9a59e', craters: 0.7, small: 0.35, mid: 16, mountains: 330, mountainStart: 1100, rocks: 700, pebbles: 0.6 },
     },

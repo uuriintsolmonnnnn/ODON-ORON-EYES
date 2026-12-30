@@ -84,7 +84,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         id: 'earth', kind: 'rock', au: 1, gravity: 9.81,
         place: { mn: 'Баянзаг, Өмнөговь', en: 'Bayanzag (Flaming Cliffs), Mongolia' },
         temp: { mn: 'Дэлхийн дундаж 15 °C', en: '15 °C on average worldwide' },
-        air: { mn: 'Амьсгалж болох ганц гараг', en: 'The only air you can breathe' },
+        air: { mn: 'Амьсгалж болох ганц гариг', en: 'The only air you can breathe' },
         fact: {
             mn: 'Буцаад гэртээ! 1923 онд эндээс олдсон үүрнүүд нь үлэг гүрвэл өндөглөдөг байсныг шинжлэх ухаанд нотолсон.',
             en: 'Home again! Nests found here in 1923 showed science that dinosaurs laid eggs.',

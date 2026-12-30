@@ -1,6 +1,7 @@
 /**
- * The small moons of the giant planets (public/data/moons.json, made by scripts/small-moons.py).
- * Their orbits are averages, so where each one is along its path is approximate.
+ * The small moons of the giant planets (public/data/moons.json, made by scripts/moons-from-horizons.py):
+ * the orbit each one was on, on 30 December 2026, from NASA/JPL Horizons. The pull of the Sun and of the
+ * other moons is left out after that, so places drift slowly from the truth.
  */
 import { useEffect, useState } from 'react';
 import { Matrix4, Quaternion, Vector3 } from 'three';
@@ -37,7 +38,7 @@ export function useSmallMoons(world: string) {
     return list;
 }
 /** How many moons we can draw, large and small */
-export const SMALL_COUNT: Record<string, number> = { jupiter: 76, saturn: 74, uranus: 23, neptune: 13 };
+export const SMALL_COUNT: Record<string, number> = { jupiter: 111, saturn: 285, uranus: 24, neptune: 15 };
 
 /** Point of the orbit at an eccentric anomaly, scene units from the planet */
 export function orbitPoint(m: Small, E: number, out: Vector3) {

@@ -10,6 +10,7 @@ import { equatorial } from '@/lib/horizon';
 import { starTint, useStars } from '@/lib/stars';
 import { bodyMatrix, sunFrom, World } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
+import { smallOf, useSharpTexture } from '@/lib/texture';
 import type { Lang } from '@/lib/store';
 import { craftR, Fleet, Hero, Light, moonR, Moons } from './Bodies';
 
@@ -18,7 +19,7 @@ interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<nu
 
 function Earth({ clock }: { clock: MutableRefObject<number> }) {
     const ref = useRef<Mesh>(null);
-    const [day, night, clouds] = useTexture(['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png']);
+    const [day, night, clouds] = useTexture(['/textures/earth.webp', '/textures/earth_lights.webp', '/textures/earth_clouds.webp']);
     const gl = useThree(s => s.gl);
     const mat = useMemo(() => {
         [day, night, clouds].forEach(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = gl.capabilities.getMaxAnisotropy(); t.needsUpdate = true; });
@@ -30,8 +31,8 @@ function Earth({ clock }: { clock: MutableRefObject<number> }) {
                 void main() {
                     vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float l = dot(N, sun), lit = smoothstep(-0.1, 0.25, l);
                     vec3 d = texture2D(day, vUv).rgb; float cl = texture2D(clouds, vUv).a;
-                    vec3 c = mix(d * 1.25, vec3(0.95), cl * 0.75) * (0.02 + 1.05 * lit * (0.35 + 0.65 * max(l, 0.0)));
-                    c += texture2D(night, vUv).rgb * vec3(1.0, 0.78, 0.5) * (1.0 - lit) * 1.5 + d * vec3(0.05, 0.07, 0.12) * (1.0 - lit);
+                    vec3 c = mix(d * 1.25, vec3(0.95), cl * 0.75) * (0.004 + 1.05 * lit * (0.35 + 0.65 * max(l, 0.0)));
+                    c += texture2D(night, vUv).rgb * vec3(1.0, 0.78, 0.5) * (1.0 - lit) * 1.5 + min(d, vec3(0.22)) * vec3(0.05, 0.07, 0.12) * (1.0 - lit);
                     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.5); c += vec3(0.28, 0.52, 1.0) * rim * (0.1 + 0.9 * smoothstep(-0.3, 0.5, l)) * 0.7;
                     gl_FragColor = vec4(c, 1.0);
                     #include <colorspace_fragment>
@@ -45,12 +46,11 @@ function Earth({ clock }: { clock: MutableRefObject<number> }) {
 /** Any other planet: real pole and spin, real sunlight */
 function Planet({ world, clock }: { world: World; clock: MutableRefObject<number> }) {
     const b = SOLAR_SYSTEM_DATA[world.id], ref = useRef<Mesh>(null), ring = b.ring;
-    const tex = useTexture(b.textureUrl!), gl = useThree(s => s.gl);
+    const tex = useSharpTexture(smallOf(b.textureUrl!), b.textureUrl!, true);
     const [mat, geo] = useMemo(() => {
-        tex.colorSpace = SRGBColorSpace; tex.anisotropy = gl.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
         const g = new SphereGeometry(1, 96, 64); g.scale(1, b.flattening ?? 1, 1); g.computeVertexNormals();
         return [new ShaderMaterial({
-            uniforms: { map: { value: tex }, sun: { value: new Vector3(1, 0, 0) }, air: { value: new Color(b.atmosphere?.color ?? '#000') }, k: { value: b.atmosphere ? 0.5 : 0 } },
+            uniforms: { map: { value: null as never }, sun: { value: new Vector3(1, 0, 0) }, air: { value: new Color(b.atmosphere?.color ?? '#000') }, k: { value: b.atmosphere ? 0.5 : 0 } },
             vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vP; void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
             fragmentShader: `uniform sampler2D map; uniform vec3 sun, air; uniform float k; varying vec2 vUv; varying vec3 vN; varying vec3 vP;
                 void main() { vec3 N = normalize(vN); float l = dot(N, sun), lit = smoothstep(-0.06, 0.18, l); vec3 c = texture2D(map, vUv).rgb * (0.045 + 1.15 * lit * (0.3 + 0.7 * max(l, 0.0)));
@@ -58,7 +58,8 @@ function Planet({ world, clock }: { world: World; clock: MutableRefObject<number
                 #include <colorspace_fragment>
                 }`,
         }), g];
-    }, [tex, gl, b]);
+    }, [b]);
+    mat.uniforms.map.value = tex as never;
     useFrame(() => {
         const w = new Date(clock.current); if (!ref.current) return;
         ref.current.matrixAutoUpdate = false; bodyMatrix(world, w, ref.current.matrix); ref.current.matrixWorldNeedsUpdate = true;
@@ -180,7 +181,9 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
             let y = (1 - q.y) / 2 * size.height - lift; const x = (q.x + 1) / 2 * size.width;
             // names that would cover each other step down a line
             if (taken) { for (let n = 0; n < 5 && taken.some(([a, b]) => Math.abs(a - x) < 90 && Math.abs(b - y) < 17); n++) y += 17; taken.push([x, y]); }
-            e.style.opacity = q.z < 1 ? '1' : '0'; e.style.pointerEvents = q.z < 1 && e.tagName === 'BUTTON' ? 'auto' : 'none';
+            // not over the menu or the panel
+            const on = q.z < 1 && y > 84 && (size.width < 768 ? y < size.height * 0.45 : x < size.width - PANEL_W - 20);
+            e.style.opacity = on ? '1' : '0'; e.style.pointerEvents = on && e.tagName === 'BUTTON' ? 'auto' : 'none';
             e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         };
         const taken: [number, number][] = [];
@@ -226,7 +229,13 @@ function Rig({ clock, selected, world, dive }: Pick<Props, 'clock' | 'selected' 
         const side = new Vector3().crossVectors(up, out).normalize(); if (side.dot(sun) < 0) side.negate();
         // a moon that shows us its night side from there is seen from the Sun's side instead
         const day = moon ? 0.22 + 1.5 * Math.max(0, Math.min(1, 0.25 - out.dot(sun))) : 0.35;
-        s.goal.copy(out).multiplyScalar(0.9).addScaledVector(sun, day).addScaledVector(side, moon ? 0.2 : 0.45).addScaledVector(up, moon ? 0.12 : 0.3).setLength((moon ? moonR(selected, world) * 5 : craftR(p) * 2.5) * (narrow ? 1.55 : 1));
+        if (moon && out.dot(sun) > -0.2) {
+            // look back at the planet: it stands beside its moon, on the side away from the panel
+            const turn = (k: number) => out.clone().applyAxisAngle(up, k), left = (g: Vector3) => g.clone().negate().cross(up).dot(out) > 0;
+            const a = narrow ? 0.12 : 0.36, g = turn(a);
+            s.goal.copy(left(g) ? g : turn(-a)).addScaledVector(up, narrow ? -0.22 : 0.06);
+        } else s.goal.copy(out).multiplyScalar(0.9).addScaledVector(sun, day).addScaledVector(side, moon ? 0.2 : 0.45).addScaledVector(up, moon ? 0.12 : 0.3);
+        s.goal.setLength((moon ? moonR(selected, world) * 5.6 : craftR(p) * 2.5) * (narrow ? 1.55 : 1));
     };
     const first = useRef(true);
     useEffect(() => { if (first.current) { first.current = false; if (!selected) return; } s.t = 0; s.long = 1.9; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); aim(window.innerWidth < 768); }, [selected]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -261,12 +270,12 @@ function Rig({ clock, selected, world, dive }: Pick<Props, 'clock' | 'selected' 
 export default function Globe(p: Props) {
     const host = useRef<HTMLDivElement | null>(null);
     return (
-        <div className="absolute inset-0 overflow-hidden bg-black">
+        <div className="absolute inset-0 overflow-hidden bg-black scene-in">
             <Canvas dpr={[1, 2]} camera={{ fov: 42, near: 0.05, far: 900 }} gl={{ antialias: true }}>
                 <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} />
                 <Light world={p.world} clock={p.clock} selected={p.selected} />
                 <Sky />{p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} /></Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} /></Suspense><Air clock={p.clock} /></>}
-                {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} />}
+                {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} />}
                 <Fleet sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} hidden={p.hidden} />
                 {p.selected && p.selected.group !== 'moon' && <Hero key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
                 <Swarm {...p} host={host} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { altAz, compass, findEvents, OBSERVER, SkyEvent } from '@/lib/events';
 import { dateToDays } from '@/lib/kepler';
@@ -72,7 +73,7 @@ export function LiveNow({ lang }: { lang: Lang }) {
     const cls = `group block w-full text-left py-2.5 md:py-0 ${focusRing}`;
     return (
         <ul className="mt-6 md:mt-9 md:pt-6 md:border-t border-white/20 grid md:grid-cols-3 md:gap-10 divide-y divide-white/15 md:divide-y-0 min-h-[190px] md:min-h-[104px] content-end md:content-start">
-            {items.map(x => <li key={x.href ?? "event"} className="ui-in">{x.href ? <a href={`${x.href}&lang=${lang}`} className={cls}>{body(x)}</a> : <button onClick={x.go} className={cls}>{body(x)}</button>}</li>)}
+            {items.map(x => <li key={x.href ?? "event"} className="ui-in">{x.href ? <Link href={x.href} className={cls}>{body(x)}</Link> : <button onClick={x.go} className={cls}>{body(x)}</button>}</li>)}
         </ul>
     );
 }

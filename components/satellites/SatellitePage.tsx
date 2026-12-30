@@ -16,6 +16,8 @@ import { Catch3D } from '@/components/ui/Catch3D';
 import { kindOf, NASA } from '@/lib/craft';
 import { moonParent } from '@/lib/moonSites';
 import { SURFACES } from '@/lib/surface';
+import Link from 'next/link';
+import { KNOWN_MOONS } from '@/lib/facts';
 import { startStates } from '@/lib/moonOrbits';
 import { MOON_FILE } from '@/lib/moonFiles';
 import { Lang, useAppStore } from '@/lib/store';
@@ -44,7 +46,7 @@ const T = {
     model: { mn: '3D загвар: NASA.', en: '3D model: NASA.' },
     trueSize: { mn: 'Хэмжээ, байрлал, гаригтаа харсан тал нь бодит.', en: 'Its size, place and the side that faces the planet are true.' },
     blank: { mn: 'Толигор саарал хэсгийг нь хараахан нэг ч хөлөг зурагласангүй.', en: 'No spacecraft has photographed the smooth grey part yet.' },
-    moons: { mn: 'Сарнууд', en: 'Moons' }, crafts: { mn: 'Хиймэл дагуулууд', en: 'Spacecraft' }, step: { mn: 'Буух', en: 'Land' },
+    moons: { mn: 'Сарнууд', en: 'Moons' }, bigMoons: { mn: 'Том сарнууд', en: 'Large moons' }, crafts: { mn: 'Хиймэл дагуулууд', en: 'Spacecraft' }, step: { mn: 'Буух', en: 'Land' },
     onMoon: { mn: 'Саран дээр буух', en: 'Land on the Moon' },
     onPlanet: { mn: 'Энэ гариг дээр буух', en: 'Land on this planet' }, onClouds: { mn: 'Энэ гаригийн үүл рүү унах', en: 'Fall into its clouds' },
     ub: { mn: 'Улаанбаатар', en: 'Ulaanbaatar' }, rate: { mn: 'Хугацааны хурд', en: 'Speed of time' }, now: { mn: 'Бодит цаг', en: 'Real time' },
@@ -101,6 +103,10 @@ export default function SatellitePage() {
         return () => cancelAnimationFrame(h);
     }, []);
 
+    useEffect(() => {
+        if (!at) return;
+        window.history.replaceState(null, '', ground ? `/satellites?land=${ground}` : `/satellites?at=${at}${id ? `&id=${id}` : ''}`);
+    }, [at, id, ground]);
     const landOn = useCallback((moon: string) => { setDive(true); setTimeout(() => { setGround(moon); setDive(false); }, 1500); }, []);
     const none = useMemo(() => new Set<string>(), []);
     const hidden = useMemo(() => open ? new Set<string>(ORDER.filter(g => g !== open)) : none, [open, none]);
@@ -123,11 +129,11 @@ export default function SatellitePage() {
                                     : !sats ? <p className="mt-6 text-[15px] text-white/65">{T.loading[lang]}…</p>
                                         : world ? (['moon', 'craft'] as const).map(g => { const list = sats.filter(s => s.group === g); return !list.length ? null : (
                                             <div key={g} className="mt-7">
-                                                <h2 className="pb-2 text-[17px]">{T[g === 'moon' ? 'moons' : 'crafts'][lang]}</h2>
+                                                <div className="pb-2 flex items-baseline justify-between gap-4"><h2 className="text-[17px]">{T[g === 'moon' ? (world.id === 'mars' ? 'moons' : 'bigMoons') : 'crafts'][lang]}</h2>{g === 'moon' && KNOWN_MOONS[world.id] > list.length && !flat && <Link href={`/?planet=${world.id}&moons=all`} className={`text-[14px] text-white/75 hover:text-white underline underline-offset-[5px] decoration-white/35 ${focusRing}`}>{lang === 'mn' ? `Бүх ${KNOWN_MOONS[world.id]} сар` : `All ${KNOWN_MOONS[world.id]} moons`}</Link>}</div>
                                                 <ul className="border-t border-white/15">{list.map(s => (
                                                     <li key={s.id} className="flex items-center border-b border-white/10">
                                                         <button onClick={() => setId(s.id)} className={`flex-1 min-w-0 h-[52px] flex items-center gap-3 text-left text-[16px] text-white/90 hover:text-white ${focusRing}`}>
-                                                            {g === 'moon' ? <span className="w-6 h-6 rounded-full shrink-0" style={{ backgroundImage: `radial-gradient(circle at 34% 34%, transparent 35%, rgba(0,0,0,.7) 95%), url(/textures/moons/${MOON_FILE[s.id]}.webp)`, backgroundSize: 'cover, 200% 100%', filter: world.id === 'mars' ? 'brightness(3.4)' : undefined }} /> : <span className="w-6 flex justify-center shrink-0"><span className="w-2.5 h-2.5 rounded-full" style={{ background: GROUPS.craft.color }} /></span>}
+                                                            {g === 'moon' ? <span className="w-6 h-6 rounded-full shrink-0" style={{ backgroundImage: `radial-gradient(circle at 34% 34%, transparent 35%, rgba(0,0,0,.7) 95%), url(/textures/moons/small/${MOON_FILE[s.id]}.webp)`, backgroundSize: 'cover, 200% 100%', filter: world.id === 'mars' ? 'brightness(3.4)' : undefined }} /> : <span className="w-6 flex justify-center shrink-0"><span className="w-2.5 h-2.5 rounded-full" style={{ background: GROUPS.craft.color }} /></span>}
                                                             {s.name[lang]}
                                                         </button>
                                                         {g === 'moon' && !flat && MOON_FILE[s.id] && <button onClick={() => { setId(s.id); setGround(MOON_FILE[s.id]); }} aria-label={`${s.name[lang]}: ${T.land[lang]}`} className={`h-9 px-4 rounded-full border border-white/25 text-[14px] text-white/90 hover:bg-white hover:text-black transition-colors ${focusRing}`}>{T.step[lang]}</button>}
@@ -145,7 +151,7 @@ export default function SatellitePage() {
                                                 </li>
                                             );
                                         })}</ul>}
-                                {world && !flat && <a href={`/?land=${world.id}`} className={`mt-6 h-11 inline-flex items-center gap-2 text-[15px] text-white/85 hover:text-white underline underline-offset-[6px] decoration-white/35 ${focusRing}`}>{T[world.id === 'moon' ? 'onMoon' : SURFACES[world.id].kind === 'rock' ? 'onPlanet' : 'onClouds'][lang]}</a>}
+                                {world && !flat && <Link href={`/?land=${world.id}`} className={`mt-6 h-11 inline-flex items-center gap-2 text-[15px] text-white/85 hover:text-white underline underline-offset-[6px] decoration-white/35 ${focusRing}`}>{T[world.id === 'moon' ? 'onMoon' : SURFACES[world.id].kind === 'rock' ? 'onPlanet' : 'onClouds'][lang]}</Link>}
                                 <p className="mt-5 text-[13px] leading-relaxed text-white/60">{(world ? T.sourceJpl : T.source)[lang]}</p>
                             </div>
                         )}

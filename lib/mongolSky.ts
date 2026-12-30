@@ -101,7 +101,7 @@ export const FIGURES: Figure[] = [
             'Зургаан ах дүү эрдэмд суралцаад хүчээ нийлүүлэн отгоноо, бас түүний хайртай гүнжийг авчирчээ. Гэвч гүнж хэнийх болох дээр маргалдав. Тэгэхэд гүнж бүгдээрээ од болъё гэсэн юм. Ах дүүс Мичид, гүнж Үүрийн цолмон болсон бөгөөд тэд хааяа л уулздаг. Өөр нэг домогт Мичид эртээд долоон од байсан гэдэг.',
             'Six brothers learned six powers and used them to bring home the youngest and the princess he loved. Then they quarrelled over who should marry her. Let us all become stars, she said. The brothers became Michid and she became the Morning Star, and they meet only now and then. Another legend says Michid once had seven stars.'),
         science: b(
-            'Домгийнх шиг тэд үнэхээр ах дүүс. Мянга гаруй од нэг үүлнээс 100 сая орчим жилийн өмнө төрсөн, одны хувьд нялх нас. Ихэнх хүн зургааг нь нүдээр тоолдог. Үүрийн цолмон буюу Сугар гараг заримдаа Мичдийн дэргэдүүр өнгөрдөг нь уулзалт нь юм. Малчид сар, Мичид хоёрын ойртох өдрөөр улирлыг тоолдог байв.',
+            'Домгийнх шиг тэд үнэхээр ах дүүс. Мянга гаруй од нэг үүлнээс 100 сая орчим жилийн өмнө төрсөн, одны хувьд нялх нас. Ихэнх хүн зургааг нь нүдээр тоолдог. Үүрийн цолмон буюу Сугар гариг заримдаа Мичдийн дэргэдүүр өнгөрдөг нь уулзалт нь юм. Малчид сар, Мичид хоёрын ойртох өдрөөр улирлыг тоолдог байв.',
             'As in the legend, they really are siblings: over a thousand stars born from one cloud about 100 million years ago, which is young for stars. Most people can count six by eye. Venus, the Morning Star, sometimes passes right beside them, and that is the meeting. Herders used to count the seasons by the nights when the Moon came close to Michid.'),
         source: [S.starsOfAsia, S.dulam, S.pleiades],
     },

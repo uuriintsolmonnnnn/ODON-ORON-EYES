@@ -1,8 +1,10 @@
 "use client";
 
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import type { Lang } from '@/lib/store';
+import { Lang, useAppStore } from '@/lib/store';
 import { openingLang, rememberLang } from '@/lib/lang';
 import { Mark } from './Mark';
 
@@ -19,7 +21,9 @@ export const PAGES = [
 /** Links to the other pages: in a row where there is room, behind a menu button where there is not */
 export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {
     const [open, setOpen] = useState(false);
-    const box = useRef<HTMLDivElement>(null);
+    const box = useRef<HTMLDivElement>(null), home = usePathname() === '/';
+    // already on the main screen: just open the planets
+    const click = (href: string) => (e: React.MouseEvent) => { setOpen(false); if (home && href.startsWith('/?')) { e.preventDefault(); const { intro, actions } = useAppStore.getState(); if (intro) actions.endIntro(); else actions.selectObject(null); } };
     useEffect(() => {
         if (!open) return;
         const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -30,17 +34,17 @@ export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {
     return (
         <>
             <nav className="hidden min-[1180px]:flex items-center gap-7" aria-label={lang === 'mn' ? 'Хуудсууд' : 'Pages'}>
-                {PAGES.map(p => <a key={p.href} href={p.href} aria-current={here === p.href ? 'page' : undefined} className={`h-11 flex items-center ${quiet} ${here === p.href ? '!text-white underline decoration-[var(--accent)] decoration-2 underline-offset-8' : ''}`}>{p.name[lang]}</a>)}
+                {PAGES.map(p => <Link key={p.href} href={p.href} onClick={click(p.href)} aria-current={here === p.href ? 'page' : undefined} className={`h-11 flex items-center ${quiet} ${here === p.href ? '!text-white underline decoration-[var(--accent)] decoration-2 underline-offset-8' : ''}`}>{p.name[lang]}</Link>)}
             </nav>
             <div ref={box} className="min-[1180px]:hidden order-last">
                 <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={lang === 'mn' ? 'Цэс' : 'Menu'} className={`-mr-2 w-11 h-11 flex items-center justify-center text-white/85 ${focusRing}`}>{open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}</button>
                 {open && (
                     <nav className="ui-in fixed inset-x-5 top-16 z-50 rounded-2xl bg-[#0c0e12] border border-white/10 p-2 sm:left-auto sm:w-80">
                         {PAGES.map(p => (
-                            <a key={p.href} href={p.href} aria-current={here === p.href ? 'page' : undefined} className="block rounded-xl px-4 py-3 hover:bg-white/[0.06]">
+                            <Link key={p.href} href={p.href} onClick={click(p.href)} aria-current={here === p.href ? 'page' : undefined} className="block rounded-xl px-4 py-3 hover:bg-white/[0.06]">
                                 <span className="block text-[17px] text-white">{p.name[lang]}</span>
                                 <span className="block text-[14px] text-white/65">{p.line[lang]}</span>
-                            </a>
+                            </Link>
                         ))}
                     </nav>
                 )}
@@ -61,10 +65,10 @@ export function useLang(): [Lang, () => void, boolean] {
 export function SiteHeader({ lang, toggle, here, children }: { lang: Lang; toggle: () => void; here: string; children?: ReactNode }) {
     return (
         <header className="relative z-20 flex items-center justify-between gap-4 px-5 md:px-12 pt-4 md:pt-7 pointer-events-none">
-            <a href="/?explore" className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focusRing}`}>
+            <Link href="/?explore" className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focusRing}`}>
                 <Mark />
                 <span className="font-title text-[15px] font-medium leading-none hidden min-[430px]:inline">Odon Oron Eyes</span>
-            </a>
+            </Link>
             <div className="pointer-events-auto flex items-center gap-5 md:gap-8">
                 <MenuLinks lang={lang} here={here} />
                 {children}
