@@ -32,7 +32,7 @@ function Earth({ clock }: { clock: MutableRefObject<number> }) {
                     vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float l = dot(N, sun), lit = smoothstep(-0.1, 0.25, l);
                     vec3 d = texture2D(day, vUv).rgb; float cl = texture2D(clouds, vUv).a;
                     vec3 c = mix(d * 1.25, vec3(0.95), cl * 0.75) * (0.004 + 1.05 * lit * (0.35 + 0.65 * max(l, 0.0)));
-                    c += texture2D(night, vUv).rgb * vec3(1.0, 0.78, 0.5) * (1.0 - lit) * 1.5 + min(d, vec3(0.22)) * vec3(0.05, 0.07, 0.12) * (1.0 - lit);
+                    c += texture2D(night, vUv).rgb * vec3(1.0, 0.78, 0.5) * (1.0 - lit) * 1.5 + min(d, vec3(0.07)) * vec3(0.05, 0.07, 0.12) * (1.0 - lit);
                     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.5); c += vec3(0.28, 0.52, 1.0) * rim * (0.1 + 0.9 * smoothstep(-0.3, 0.5, l)) * 0.7;
                     gl_FragColor = vec4(c, 1.0);
                     #include <colorspace_fragment>
