@@ -35,9 +35,9 @@ export function Intro() {
                 <h1 className="intro-2 mt-5 font-title font-extralight text-white leading-[1] tracking-[-0.035em] text-[clamp(2.9rem,7.6vw,7.25rem)]">Odon Oron Eyes</h1>
                 <div className="intro-3 mt-4 md:mt-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <p className="text-[18px] md:text-[21px] leading-relaxed text-white/85 max-w-[34rem]">{t(no3D ? 'introLineStill' : 'introLine', lang)}</p>
-                    <div className="flex items-center gap-5 md:gap-6 whitespace-nowrap">
-                        <button onClick={begin} className={primaryBtn}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>
-                        {!no3D && <button onClick={() => surprise(lang)} className="h-11 text-[16px] text-white/85 hover:text-white underline underline-offset-[6px] decoration-white/35 hover:decoration-white transition-colors">{t('surprise', lang)}</button>}
+                    <div className="flex items-center gap-4 md:gap-6 whitespace-nowrap">
+                        <button onClick={begin} className={`${primaryBtn} max-md:px-6`}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>
+                        {!no3D && <button onClick={() => surprise(lang)} className="h-11 text-[15px] md:text-[16px] text-white/85 hover:text-white underline underline-offset-[6px] decoration-white/35 hover:decoration-white transition-colors">{t('surprise', lang)}</button>}
                         <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className="hidden md:block h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors">{lang === 'mn' ? 'EN' : 'MN'}</button>
                     </div>
                 </div>
