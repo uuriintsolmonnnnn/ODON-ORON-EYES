@@ -24,6 +24,8 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 | Монгол тэнгэрийн домог, тайлбар | `lib/mongolSky.ts` |
 | Хиймэл дагуул | `lib/satellites.ts`, `app/api/satellites/` |
 | Судалгааны хуудас | `components/research/` |
+| Дагуулууд дээр буух хэсэг (текст, тоо) | `lib/moonSites.ts` |
+| Сансрын хөлгийн хэлбэр | `lib/craft.ts`, `public/models/` |
 | Гараг дээр буух хэсэг | `components/surface/`, `lib/surface.ts` |
 | 3D дүрслэл | `components/engine/` |
 | Товч, цэс, самбар | `components/ui/` |
@@ -77,6 +79,16 @@ npm run dev          # http://localhost:3000
 
 - Stars: Hipparcos (XHIP, Anderson & Francis 2012) via d3-celestial (BSD-3-Clause)
 - Satellites: CelesTrak GP data, propagated with satellite.js (MIT)
+- Moon and spacecraft positions: NASA/JPL Horizons
+- Spacecraft models (ISS, Hubble, Juno, MRO, LRO, Aqua, Suomi NPP, CubeSat): [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified for the web. The other spacecraft are simple shapes built in `lib/craft.ts`. All are drawn far larger than life.
+- Moon maps (`public/textures/moons/`, resized): [CelestiaContent](https://github.com/CelestiaProject/CelestiaContent), made from NASA/JPL/USGS spacecraft images
+  - Io: ItzImcool, AstroChara, Gerald Eichstädt, Jason Perry, John Rogers (CC BY 4.0)
+  - Ganymede, Phobos, Triton: Askaniy Anpilogov, with Björn Jónsson, Brian Swift, Phil Stooke (CC BY 3.0)
+  - Titan: Gordan Ugarković, Kevin M. Gill, ShadowDragon777, AstroChara (CC BY 4.0)
+  - Miranda, Ariel, Umbriel, Titania, Oberon: ItzImcool, Paul Schenk, Ted Stryk, Phil Stooke (CC BY-SA 4.0; the resized copies keep this licence)
+  - Deimos: Phil Stooke, NASA PDS (CC0)
+  - Europa: John van Vliet. Callisto: Askaniy after John van Vliet. Mimas, Enceladus, Tethys, Dione, Rhea, Iapetus: after Paul Schenk and Björn Jónsson (part of CelestiaContent)
+- Shapes of Phobos and Deimos: Ernst et al. 2023, [doi:10.1186/s40623-023-01814-7](https://doi.org/10.1186/s40623-023-01814-7) (CC BY 4.0), simplified
 - Planet facts: NASA NSSDC Planetary Fact Sheets
 - Research: ASAS-SN, TESS, Gaia and ZTF public data
 - Legends: sources are listed next to each story in `lib/mongolSky.ts`
