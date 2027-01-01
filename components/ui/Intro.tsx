@@ -33,7 +33,7 @@ export function Intro() {
     const other = lang === 'mn' ? 'en' : 'mn';
     const ready = useBoot(s => s.map && s.close), [late, setLate] = useState(false), left = useRef(false);
     // The Earth comes out of the dark once everything is in place, or after a few seconds on a slow line
-    useEffect(() => { const h = setTimeout(() => setLate(true), 7000); return () => clearTimeout(h); }, []);
+    useEffect(() => { const h = setTimeout(() => setLate(true), 4500); return () => clearTimeout(h); }, []);
     const lit = ready || late || no3D;
     const leave = (then?: () => void) => { if (left.current) return; left.current = true; behindCurtain(() => { actions.endIntro(); then?.(); }); };
     useEffect(() => {
@@ -45,7 +45,7 @@ export function Intro() {
     const card = `group flex flex-col justify-start h-full w-full text-left pt-4 border-t border-white/25 hover:border-[#ffe3b4] transition-colors duration-500 ${focusRing}`;
     return (
         <div className="absolute inset-0 z-20 overflow-hidden">
-            <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-[1800ms] ease-out ${lit ? 'opacity-0' : 'opacity-100'}`} />
+            <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-[1200ms] ease-out ${lit ? 'opacity-0' : 'opacity-100'}`} />
             <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(0deg, rgba(2,3,6,.93), rgba(2,3,6,.72) 32%, rgba(2,3,6,.05) 66%, rgba(2,3,6,.3))' }} />
 
             <div className="absolute inset-0 flex flex-col justify-end pb-5 md:pb-8">

@@ -357,7 +357,14 @@ function Ready({ busy }: { busy: MutableRefObject<boolean> }) {
         out.forEach(o => { o.frustumCulled = false; }); return out;
     }, []);
     useFrame(() => { if (ref.current && ++n.current > 3) ref.current.visible = false; });
-    useEffect(() => { void prime(gl, window.innerWidth < 768 ? ['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png'] : [...['jupiter', 'saturn', 'mars', 'uranus', 'neptune'].map(k => mapOf(SOLAR_SYSTEM_DATA[k].textureUrl!)), '/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png', '/textures/saturn_rings.png'], () => busy.current || flying.now).then(() => useBoot.setState({ close: true })); }, [gl, busy]);
+    useEffect(() => {
+        const wait = () => busy.current || flying.now, far = ['jupiter', 'saturn', 'mars', 'uranus', 'neptune'].map(k => mapOf(SOLAR_SYSTEM_DATA[k].textureUrl!));
+        // In the dark: the programs and the Earth. The other planets follow quietly while people read.
+        void prime(gl, ['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png'], () => false, 30).then(() => {
+            useBoot.setState({ close: true });
+            if (window.innerWidth >= 768) setTimeout(() => void prime(gl, [...far, '/textures/saturn_rings.png'], wait, 220), 900);
+        });
+    }, [gl, busy]);
     return <group ref={ref} scale={1e-6}>{parts.map((o, i) => <primitive key={i} object={o} />)}</group>;
 }
 

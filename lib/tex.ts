@@ -6,7 +6,7 @@ import { CubeTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, SRGB
 
 // Pictures become available one after another, never all in the same frame
 let turn: Promise<void> = Promise.resolve();
-const inTurn = () => (turn = turn.then(() => new Promise<void>(r => setTimeout(r, 45))));
+const inTurn = () => (turn = turn.then(() => new Promise<void>(r => setTimeout(r, 16))));
 
 interface Slot { p: Promise<Texture>; t?: Texture; e?: unknown }
 const slots = new Map<string, Slot>();
@@ -56,12 +56,12 @@ export function useTex(urls: (string | [string, number])[], raw?: boolean): Text
 
 const pause = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Hands pictures to the graphics chip ahead of time, one by one, while nothing else is going on */
-export async function prime(gl: WebGLRenderer, urls: (string | [string, number])[], busy: () => boolean) {
+export async function prime(gl: WebGLRenderer, urls: (string | [string, number])[], busy: () => boolean, rest = 90) {
     for (const u of urls) {
         const [url, w] = typeof u === 'string' ? [u, undefined] : u, t = await loadTex(url, w).catch(() => null);
         while (busy()) await pause(200);
         if (t) gl.initTexture(t);
-        await pause(90);
+        await pause(rest);
     }
 }
 /** The size at which a planet's picture is used outside a landing */
