@@ -2,8 +2,9 @@
 
 import { MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
-import { BackSide, AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { useGLTF } from '@react-three/drei';
+import { loadTex, useTex } from '@/lib/tex';
+import { BackSide, AdditiveBlending, Box3, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderMaterial, SphereGeometry, Texture, Vector3 } from 'three';
 import { Mover, sunDir } from '@/lib/satellites';
 import { sunFrom, World } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
@@ -33,6 +34,8 @@ const FRAG = `uniform sampler2D map; uniform vec3 sun, air; uniform float gain, 
     #include <colorspace_fragment>
     }`;
 
+export const moonMaterial = (map: Texture, gain: number, titan: boolean) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: map }, sun: { value: new Vector3(1, 0, 0) }, gain: { value: gain }, light: { value: 1 }, air: { value: new Color('#e8a860') }, k: { value: titan ? 0.6 : 0 } } });
+
 /** The real, lumpy shapes measured by spacecraft (Ernst et al. 2023), in km */
 function useLump(file: string) {
     const { scene } = useGLTF(`/models/${file}.glb`, false, false);
@@ -46,12 +49,11 @@ function useLump(file: string) {
     }, [scene]);
 }
 
-function Moon({ m, world, clock, geo, scale }: { m: Mover; world: World; clock: Clock; geo: BufferGeometry; scale: number }) {
-    const ref = useRef<Mesh>(null), tex = useTexture(`/textures/moons/${MOON_FILE[m.id]}.webp`), gl = useThree(s => s.gl), titan = m.id === '606';
-    const mat = useMemo(() => {
-        tex.colorSpace = SRGBColorSpace; tex.anisotropy = gl.capabilities.getMaxAnisotropy(); tex.needsUpdate = true;
-        return new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: tex }, sun: { value: new Vector3(1, 0, 0) }, gain: { value: GAIN[m.id] ?? 1 }, light: { value: 1 }, air: { value: new Color('#e8a860') }, k: { value: titan ? 0.6 : 0 } } });
-    }, [tex, gl, m, titan]);
+function Moon({ m, world, clock, geo, scale, near }: { m: Mover; world: World; clock: Clock; geo: BufferGeometry; scale: number; /** looked at from close by */ near: boolean }) {
+    const url = `/textures/moons/${MOON_FILE[m.id]}.webp`, ref = useRef<Mesh>(null), [tex] = useTex([[url, 512]]), gl = useThree(s => s.gl), titan = m.id === '606';
+    const mat = useMemo(() => moonMaterial(tex, GAIN[m.id] ?? 1, titan), [tex, m, titan]);
+    // from afar a small picture is enough; the sharp one comes when the moon is chosen
+    useEffect(() => { if (!near) return; let on = true; loadTex(url).then(t => { if (!on) return; gl.initTexture(t); mat.uniforms.map.value = t; }).catch(() => { /* keeps the small one */ }); return () => { on = false; }; }, [near, url, gl, mat]);
     const t = useMemo(() => ({ p: new Vector3(), q: new Vector3(), up: new Vector3(), x: new Vector3(), z: new Vector3() }), []);
     useFrame(() => {
         const mesh = ref.current, w = new Date(clock.current); if (!mesh || !m.at(w, t.p) || !m.at(new Date(clock.current + 600_000), t.q)) return;
@@ -70,7 +72,7 @@ function Haze({ sun }: { sun: Vector3 }) {
     }), [sun]);
     return <mesh material={mat}><sphereGeometry args={[1.09, 48, 32]} /></mesh>;
 }
-const Lumpy = (p: { m: Mover; world: World; clock: Clock }) => <Moon {...p} geo={useLump(MOON_FILE[p.m.id])} scale={1 / SOLAR_SYSTEM_DATA[p.world.id].radiusKm} />;
+const Lumpy = (p: { m: Mover; world: World; clock: Clock; near: boolean }) => <Moon {...p} geo={useLump(MOON_FILE[p.m.id])} scale={1 / SOLAR_SYSTEM_DATA[p.world.id].radiusKm} />;
 
 /** One of the small moons, close up. Most were never photographed, so this is only a rock of the right size. */
 export function SmallMoon({ m, world, clock }: { m: Mover; world: World; clock: Clock }) {
@@ -103,10 +105,10 @@ export function SmallMoon({ m, world, clock }: { m: Mover; world: World; clock: 
 /** 0 → 1 after the planet has taken its place: then its company appears, step by step */
 export const reveal = { value: 1 };
 
-export function Moons({ sats, world, clock }: { sats: Mover[]; world: World; clock: Clock }) {
+export function Moons({ sats, world, clock, selected }: { sats: Mover[]; world: World; clock: Clock; selected: Mover | null }) {
     const ball = useMemo(() => new SphereGeometry(1, 96, 64), []);
     return <>{sats.filter(m => m.group === 'moon' && MOON_FILE[m.id]).map(m => (
-        <Suspense key={m.id} fallback={null}>{world.id === 'mars' ? <Lumpy m={m} world={world} clock={clock} /> : <Moon m={m} world={world} clock={clock} geo={ball} scale={moonR(m, world)} />}</Suspense>
+        <Suspense key={m.id} fallback={null}>{world.id === 'mars' ? <Lumpy m={m} world={world} clock={clock} near={m === selected} /> : <Moon m={m} world={world} clock={clock} geo={ball} scale={moonR(m, world)} near={m === selected} />}</Suspense>
     ))}</>;
 }
 

@@ -1,11 +1,12 @@
 "use client";
 
 import { Suspense, useMemo, useRef } from 'react';
-import { useFrame, useThree, ThreeEvent } from '@react-three/fiber';
-import { Html, useTexture } from '@react-three/drei';
+import { useFrame, ThreeEvent } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import { mapOf, useTex } from '@/lib/tex';
 import {
     AdditiveBlending, DoubleSide, Group, Matrix4, Mesh, PerspectiveCamera, RingGeometry, Sprite,
-    SRGBColorSpace, Texture, Vector3,
+    Vector3,
 } from 'three';
 import { useAppStore } from '@/lib/store';
 import { CelestialBodyData, RingData, SOLAR_SYSTEM_DATA } from '@/lib/data';
@@ -45,14 +46,6 @@ function segmentHitsSphere(a: Vector3, b: Vector3, c: Vector3, r: number) {
 /** Pixels per scene unit at a given distance from the camera */
 export function pxPerUnit(camera: PerspectiveCamera, viewportH: number, dist: number) {
     return viewportH / (2 * Math.max(dist, 1e-9) * Math.tan((camera.fov * D2R) / 2));
-}
-
-function asSRGB(tex: Texture | undefined, anisotropy: number) {
-    if (tex && tex.colorSpace !== SRGBColorSpace) {
-        tex.colorSpace = SRGBColorSpace;
-        tex.anisotropy = anisotropy;
-        tex.needsUpdate = true;
-    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -254,12 +247,11 @@ function FallbackSphere({ body, onClick }: { body: CelestialBodyData; onClick: C
 
 /** Same materials as the close view, so the two look alike when one takes over from the other */
 function Surface({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {
-    const gl = useThree(s => s.gl), ref = useRef<Mesh>(null), earth = body.id === 'earth', sun = body.id === 'sun', ring = body.ring?.textureUrl;
-    const [a, b2, c] = useTexture(earth ? [body.textureUrl!, '/textures/earth_lights.png', '/textures/earth_clouds.png'] : [body.textureUrl!, ring ?? body.textureUrl!, body.textureUrl!]);
+    const ref = useRef<Mesh>(null), earth = body.id === 'earth', sun = body.id === 'sun', ring = body.ring?.textureUrl;
+    const [a, b2, c] = useTex(earth ? [body.textureUrl!, '/textures/earth_lights.png', '/textures/earth_clouds.png'] : [mapOf(body.textureUrl!), ring ?? mapOf(body.textureUrl!), mapOf(body.textureUrl!)]);
     const mat = useMemo(() => {
-        [a, b2, c].forEach(t => asSRGB(t, gl.capabilities.getMaxAnisotropy()));
         return sun ? null : earth ? earthMaterial(a, b2, c) : planetMaterial(a, body, body.radius, ring ? b2 : null);
-    }, [a, b2, c, gl, sun, earth, body, ring]);
+    }, [a, b2, c, sun, earth, body, ring]);
     useFrame(() => { if (mat) mat.uniforms.sun.value.copy(getPositions(useAppStore.getState().time)[body.id]).negate().normalize(); });
     return (
         <mesh ref={ref} onClick={onClick} {...hover} name={`body-${body.id}`} material={mat ?? undefined}>
@@ -311,8 +303,7 @@ function useRingGeometry(inner: number, outer: number, outerAtTop = false) {
 }
 
 function TexturedRing({ ring, body }: { ring: RingData; body: CelestialBodyData }) {
-    const gl = useThree(s => s.gl), geo = useRingGeometry(ring.innerRadius, ring.outerRadius, ring.textureOuterAtTop), tex = useTexture(ring.textureUrl!);
-    asSRGB(tex, gl.capabilities.getMaxAnisotropy());
+    const geo = useRingGeometry(ring.innerRadius, ring.outerRadius, ring.textureOuterAtTop), [tex] = useTex([ring.textureUrl!]);
     const mat = useMemo(() => ringMaterial(tex, ring.opacity ?? 1, body.radius), [tex, ring, body]);
     useFrame(() => { mat.uniforms.sun.value.copy(getPositions(useAppStore.getState().time)[body.id]).negate().normalize(); });
     return <mesh geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} />;

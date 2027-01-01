@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
+import { useTex } from '@/lib/tex';
 import {
     BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, FogExp2, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh,
     MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
@@ -343,7 +343,7 @@ function makeFallU(site: SurfaceSite): FallU {
 
 /** Earth seen from the Moon: true angular size (1.9°), lit by the same Sun */
 function EarthInSky({ sun }: { sun: Vector3 }) {
-    const [map, clouds] = useTexture(['/textures/earth.jpg', '/textures/earth_clouds.png']);
+    const [map, clouds] = useTex(['/textures/earth.jpg', '/textures/earth_clouds.png'], true);
     const ref = useRef<Object3D>(null);
     const dir = useMemo(() => new Vector3(...azEl(262, 27)), []);
     const mat = useMemo(() => new ShaderMaterial({
@@ -364,7 +364,7 @@ function EarthInSky({ sun }: { sun: Vector3 }) {
 /** The planet a moon circles: true width, lit by the same Sun, its bands and rings lying the right way */
 function PlanetInSky({ planet, sun }: { planet: NonNullable<SurfaceSite['planet']>; sun: Vector3 }) {
     const b = SOLAR_SYSTEM_DATA[planet.id], ring = b.ring?.textureUrl ? b.ring : null;
-    const [map, rings] = useTexture([b.textureUrl!, ring?.textureUrl ?? b.textureUrl!]);
+    const [map] = useTex([b.textureUrl!], true), [rings] = useTex([ring?.textureUrl ?? '/textures/uranus_rings.png']);
     const ref = useRef<Group>(null), FAR = 14000, R = FAR * Math.sin(MathUtils.degToRad(planet.deg / 2));
     const dir = useMemo(() => new Vector3(...azEl(180, planet.el)), [planet]);
     const turn = useMemo(() => {
@@ -384,7 +384,6 @@ function PlanetInSky({ planet, sun }: { planet: NonNullable<SurfaceSite['planet'
     }), [map, sun, b]);
     const ringGeo = useMemo(() => {
         if (!ring) return null;
-        rings.colorSpace = SRGBColorSpace; rings.needsUpdate = true;
         const a = ring.innerRadius / b.radius, z = ring.outerRadius / b.radius, g = new RingGeometry(a, z, 180, 1), p = g.attributes.position, uv = g.attributes.uv, v = new Vector3();
         for (let i = 0; i < p.count; i++) { const t = (v.fromBufferAttribute(p, i).length() - a) / (z - a); uv.setXY(i, t, ring.textureOuterAtTop ? t : 1 - t); }
         return g;
@@ -452,7 +451,7 @@ function Sky({ site, sun, fall, ringMap }: { site: SurfaceSite; sun: Vector3; fa
 }
 
 function RingedSky({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: FallU }) {
-    const tex = useTexture('/textures/saturn_rings.png');
+    const [tex] = useTex(['/textures/saturn_rings.png']);
     if (tex.colorSpace !== SRGBColorSpace) { tex.colorSpace = SRGBColorSpace; tex.needsUpdate = true; }
     return <Sky site={site} sun={sun} fall={fall} ringMap={tex} />;
 }

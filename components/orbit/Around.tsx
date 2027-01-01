@@ -34,7 +34,7 @@ export function Around({ id, lang }: { id: string; lang: Lang }) {
             <div className="mb-3 min-h-5 text-[14px] text-white/65 flex flex-wrap items-center gap-x-5 gap-y-1">
                 {failed ? <span>{T.failed[lang]}<button onClick={() => load(id)} className={`ml-3 underline underline-offset-4 text-white ${focusRing}`}>{T.retry[lang]}</button></span> : !movers ? T.loading[lang] : <>
                     {(earth || large.length > 0) && <span className="flex items-center gap-2"><span className="w-5 h-[2px] rounded bg-[#8fb4ff]" />{T.moons[lang]}</span>}
-                    {crafts && <span className="flex items-center gap-2"><span className="w-5 h-[2px] rounded bg-[#ffa163]" />{T.craft[lang]}</span>}
+                    {crafts && <span className="flex items-center gap-2"><span className="w-5 h-[2px] rounded bg-[#efe2c4]" />{T.craft[lang]}</span>}
                 </>}
             </div>
             {!wide && <div className="flex md:flex-wrap gap-2 -mx-5 px-5 md:mx-0 md:px-0 overflow-x-auto no-bar">

@@ -1,9 +1,11 @@
 "use client";
 
-import { ElementRef, MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
+import { ElementRef, MutableRefObject, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useTexture } from '@react-three/drei';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, LineSegments, Mesh, PerspectiveCamera, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { mapOf, prime, useTex } from '@/lib/tex';
+import { frameBounds } from '@/lib/quality';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, Group, InstancedMesh, Line, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Points, RingGeometry, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { gstime } from 'satellite.js';
 import { GROUPS, Mover, observer, sunDir } from '@/lib/satellites';
 import { equatorial } from '@/lib/horizon';
@@ -13,10 +15,10 @@ import { airMaterial, earthMaterial, homeView, planetMaterial, ringMaterial, toC
 import { flying, viewFrom } from '@/components/engine/CameraRig';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import type { Lang } from '@/lib/store';
-import { craftR, Fleet, Hero, Light, moonR, Moons, reveal, SmallMoon } from './Bodies';
+import { craftR, Fleet, Hero, Light, moonMaterial, moonR, Moons, reveal, SmallMoon } from './Bodies';
 
 /** One colour for the paths of moons, another for everything people have launched */
-export const PATH = { moon: '#8fb4ff', craft: '#ffa163' };
+export const PATH = { moon: '#8fb4ff', craft: '#efe2c4' };
 /** label boxes already used this frame; positions of the small moons, for clicking */
 const boxes: [number, number][] = [];
 const spots = { list: [] as Mover[], at: new Float32Array(0) };
@@ -25,12 +27,8 @@ interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<nu
 
 function Earth({ clock }: { clock: MutableRefObject<number> }) {
     const ref = useRef<Mesh>(null);
-    const [day, night, clouds] = useTexture(['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png']);
-    const gl = useThree(s => s.gl);
-    const mat = useMemo(() => {
-        [day, night, clouds].forEach(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = gl.capabilities.getMaxAnisotropy(); t.needsUpdate = true; });
-        return earthMaterial(day, night, clouds);
-    }, [day, night, clouds, gl]);
+    const [day, night, clouds] = useTex(['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png']);
+    const mat = useMemo(() => earthMaterial(day, night, clouds), [day, night, clouds]);
     useFrame(() => { const w = new Date(clock.current); if (ref.current) ref.current.rotation.y = gstime(w); sunDir(w, mat.uniforms.sun.value); });
     return <mesh ref={ref} material={mat}><sphereGeometry args={[1, 96, 64]} /></mesh>;
 }
@@ -38,12 +36,11 @@ function Earth({ clock }: { clock: MutableRefObject<number> }) {
 /** Any other planet: real pole and spin, real sunlight */
 function Planet({ world, clock }: { world: World; clock: MutableRefObject<number> }) {
     const b = SOLAR_SYSTEM_DATA[world.id], ref = useRef<Mesh>(null), ring = b.ring?.textureUrl ? b.ring : null;
-    const [tex, rings] = useTexture([b.textureUrl!, ring?.textureUrl ?? b.textureUrl!]), gl = useThree(s => s.gl);
+    const [tex, rings] = useTex([mapOf(b.textureUrl!), ring?.textureUrl ?? mapOf(b.textureUrl!)]);
     const [mat, geo] = useMemo(() => {
-        [tex, rings].forEach(t => { if (t.colorSpace !== SRGBColorSpace) { t.colorSpace = SRGBColorSpace; t.anisotropy = gl.capabilities.getMaxAnisotropy(); t.needsUpdate = true; } });
         const g = new SphereGeometry(1, 96, 64); g.scale(1, b.flattening ?? 1, 1); g.computeVertexNormals();
         return [planetMaterial(tex, b, 1, ring ? rings : null), g];
-    }, [tex, rings, ring, gl, b]);
+    }, [tex, rings, ring, b]);
     const [ringMat, ringGeo] = useMemo(() => {
         if (!ring) return [null, null];
         const inner = ring.innerRadius / b.radius, outer = ring.outerRadius / b.radius, g = new RingGeometry(inner, outer, 160, 1), p = g.attributes.position, uv = g.attributes.uv, v = new Vector3();
@@ -239,12 +236,13 @@ function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Pr
     useEffect(() => { if (dive) { s.t = 0; s.long = 1.5; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); s.goal.copy(s.off).setLength(moonR(selected!, world!) * 1.04); } }, [dive]);   // eslint-disable-line react-hooks/exhaustive-deps
     useFrame(({ size }, dt) => {
         const cam = camera as PerspectiveCamera, narrow = size.width < 768, k = 1 - Math.exp(-Math.min(dt, 0.1) * 2.5), c = controls.current, w = new Date(clock.current);
+        const mine = enter && flying.id === (world?.id ?? 'earth');          // not when the map is already on its way to another planet
         if (!began.current) {
             began.current = true;
             s.home.copy(homeView(world?.id ?? 'earth', w, narrow)); cam.position.copy(enter ? toClose(viewFrom, v) : s.home); s.off.copy(cam.position); s.goal.copy(s.home);
         }
         if (!selected || !selected.at(w, s.last)) s.last.set(0, 0, 0);
-        if (enter && flying.now && !selected) { toClose(viewFrom, cam.position); s.off.copy(cam.position); s.at.set(0, 0, 0); cam.lookAt(0, 0, 0); }
+        if (mine && flying.now && !selected) { toClose(viewFrom, cam.position); s.off.copy(cam.position); s.at.set(0, 0, 0); cam.lookAt(0, 0, 0); }
         else if (s.t < 1) {
             s.t = Math.min(1, s.t + Math.min(dt, 0.05) / s.long);      // hold still while the two views blend
             const e = s.t * s.t * s.t * (s.t * (s.t * 6 - 15) + 10), a = s.off.length(), b = s.goal.length(), d = s.off.clone().divideScalar(a), g = s.goal.clone().divideScalar(b), ang = d.angleTo(g);
@@ -252,11 +250,11 @@ function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Pr
             s.at.lerpVectors(s.from, s.last, 1 - Math.pow(1 - e, 2)); cam.position.copy(d).multiplyScalar(a * Math.pow(b / a, e)).add(s.at);
         } else { cam.position.add(s.last).sub(s.at); s.at.copy(s.last); }
         // never through the ground
-        frames.current++; if (here.current >= 0 && (!enter || flying.near)) here.current += Math.min(dt, 0.1);
+        frames.current++; if (here.current >= 0 && (!mine || flying.near)) here.current += Math.min(dt, 0.1);
         { const q = enter ? Math.min(1, Math.max(0, here.current / 1.1)) : 1; reveal.value = q * q * (3 - 2 * q); }
         const L = cam.position.length(), floor = 1.012; if (L < floor) cam.position.setLength(floor);
         const dist = cam.position.distanceTo(s.at), moon = selected && selected.group === 'moon' && world ? moonR(selected, world) : 0;
-        if (c) { c.enabled = s.t >= 1 && !(enter && flying.now); c.target.copy(s.at); c.minDistance = !selected ? 1.5 : moon ? moon * (dive ? 1.01 : 1.35) : craftR(s.last) * 0.8; c.maxDistance = selected ? Math.max(40, world ? world.view : 0) : Math.max(200, all * 1.6); if (c.enabled) c.update(); else cam.lookAt(s.at); }
+        if (c) { c.enabled = s.t >= 1 && !(mine && flying.now); c.target.copy(s.at); c.minDistance = !selected ? 1.5 : moon ? moon * (dive ? 1.01 : 1.35) : craftR(s.last) * 0.8; c.maxDistance = selected ? Math.max(40, world ? world.view : 0) : Math.max(200, all * 1.6); if (c.enabled) c.update(); else cam.lookAt(s.at); }
         cam.near = Math.max(2e-6, Math.min(Math.max(0.05, L * 0.002), (dist - moon) * 0.2, (L - 1) * 0.3 + 1e-4));
         const sh = shift.current; if (frames.current < 2) { sh[0] = narrow ? 0 : -0.17; sh[1] = narrow ? 0.19 : 0; }
         sh[0] += ((narrow ? 0 : -0.17) - sh[0]) * k; sh[1] += ((narrow ? 0.19 : 0) - sh[1]) * k;
@@ -286,7 +284,7 @@ function Crowd({ minor, world, clock, selected, lang, onPick, host }: Props & { 
     useEffect(() => {
         const parent = host.current?.parentElement; if (!parent) return;
         const box = document.createElement('div'); box.className = 'absolute inset-0 pointer-events-none'; parent.appendChild(box); tags.current = box;
-        els.current = minor.map(m => { const e = document.createElement('button'); e.className = 'sky-tag sat-name sat-other sat-moon sat-small'; e.textContent = m.name[lang]; e.style.opacity = '0'; e.style.pointerEvents = 'none'; e.addEventListener('click', () => pick.current(m.id)); box.appendChild(e); return e; });
+        els.current = minor.map(m => { const e = document.createElement('button'); e.className = 'sky-tag sat-name sat-other sat-moon sat-small'; e.textContent = m.name[lang]; e.style.display = 'none'; e.addEventListener('click', () => pick.current(m.id)); box.appendChild(e); return e; });
         on.current.clear();
         return () => { box.remove(); };
     }, [minor, lang, host]);
@@ -312,7 +310,7 @@ function Crowd({ minor, world, clock, selected, lang, onPick, host }: Props & { 
                 if (taken.some(([a, b]) => Math.abs(a - p.x) < 104 && Math.abs(b - p.y) < 22)) continue;
                 next.add(i); taken.push([p.x, p.y]);
             }
-            els.current.forEach((e, i) => { const s = next.has(i); if (s !== on.current.has(i)) { e.style.opacity = s ? '1' : '0'; e.style.pointerEvents = s ? 'auto' : 'none'; } });
+            els.current.forEach((e, i) => { const s = next.has(i); if (s !== on.current.has(i)) { e.style.display = s ? '' : 'none'; } });
             on.current = next;
         }
         on.current.forEach(i => { const p = place(i), e = els.current[i]; if (e) e.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
@@ -322,15 +320,18 @@ function Crowd({ minor, world, clock, selected, lang, onPick, host }: Props & { 
 
 /** Around Earth: the faint cage of paths of everything up there */
 function Lanes({ sats, hidden, selected, clock }: Pick<Props, 'sats' | 'hidden' | 'selected' | 'clock'>) {
-    const obj = useMemo(() => {
-        const list = sats.filter(s => !hidden.has(s.group)), S = 96, pos: number[] = [], col: number[] = [], c = new Color(PATH.craft), t = clock.current;
-        list.forEach(s => { const lap = s.periodMin * 60_000, k = list.length < 40 ? 0.42 : s.group === 'station' || s.group === 'telescope' ? 0.3 : 0.05; const p = smoothLap(dt => s.at(new Date(t + dt)), lap, S, 0.1); for (let i = 0; i + 1 < p.length; i++) { pos.push(p[i].x, p[i].y, p[i].z, p[i + 1].x, p[i + 1].y, p[i + 1].z); for (let n = 0; n < 2; n++) col.push(c.r * k, c.g * k, c.b * k); } });
-        const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
-        const l = new LineSegments(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })); l.frustumCulled = false; return l;
-    }, [sats, hidden, clock]);
-    useEffect(() => () => { obj.geometry.dispose(); (obj.material as LineBasicMaterial).dispose(); }, [obj]);
-    useFrame(() => { (obj.material as LineBasicMaterial).opacity = reveal.value * (selected ? 0.3 : 1); });
-    return <primitive object={obj} />;
+    const group = useRef<Group>(null), todo = useRef<Mover[]>([]), mat = useMemo(() => new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }), []), few = useRef(false);
+    const clear = () => { const g = group.current; if (g) [...g.children].forEach(c => { g.remove(c); (c as LineSegments).geometry.dispose(); }); };
+    useEffect(() => { clear(); todo.current = sats.filter(s => !hidden.has(s.group)); few.current = todo.current.length < 40; return clear; }, [sats, hidden]);
+    useFrame(() => {
+        mat.opacity = reveal.value * (selected ? 0.3 : 1);
+        const part = todo.current.splice(0, 10), g = group.current; if (!part.length || !g) return;       // ten paths a frame, so that no frame has to wait
+        const pos: number[] = [], col: number[] = [], c = new Color(PATH.craft), t = clock.current;
+        part.forEach(s => { const lap = s.periodMin * 60_000, k = few.current ? 0.42 : s.group === 'station' || s.group === 'telescope' ? 0.3 : 0.05, p = smoothLap(dt => s.at(new Date(t + dt)), lap, 96, 0.1); for (let i = 0; i + 1 < p.length; i++) { pos.push(p[i].x, p[i].y, p[i].z, p[i + 1].x, p[i + 1].y, p[i + 1].z); for (let n = 0; n < 2; n++) col.push(c.r * k, c.g * k, c.b * k); } });
+        const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); geo.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+        const l = new LineSegments(geo, mat); l.frustumCulled = false; g.add(l);
+    });
+    return <group ref={group} />;
 }
 
 /** Sits beside the planet: says so once its picture has loaded and been drawn */
@@ -340,22 +341,46 @@ function Loaded({ here, onReady }: { here: { current: number }; onReady?: () => 
     return null;
 }
 
-export default function Globe(p: Props) {
-    const here = useRef(-1), ready = <Loaded here={here} onReady={p.onReady} />;
-    const host = useRef<HTMLDivElement | null>(null);
+/** Everything this view draws, tried out once in a corner nobody sees, so that the first planet does not have to wait for it */
+function Ready({ busy }: { busy: MutableRefObject<boolean> }) {
+    const gl = useThree(s => s.gl), ref = useRef<Group>(null), n = useRef(0);
+    const parts = useMemo(() => {
+        const t = new DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1); t.needsUpdate = true;
+        const ball = new SphereGeometry(1, 6, 4), tint = new BufferAttribute(new Float32Array(ball.attributes.position.count * 3).fill(0.5), 3), seen = ball.clone(); seen.setAttribute('color', tint);
+        const dots = ball.clone(); dots.setAttribute('size', new BufferAttribute(new Float32Array(tint.count).fill(1), 1)); dots.setAttribute('tint', tint);
+        const sat = SOLAR_SYSTEM_DATA.saturn, line = { transparent: true, depthWrite: false } as const, out: Object3D[] = [
+            new Mesh(ball, earthMaterial(t, t, t)), new Mesh(ball, airMaterial()), new Mesh(ball, planetMaterial(t, sat, 1, t)), new Mesh(ball, ringMaterial(t, 1, 1)), new Mesh(ball, moonMaterial(t, 1, false)), new Points(dots, dotMaterial()),
+            new LineSegments(seen, new LineBasicMaterial({ ...line, vertexColors: true, blending: AdditiveBlending })), new Line(ball, new LineBasicMaterial({ transparent: true })), new InstancedMesh(seen, new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }), 1)];
+        out.forEach(o => { o.frustumCulled = false; }); return out;
+    }, []);
+    useFrame(() => { if (ref.current && ++n.current > 3) ref.current.visible = false; });
+    useEffect(() => { if (window.innerWidth < 768) return; void prime(gl, [...['jupiter', 'saturn', 'mars', 'uranus', 'neptune'].map(k => mapOf(SOLAR_SYSTEM_DATA[k].textureUrl!)), '/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png', '/textures/saturn_rings.png'], () => busy.current || flying.now); }, [gl, busy]);
+    return <group ref={ref} scale={1e-6}>{parts.map((o, i) => <primitive key={i} object={o} />)}</group>;
+}
+
+/** One view for all planets. It stays in the page: making a new one for every planet froze the picture each time. */
+export default function Globe(p: Props & { /** the planet on show; null while the view rests */ at: string | null }) {
+    const here = useRef(-1), host = useRef<HTMLDivElement | null>(null), [warm, setWarm] = useState(true), [sharp, setSharp] = useState(1.75), busy = useRef(false); busy.current = !!p.at;
+    useEffect(() => { const h = setTimeout(() => setWarm(false), 1500); return () => clearTimeout(h); }, []);
+    const last = useRef<string | null>(null); if (last.current !== p.at) { last.current = p.at; here.current = -1; reveal.value = 0; }
+    const ready = <Loaded here={here} onReady={p.onReady} />;
     return (
         <div className="absolute inset-0 overflow-hidden bg-black">
-            <Canvas dpr={[1, 2]} camera={{ fov: 45, near: 0.05, far: 12000, up: UPRIGHT }} gl={{ antialias: true }}>
-                <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} enter={p.enter} wide={p.wide} minor={p.minor} here={here} />
+            <Canvas frameloop={p.at || warm ? 'always' : 'never'} dpr={[Math.min(1, sharp), sharp]} camera={{ fov: 45, near: 0.05, far: 12000, up: UPRIGHT }} gl={{ antialias: true }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}>
+                {p.at && <PerformanceMonitor key={p.at} bounds={frameBounds} onDecline={() => setSharp(s => Math.max(1, s - 0.25))} />}
                 <Light world={p.world} clock={p.clock} selected={p.selected} />
-                <Sky />{p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} />{ready}</Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} />{ready}</Suspense><Air clock={p.clock} /></>}
-                {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} />}
-                <Fleet sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} hidden={p.hidden} />
-                {p.world && p.selected?.minor && <SmallMoon key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
-                {!p.world && <Lanes sats={p.sats} hidden={p.hidden} selected={p.selected} clock={p.clock} />}
-                {p.selected && p.selected.group !== 'moon' && <Hero key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
-                <Swarm {...p} host={host} />
-                {p.minor.length > 0 && <Crowd {...p} host={host} />}
+                <Sky /><Ready busy={busy} />
+                {p.at && <group key={p.at} dispose={null}>
+                    <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} enter={p.enter} wide={p.wide} minor={p.minor} here={here} />
+                    {p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} />{ready}</Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} />{ready}</Suspense><Air clock={p.clock} /></>}
+                    {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} />}
+                    <Fleet sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} hidden={p.hidden} />
+                    {p.world && p.selected?.minor && <SmallMoon key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
+                    {!p.world && <Lanes sats={p.sats} hidden={p.hidden} selected={p.selected} clock={p.clock} />}
+                    {p.selected && p.selected.group !== 'moon' && <Hero key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
+                    <Swarm {...p} host={host} />
+                    {p.minor.length > 0 && <Crowd {...p} host={host} />}
+                </group>}
             </Canvas>
             <div ref={host} className="absolute inset-0 pointer-events-none" />
         </div>

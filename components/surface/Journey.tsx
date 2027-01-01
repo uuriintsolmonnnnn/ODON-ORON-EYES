@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
+import { useTex } from '@/lib/tex';
 import { BackSide, Color, DoubleSide, MathUtils, Matrix4, PerspectiveCamera, Quaternion, ShaderMaterial, SRGBColorSpace, Texture, Vector3 } from 'three';
 import { SurfaceSite } from '@/lib/surface';
 import { DEEP, DEEP_S, deepAt, DeepPoint, TripPoint, tripAt, TRIPS, TRIP_S } from '@/lib/journey';
@@ -140,7 +140,7 @@ const cleanMap = (t: Texture) => { t.anisotropy = 8; };
 function Planet({ site, sun, U }: { site: SurfaceSite; sun: Vector3; U: Record<string, { value: number }> }) {
     const T = TRIPS[site.id];
     const files = ['/textures/' + T.tex, ...(site.id === 'earth' ? ['/textures/earth_clouds.png'] : [])];
-    const tex = useTexture(files);
+    const tex = useTex(files, true);
     const mat = useMemo(() => {
         tex.forEach(cleanMap);
         return new ShaderMaterial({
@@ -160,7 +160,7 @@ function Planet({ site, sun, U }: { site: SurfaceSite; sun: Vector3; U: Record<s
 }
 
 function Rings() {
-    const tex = useTexture('/textures/saturn_rings.png');
+    const [tex] = useTex(['/textures/saturn_rings.png']);
     tex.colorSpace = SRGBColorSpace;
     const mat = useMemo(() => new ShaderMaterial({
         transparent: true, side: DoubleSide, depthWrite: false, uniforms: { map: { value: tex } },

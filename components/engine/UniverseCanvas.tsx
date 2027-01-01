@@ -20,6 +20,7 @@ export default function UniverseCanvas() {
     return (
         <div className="w-full h-full bg-black">
             <Canvas
+                onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}         // asking for errors makes the page wait for the graphics chip
                 frameloop={onSurface ? 'never' : 'always'}
                 dpr={[Math.min(1, sharp), sharp]}
                 // True-scale bodies (thousands of km) and whole orbits (billions of km)

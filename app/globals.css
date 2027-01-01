@@ -122,7 +122,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
 /* Names over the Mongolian sky and beside the satellites */
-.sky-tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity .35s; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.sky-tag { position: absolute; left: 0; top: 0; white-space: nowrap; transition: opacity .35s; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 .sky-figure { margin: -40px 0 0 0; translate: -50% 0; padding: 6px 10px; font-size: 16px; color: #ffe3b8; cursor: pointer; }
 .sky-figure:hover { color: #fff; }
 .sky-star { margin: -11px 0 0 14px; font-size: 14px; color: #ffdca6; }
@@ -134,6 +134,6 @@ body {
 .sat-name { text-align: left; }
 .sat-other { font-size: 14px; color: rgba(255, 255, 255, .85); cursor: pointer; }
 .sat-moon { color: #c3d6ff; }
-.sat-craft { color: #ffc9a0; }
-.sat-small { font-size: 13px; margin-top: -9px; opacity: 0; color: #a9bff0; }
+.sat-craft { color: #f3e9d2; }
+.sat-small { font-size: 13px; margin-top: -9px; animation: ui-in .35s ease-out both; color: #a9bff0; }
 .sat-other:hover { color: #fff; }

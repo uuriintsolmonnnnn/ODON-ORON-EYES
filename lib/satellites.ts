@@ -15,8 +15,8 @@ export const GROUPS: Record<GroupId, { name: Bi; color: string; about: Bi }> = {
     station: { name: b('Сансрын станц', 'Space stations'), color: '#ffd27a', about: b('Сансрын станцын хэсэг, эсвэл түүнд залгагдсан хөлөг, станцаас гаргасан жижиг хиймэл дагуул.', 'Part of a space station, a craft docked to it, or a small satellite released from it.') },
     telescope: { name: b('Сансрын дуран', 'Space telescopes'), color: '#c9a8ff', about: b('Агаар мандлын гаднаас одод, гаригуудыг ажигладаг дуран.', 'A telescope watching stars and planets from above the air.') },
     gps: { name: b('GPS', 'GPS'), color: '#7fd6a8', about: b('Утас чинь хаана байгаагаа мэддэг нь эндээс ирдэг дохионы ач.', 'It sends the signals that tell your phone where you are.') },
-    moon: { name: b('Дагуул', 'Moons'), color: '#e6dfd2', about: b('', '') },
-    craft: { name: b('Сансрын хөлөг', 'Spacecraft'), color: '#ff9b7a', about: b('', '') },
+    moon: { name: b('Сар', 'Moons'), color: '#e6dfd2', about: b('', '') },
+    craft: { name: b('Сансрын хөлөг', 'Spacecraft'), color: '#efe2c4', about: b('', '') },
     bright: { name: b('Нүдээр харагддаг', 'Visible by eye'), color: '#9cc7ff', about: b('Тод хиймэл дагуул, эсвэл пуужингийн үлдсэн хэсэг. Нарны гэрэл ойхоор нь нүдээр харж болно.', 'A bright satellite or a spent rocket. It shines by reflected sunlight, so you can see it by eye.') },
 };
 

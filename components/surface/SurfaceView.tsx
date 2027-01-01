@@ -441,7 +441,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                 </div>
 
                 {card && sky0 && (
-                    <section key={sky0.id} className={`ui-in pointer-events-auto md:absolute md:right-6 md:top-[5.25rem] md:w-[21rem] max-md:mt-3 max-md:mb-auto rounded-2xl bg-black/75 backdrop-blur-md border border-white/10 p-4 md:p-5`} aria-live="polite">
+                    <section key={sky0.id} className={`ui-in pointer-events-auto md:absolute md:right-6 md:top-[5.25rem] md:w-[21rem] max-md:mt-3 max-md:mb-auto rounded-2xl bg-black/80 border border-white/10 p-4 md:p-5`} aria-live="polite">
                         <div className="flex items-start justify-between gap-3">
                             <h2 className="font-title font-light text-[20px] md:text-[24px] leading-tight text-[var(--accent)]">{sky0.name[lang]}</h2>
                             <button onClick={() => setInfo(false)} aria-label={t('close', lang)} className={`-mr-2 -mt-2 w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 ${focusRing}`}><X className="w-4 h-4" /></button>
@@ -480,7 +480,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                                     : caption || '\u00a0'}
                             </p>
                             {night && id === 'earth' && !figure && (
-                                <div className="pointer-events-auto flex flex-col md:flex-row md:items-center gap-x-8 gap-y-1 max-w-full rounded-[1.75rem] bg-black/55 backdrop-blur-xl border border-white/10 px-6 py-2">
+                                <div className="pointer-events-auto flex flex-col md:flex-row md:items-center gap-x-8 gap-y-1 max-w-full rounded-[1.75rem] bg-black/75 border border-white/10 px-6 py-2">
                                     <nav className="flex gap-5 overflow-x-auto no-bar" aria-label={t('mnSky', lang)}>{FIGURES.map(f => <button key={f.id} onClick={() => pick(f.id)} className={`h-10 shrink-0 text-[15px] text-[#ffe3b8] hover:text-white transition-colors ${focusRing}`}>{f.name[lang]}</button>)}</nav>
                                     <label className="flex items-center gap-3 h-9 text-[14px] text-white/75 tabular-nums">
                                         {id === 'earth' ? hm : t('dusk', lang)}

@@ -12,7 +12,7 @@ const T = {
 } as const;
 /** Width of the panel on a wide screen, and its share of the height on a phone */
 export const PANEL_W = 440, PANEL_H = 0.5;
-export const sheet = 'ui-in absolute z-10 pointer-events-auto inset-x-0 bottom-0 h-[50dvh] md:h-auto md:inset-y-0 md:left-auto md:right-0 md:w-[440px] overflow-y-auto bg-[#05070b]/[.86] backdrop-blur-xl border-t md:border-t-0 md:border-l border-white/10 px-5 md:px-9 pt-5 md:pt-9 pb-8';
+export const sheet = 'ui-in absolute z-10 pointer-events-auto inset-x-0 bottom-0 h-[50dvh] md:h-auto md:inset-y-0 md:left-auto md:right-0 md:w-[440px] overflow-y-auto bg-[#05070b]/[.93] border-t md:border-t-0 md:border-l border-white/10 px-5 md:px-9 pt-5 md:pt-9 pb-8';
 
 /** A Mongolian constellation: its legend, its science, its distances */
 export function Story({ f, lang, where, onClose }: { f: typeof FIGURES[number]; lang: Lang; where: string; onClose: () => void }) {

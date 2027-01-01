@@ -15,7 +15,7 @@ import { daysToDate, KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
 /** Where the camera is, seen from the centre of the chosen body, in its radii */
 export const viewFrom = new Vector3(0, 0, 4);
 /** on the way to a body; `near`: it is in the middle of the picture and growing */
-export const flying = { now: false, near: false };
+export const flying = { now: false, near: false, id: '' };
 const UP = new Vector3(0, 1, 0);
 export const DEFAULT_FOV = 45;
 export const OVERVIEW_DISTANCE = 420;      // scene units (~4.2 AU): inner solar system
@@ -157,7 +157,7 @@ export function CameraRig() {
         const bump = Math.max(0, Math.log(Math.max(travel * 0.9, 1e-9)) - Math.max(L0, L1));
         const duration = instantCamera ? 1e-4 : Math.min(2.5, 1.7 + 0.04 * Math.abs(L1 - L0) + 0.12 * bump);
 
-        flying.now = true; flying.near = false;
+        flying.now = true; flying.near = false; flying.id = id;
         flight.current = { id, from, fromDir, endDir, L0, L1, bump, t: 0, duration };
         followId.current = id;
         ctl.enabled = false;
