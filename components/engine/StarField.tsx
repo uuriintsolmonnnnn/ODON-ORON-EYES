@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-    BackSide, BufferAttribute, BufferGeometry, CubeTextureLoader, Matrix3, Mesh, Points, ShaderMaterial,
-    PerspectiveCamera, SRGBColorSpace, Vector3,
+    BackSide, BufferAttribute, BufferGeometry, CubeTexture, Matrix3, Mesh, Points, ShaderMaterial,
+    PerspectiveCamera, Vector3,
 } from 'three';
 import { createStarMaterial } from '@/lib/shaders';
 import { useAppStore } from '@/lib/store';
+import { loadSky } from '@/lib/tex';
 import { starTint, useStars } from '@/lib/stars';
 
 const D2R = Math.PI / 180;
@@ -97,11 +98,8 @@ export function skyRotation() {
 export function SkyBox() {
     const meshRef = useRef<Mesh>(null);
     const material = useMemo(() => {
-        const tex = new CubeTextureLoader().setPath('/textures/milkyway/')
-            .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg']);
-        tex.colorSpace = SRGBColorSpace;
         return new ShaderMaterial({
-            uniforms: { sky: { value: tex }, rot: { value: skyRotation() }, brightness: { value: 0.5 } },
+            uniforms: { sky: { value: null as CubeTexture | null }, rot: { value: skyRotation() }, brightness: { value: 0.5 } },
             vertexShader: /* glsl */`
                 #include <common>
                 #include <logdepthbuf_pars_vertex>
@@ -137,7 +135,10 @@ export function SkyBox() {
         });
     }, []);
 
+    useEffect(() => { let on = true; loadSky().then(t => { if (on) material.uniforms.sky.value = t; }).catch(() => { /* the stars are enough */ }); return () => { on = false; }; }, [material]);
+
     useFrame(({ camera }) => {
+        if (meshRef.current) meshRef.current.visible = !!material.uniforms.sky.value;
         meshRef.current?.position.copy(camera.position);
         // A zoomed-in (telescope-like) view magnifies the photo; fade it so it doesn't turn to mush
         const fov = (camera as PerspectiveCamera).fov;

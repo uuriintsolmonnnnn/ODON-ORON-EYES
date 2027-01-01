@@ -47,19 +47,19 @@ function Streaks({ n, col, vel, len, box, alpha }: { n: number; col: string; vel
 }
 
 /** Flakes: water snow, or the cube-shaped snow of Mars */
-function Flakes({ n, col, speed, size, drift, cube }: NonNullable<Fx['snow']>) {
+function Flakes({ n, col, speed, size, drift, cube, plain }: NonNullable<Fx['snow']>) {
     const ref = useRef<Points>(null), on = useRef(0), gl = useThree(s => s.gl), geo = useMemo(() => seeds(n, false), [n]);
     const mat = useMemo(() => new ShaderMaterial({
-        transparent: true, depthWrite: false, uniforms: { eye: { value: new Vector3() }, vel: { value: new Vector3(drift, -speed, drift * 0.4) }, box: { value: new Vector3(22, 14, 22) }, time: { value: 0 }, sway: { value: cube ? 0.12 : 0.4 }, size: { value: size }, px: { value: 800 }, col: { value: new Color(col) }, k: { value: 0 }, cube: { value: cube ? 1 : 0 } },
+        transparent: true, depthWrite: false, uniforms: { eye: { value: new Vector3() }, vel: { value: new Vector3(drift, -speed, drift * 0.4) }, box: { value: new Vector3(22, 14, 22) }, time: { value: 0 }, sway: { value: cube ? 0.12 : 0.4 }, size: { value: size }, px: { value: 800 }, col: { value: new Color(col) }, k: { value: 0 }, cube: { value: cube ? 1 : plain ? -1 : 0 } },
         vertexShader: `${MOVE} uniform float size, px; varying float a, s, turn; void main(){ vec3 d = place(0.0); float r = length(d)/11.0; vec4 v = viewMatrix*vec4(eye + d, 1.0); s = size*(0.6 + 0.9*seed.z)*px/max(0.3, -v.z); turn = seed.x*6.28 + time*(seed.y - 0.5)*3.0; a = smoothstep(1.0, 0.6, r)*smoothstep(0.03, 0.1, r)*min(1.0, s/1.6); gl_PointSize = clamp(s, 1.6, 46.0); gl_Position = projectionMatrix*v; }`,
         fragmentShader: `uniform vec3 col; uniform float k, cube; varying float a, s, turn; void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(turn), n = sin(turn); p = mat2(c, n, -n, c)*p; float r = length(p), m;
             if (cube > 0.5) { float q = max(abs(p.x), abs(p.y)); m = smoothstep(0.36, 0.30, q)*(0.72 + 0.28*step(p.x, p.y)); }
-            else if (s > 9.0) { float t = atan(p.y, p.x), arm = pow(abs(cos(t*3.0)), 14.0); m = smoothstep(0.5, 0.42, r)*max(arm, smoothstep(0.2, 0.1, r)*0.8); m = max(m, 0.35*smoothstep(0.42, 0.1, r)); }
+            else if (cube > -0.5 && s > 9.0) { float t = atan(p.y, p.x), arm = pow(abs(cos(t*3.0)), 14.0); m = smoothstep(0.5, 0.42, r)*max(arm, smoothstep(0.2, 0.1, r)*0.8); m = max(m, 0.35*smoothstep(0.42, 0.1, r)); }
             else m = smoothstep(0.5, 0.12, r);
             gl_FragColor = vec4(col, m*a*k);
             #include <colorspace_fragment>
         }`,
-    }), [col, speed, size, drift, cube]);
+    }), [col, speed, size, drift, cube, plain]);
     useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
     useFrame(({ camera, size: S }, dt) => { const d = Math.min(dt, 0.1), u = mat.uniforms; on.current = Math.min(1, on.current + d / 2.5); u.time.value += d; u.k.value = on.current * 0.95; u.eye.value.copy(camera.position); u.px.value = S.height * gl.getPixelRatio() / 2 / Math.tan((camera as PerspectiveCamera).fov * Math.PI / 360); });
     return <points ref={ref} geometry={geo} material={mat} frustumCulled={false} renderOrder={6} />;

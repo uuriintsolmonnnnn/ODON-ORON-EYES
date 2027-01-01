@@ -119,6 +119,11 @@ export function CameraRig() {
             cam.updateProjectionMatrix();
         }
 
+        // after the opening screen (behind the curtain): start above the solar system and settle down
+        if (introT.current > 0 && !useAppStore.getState().intro) {
+            introT.current = 0; ctl.target.set(0, 0, 0); camera.position.copy(OVERVIEW_DIR).multiplyScalar(OVERVIEW_DISTANCE * 1.5);
+            shift.current = state0.width >= 768 ? { x: 0.17, y: 0 } : { x: 0, y: 0.19 };
+        }
         zoom.current = 0;
         const id = selectedObject ?? 'sun';
         const body = SOLAR_SYSTEM_DATA[id];

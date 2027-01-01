@@ -16,7 +16,7 @@ export const PAGES = [
 ];
 
 /** The name of the site, the same on every screen */
-export const Brand = ({ small }: { small?: boolean }) => <><Mark /><span className={`brand leading-none whitespace-nowrap ${small ? 'text-[19px] md:text-[23px]' : 'text-[19px] min-[430px]:text-[21px] md:text-[27px]'}`}>Odon Oron Eyes</span></>;
+export const Brand = () => <><Mark /><span className="brand leading-none whitespace-nowrap text-[14px] min-[430px]:text-[16px] md:text-[21px]">Odon Oron Eyes</span></>;
 
 /** Links to the other pages: in a row where there is room, behind a menu button where there is not */
 export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {

@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import { mapOf, prime, useTex } from '@/lib/tex';
 import { frameBounds } from '@/lib/quality';
+import { useBoot } from '@/lib/boot';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, Group, InstancedMesh, Line, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, Points, RingGeometry, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { gstime } from 'satellite.js';
 import { GROUPS, Mover, observer, sunDir } from '@/lib/satellites';
@@ -356,20 +357,20 @@ function Ready({ busy }: { busy: MutableRefObject<boolean> }) {
         out.forEach(o => { o.frustumCulled = false; }); return out;
     }, []);
     useFrame(() => { if (ref.current && ++n.current > 3) ref.current.visible = false; });
-    useEffect(() => { if (window.innerWidth < 768) return; void prime(gl, [...['jupiter', 'saturn', 'mars', 'uranus', 'neptune'].map(k => mapOf(SOLAR_SYSTEM_DATA[k].textureUrl!)), '/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png', '/textures/saturn_rings.png'], () => busy.current || flying.now); }, [gl, busy]);
+    useEffect(() => { void prime(gl, window.innerWidth < 768 ? ['/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png'] : [...['jupiter', 'saturn', 'mars', 'uranus', 'neptune'].map(k => mapOf(SOLAR_SYSTEM_DATA[k].textureUrl!)), '/textures/earth.jpg', '/textures/earth_lights.png', '/textures/earth_clouds.png', '/textures/saturn_rings.png'], () => busy.current || flying.now).then(() => useBoot.setState({ close: true })); }, [gl, busy]);
     return <group ref={ref} scale={1e-6}>{parts.map((o, i) => <primitive key={i} object={o} />)}</group>;
 }
 
 /** One view for all planets. It stays in the page: making a new one for every planet froze the picture each time. */
 export default function Globe(p: Props & { /** the planet on show; null while the view rests */ at: string | null }) {
-    const here = useRef(-1), host = useRef<HTMLDivElement | null>(null), [warm, setWarm] = useState(true), [sharp, setSharp] = useState(1.75), busy = useRef(false); busy.current = !!p.at;
-    useEffect(() => { const h = setTimeout(() => setWarm(false), 1500); return () => clearTimeout(h); }, []);
+    const here = useRef(-1), host = useRef<HTMLDivElement | null>(null), done = useBoot(s => s.close), [warm, setWarm] = useState(true), [judge, setJudge] = useState(false), [sharp, setSharp] = useState(1.75), busy = useRef(false); busy.current = !!p.at;
+    useEffect(() => { if (!done) return; const h = setTimeout(() => setWarm(false), 200), j = setTimeout(() => setJudge(true), 4000); return () => { clearTimeout(h); clearTimeout(j); }; }, [done]);
     const last = useRef<string | null>(null); if (last.current !== p.at) { last.current = p.at; here.current = -1; reveal.value = 0; }
     const ready = <Loaded here={here} onReady={p.onReady} />;
     return (
         <div className="absolute inset-0 overflow-hidden bg-black">
             <Canvas frameloop={p.at || warm ? 'always' : 'never'} dpr={[Math.min(1, sharp), sharp]} camera={{ fov: 45, near: 0.05, far: 12000, up: UPRIGHT }} gl={{ antialias: true }} onCreated={({ gl }) => { gl.debug.checkShaderErrors = false; }}>
-                {p.at && <PerformanceMonitor key={p.at} bounds={frameBounds} onDecline={() => setSharp(s => Math.max(1, s - 0.25))} />}
+                {p.at && judge && <PerformanceMonitor key={p.at} bounds={frameBounds} onDecline={() => setSharp(s => Math.max(1, s - 0.25))} />}
                 <Light world={p.world} clock={p.clock} selected={p.selected} />
                 <Sky /><Ready busy={busy} />
                 {p.at && <group key={p.at} dispose={null}>

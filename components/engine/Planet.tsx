@@ -166,7 +166,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
             <group ref={scaleRef}>
                 <group ref={poleRef} rotation={[tiltRad, 0, 0]}>
                     <group ref={spinRef} scale={[1, flat, 1]}>
-                        <Suspense fallback={<FallbackSphere body={body} onClick={onClick} />}>
+                        <Suspense fallback={null}>
                             <Surface body={body} onClick={onClick} />
                         </Suspense>
                     </group>
@@ -234,16 +234,6 @@ const hover = {
     onPointerOut: () => { document.body.style.cursor = 'auto'; },
 };
 
-function FallbackSphere({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {
-    return (
-        <mesh onClick={onClick} {...hover}>
-            <sphereGeometry args={[body.radius, 128, 64]} />
-            {body.id === 'sun'
-                ? <meshBasicMaterial color="#ffd27a" toneMapped={false} />
-                : <meshStandardMaterial color={body.color} roughness={1} metalness={0} />}
-        </mesh>
-    );
-}
 
 /** Same materials as the close view, so the two look alike when one takes over from the other */
 function Surface({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {

@@ -8,11 +8,11 @@ import { hasOrbit, orbitClock, SAT_GROUPS, useOrbit } from '@/lib/orbit';
 import { WORLDS } from '@/lib/worlds';
 import { daysToDate } from '@/lib/kepler';
 import { flying } from '@/components/engine/CameraRig';
+import { useBoot } from '@/lib/boot';
 import { Catch3D } from '@/components/ui/Catch3D';
 import type { Mover } from '@/lib/satellites';
 
-const loadGlobe = () => import('./Globe');
-const Globe = dynamic(loadGlobe, { ssr: false });
+const Globe = dynamic(() => import('./Globe'), { ssr: false });
 const EMPTY: Mover[] = [];
 const DAY = 86_400_000;
 
@@ -36,12 +36,8 @@ export function Orbiters() {
     useEffect(() => { if (!ready || !live) return; let n = 0; const h = setInterval(() => { if (flying.now) n = 0; else if (++n > 6) { clearInterval(h); setCovered(true); } }, 100); return () => clearInterval(h); }, [ready, live, setCovered]);
 
     // Once the map stands still, get the close view and the positions ready in the background
-    const intro = useAppStore(s => s.intro), [warm, setWarm] = useState(false), [warming, setWarming] = useState(true), [broken, setBroken] = useState(false), prefetch = useOrbit(s => s.prefetch);
-    useEffect(() => {
-        if (warm || landing) return;
-        const h = setTimeout(() => { void loadGlobe().then(() => { setWarm(true); setTimeout(() => setWarming(false), 2000); }); void prefetch(); }, intro ? 5000 : 2500);
-        return () => clearTimeout(h);
-    }, [warm, landing, intro, prefetch]);
+    const map = useBoot(s => s.map), close = useBoot(s => s.close), [broken, setBroken] = useState(false), prefetch = useOrbit(s => s.prefetch), warm = map && !landing || close;
+    useEffect(() => { if (!close) return; const h = setTimeout(() => void prefetch(), 3000); return () => clearTimeout(h); }, [close, prefetch]);
 
     // While the map rests, time still has to pass
     useEffect(() => {
@@ -65,8 +61,8 @@ export function Orbiters() {
     const onReady = useRef(() => setReady(true)).current;
     return <>
         {(shown || warm) && !broken && (
-            <div aria-hidden={!shown} className={`absolute inset-0 z-[6] transition-opacity ease-in-out ${shown && ready && live ? 'opacity-100 duration-500' : 'opacity-0 duration-[400ms] pointer-events-none'} ${shown || warming ? '' : 'invisible'}`}>
-                <Catch3D onFail={() => setBroken(true)}><Globe at={shown?.at ?? null} world={!shown || shown.at === 'earth' ? null : WORLDS[shown.at]} sats={list} clock={orbitClock} selected={sel} onPick={onPick} minor={crowd} wide={wide} lang={lang} ub={shown?.at === 'earth' ? (lang === 'mn' ? 'Улаанбаатар' : 'Ulaanbaatar') : ''} hidden={hidden} dive={dive} enter onReady={onReady} /></Catch3D>
+            <div aria-hidden={!shown} className={`absolute inset-0 z-[6] transition-opacity ease-in-out ${shown && ready && live ? 'opacity-100 duration-500' : 'opacity-0 duration-[400ms] pointer-events-none'} ${shown || !close ? '' : 'invisible'}`}>
+                <Catch3D onFail={() => { setBroken(true); useBoot.setState({ close: true }); }}><Globe at={shown?.at ?? null} world={!shown || shown.at === 'earth' ? null : WORLDS[shown.at]} sats={list} clock={orbitClock} selected={sel} onPick={onPick} minor={crowd} wide={wide} lang={lang} ub={shown?.at === 'earth' ? (lang === 'mn' ? 'Улаанбаатар' : 'Ulaanbaatar') : ''} hidden={hidden} dive={dive} enter onReady={onReady} /></Catch3D>
             </div>
         )}
         <div className={`absolute inset-0 z-[25] bg-black pointer-events-none transition-opacity ease-in ${dive ? 'opacity-100 duration-[1300ms]' : 'opacity-0 duration-500'}`} />

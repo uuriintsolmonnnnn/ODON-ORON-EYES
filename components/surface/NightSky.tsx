@@ -1,15 +1,16 @@
 "use client";
 
 /** The real night sky, the same stars from every world, with their Mongolian names and figures */
-import { MutableRefObject, useEffect, useMemo, useRef } from 'react';
+import { MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-    AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CubeTextureLoader, Group, Line, LineBasicMaterial, LineDashedMaterial, Matrix3, Matrix4, PerspectiveCamera, ShaderMaterial, SRGBColorSpace, Vector3,
+    AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CubeTexture, Group, Line, LineBasicMaterial, LineDashedMaterial, Matrix3, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3,
 } from 'three';
 import { skyRotation } from '@/components/engine/StarField';
 import { starTint, useStars } from '@/lib/stars';
 import { FIGURES } from '@/lib/mongolSky';
 import { equatorial } from '@/lib/horizon';
+import { loadSky } from '@/lib/tex';
 import { NAMES } from '@/lib/events';
 import { dateToDays } from '@/lib/kepler';
 import { clarity, figureAt, localSky, localToScene, wanderers } from '@/lib/localSky';
@@ -47,9 +48,8 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
 
     // The photographed Milky Way, turned to its true place
     const band = useMemo(() => {
-        const tex = new CubeTextureLoader().setPath('/textures/milkyway/').load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg']); tex.colorSpace = SRGBColorSpace;
         return new ShaderMaterial({
-            uniforms: { sky: { value: tex }, rot: { value: new Matrix3() }, fade: milky }, side: BackSide, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
+            uniforms: { sky: { value: null as CubeTexture | null }, rot: { value: new Matrix3() }, fade: milky }, side: BackSide, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
             vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
             fragmentShader: `uniform samplerCube sky; uniform mat3 rot; uniform float fade; varying vec3 d; void main(){ vec3 n = normalize(d), c = rot*n; vec3 k = textureCube(sky, vec3(-c.x, c.y, c.z)).rgb; float l = dot(k, vec3(0.3,0.59,0.11));
                 k = l*mix(vec3(0.88,0.95,1.1), vec3(1.1,1.0,0.88), smoothstep(0.05, 0.45, l))*pow(l, 0.66)*3.4; gl_FragColor = vec4(k*fade*smoothstep(-0.02, 0.16, n.y), 1.0);
@@ -57,6 +57,8 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
             }`,
         });
     }, [milky]);
+    const [haze, setHaze] = useState(false);
+    useEffect(() => { let on = true; loadSky().then(t => { if (on) { band.uniforms.sky.value = t; setHaze(true); } }).catch(() => { /* the stars are enough */ }); return () => { on = false; }; }, [band]);
     useEffect(() => { band.uniforms.rot.value.copy(skyRotation()).multiply(localToScene(m)); }, [band, m]);
 
     const lines = useMemo(() => FIGURES.flatMap(f => f.lines.map(([a, b, dotted]) => {
@@ -112,7 +114,7 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
     if (!clear) return null;
     return (
         <group ref={group} visible={false}>
-            <mesh material={band} frustumCulled={false} renderOrder={-4}><sphereGeometry args={[R * 1.05, 48, 32]} /></mesh>
+            <mesh visible={haze} material={band} frustumCulled={false} renderOrder={-4}><sphereGeometry args={[R * 1.05, 48, 32]} /></mesh>
             <group ref={sky}><points geometry={geo} material={mat} frustumCulled={false} renderOrder={-3} />{lines.map((l, i) => <primitive key={i} object={l.line} />)}</group>
         </group>
     );

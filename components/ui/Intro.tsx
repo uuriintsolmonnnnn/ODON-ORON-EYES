@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import type { Lang } from '@/lib/store';
@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
 import { primaryBtn } from './HUD';
 import { LiveClock } from './LiveClock';
+import { behindCurtain, useBoot } from '@/lib/boot';
 import { Mark } from './Mark';
 import { focusRing, MenuLinks } from './SiteNav';
 
@@ -30,9 +31,11 @@ const DO: { name: Bi; line: Bi; act?: () => void; href?: string }[] = [
 export function Intro() {
     const lang = useAppStore(s => s.lang), no3D = useAppStore(s => s.no3D), actions = useAppStore(s => s.actions);
     const other = lang === 'mn' ? 'en' : 'mn';
-    const [lit, setLit] = useState(false), [leaving, setLeaving] = useState(false);
-    useEffect(() => { const h = setTimeout(() => setLit(true), 400); return () => clearTimeout(h); }, []);
-    const leave = (then?: () => void) => { setLeaving(true); setTimeout(() => { actions.endIntro(); then?.(); }, 420); };
+    const ready = useBoot(s => s.map && s.close), [late, setLate] = useState(false), left = useRef(false);
+    // The Earth comes out of the dark once everything is in place, or after a few seconds on a slow line
+    useEffect(() => { const h = setTimeout(() => setLate(true), 7000); return () => clearTimeout(h); }, []);
+    const lit = ready || late || no3D;
+    const leave = (then?: () => void) => { if (left.current) return; left.current = true; behindCurtain(() => { actions.endIntro(); then?.(); }); };
     useEffect(() => {
         const go = (e: KeyboardEvent) => { if (e.key === 'Enter' && document.activeElement === document.body) leave(); };
         window.addEventListener('keydown', go);
@@ -41,14 +44,13 @@ export function Intro() {
     }, []);
     const card = `group flex flex-col justify-start h-full w-full text-left pt-4 border-t border-white/25 hover:border-[#ffe3b4] transition-colors duration-500 ${focusRing}`;
     return (
-        <div className={`absolute inset-0 z-20 overflow-hidden transition-opacity duration-[420ms] ${leaving ? 'opacity-0' : ''}`}>
-            <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-[2200ms] ease-out ${lit ? 'opacity-0' : 'opacity-100'}`} />
+        <div className="absolute inset-0 z-20 overflow-hidden">
+            <div className={`absolute inset-0 bg-black pointer-events-none transition-opacity duration-[1800ms] ease-out ${lit ? 'opacity-0' : 'opacity-100'}`} />
             <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(0deg, rgba(2,3,6,.93), rgba(2,3,6,.72) 32%, rgba(2,3,6,.05) 66%, rgba(2,3,6,.3))' }} />
 
             <div className="absolute inset-0 flex flex-col justify-end pb-5 md:pb-8">
                 <div className="px-5 md:px-12">
-                    <Mark className="intro-1 w-11 h-11 md:w-14 md:h-14 text-white" />
-                    <h1 className="intro-2 carved mt-3 md:mt-4 text-[clamp(2.9rem,8.2vw,9rem)] !leading-[.95]" style={{ '--accent': '#ffdca0' } as React.CSSProperties}>Odon Oron Eyes</h1>
+                    <h1 className="intro-2 carved text-[clamp(2.7rem,8vw,9rem)] !leading-[1]" aria-label="Odon Oron Eyes" style={{ '--accent': '#ffdca0' } as React.CSSProperties}><span className="planet-o"><Mark className="" fine /></span>don Oron Eyes</h1>
                     <div className="intro-3 mt-4 md:mt-5 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-10">
                         <p className="text-[17px] md:text-[21px] leading-relaxed text-white/90 max-w-[41rem] text-pretty">{t(no3D ? 'introLineStill' : 'introLine', lang)}</p>
                         <button onClick={() => leave()} className={`${primaryBtn} shrink-0 self-start md:self-auto`}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>

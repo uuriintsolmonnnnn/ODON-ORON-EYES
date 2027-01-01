@@ -143,6 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             activePlanet: id,
             cameraMode: id ? 'FOCUS' : 'UNIVERSE',
             flightId: s.flightId + 1,
+            ...(s.landing?.live ? { time: dateToDays(Date.now()) } : {}),
         })),
         exitFocus: () => set((s) => ({
             arrived: false, orbiter: null,

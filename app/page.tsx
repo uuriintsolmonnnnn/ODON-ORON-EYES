@@ -13,6 +13,7 @@ import { t } from '@/lib/i18n';
 import { canDraw3D } from '@/lib/webgl';
 import { Catch3D } from '@/components/ui/Catch3D';
 import { StillView } from '@/components/ui/StillView';
+import { useBoot } from '@/lib/boot';
 import { Orbiters } from '@/components/orbit/Orbiters';
 
 // Dynamic import for Three.js component to avoid SSR issues
@@ -32,7 +33,7 @@ export default function Home() {
     const intro = useAppStore(s => s.intro);
     const selected = useAppStore(s => s.selectedObject);
     const lang = useAppStore(s => s.lang);
-    const no3D = useAppStore(s => s.no3D);
+    const no3D = useAppStore(s => s.no3D), curtain = useBoot(s => s.curtain);
     const { setNo3D } = useAppStore(s => s.actions);
     const [ready, setReady] = useState(false);
     const onSurface = landing?.phase === 'surface';
@@ -69,6 +70,7 @@ export default function Home() {
             {ready && !no3D && <Orbiters />}
 
             {!ready && <div className="absolute inset-0 z-30 bg-black" />}
+            <div className={`absolute inset-0 z-[50] bg-black pointer-events-none transition-opacity ease-in-out ${curtain ? 'opacity-100 duration-[420ms]' : 'opacity-0 duration-[1000ms]'}`} />
             {ready && !landing && (intro ? <Intro /> : <HUD />)}
             {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
             {onSurface && <Catch3D key={landing.id} onFail={setNo3D}><SurfaceView id={landing.id} withTrip={landing.trip} start={landing.start} /></Catch3D>}

@@ -2,7 +2,11 @@
  * Planet pictures. Each one is unpacked away from the main thread, set up once and then only handed over:
  * before this every picture was sent to the graphics chip three times while the page stood still.
  */
-import { LinearFilter, LinearMipmapLinearFilter, NoColorSpace, SRGBColorSpace, Texture, WebGLRenderer } from 'three';
+import { CubeTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, SRGBColorSpace, Texture, WebGLRenderer } from 'three';
+
+// Pictures become available one after another, never all in the same frame
+let turn: Promise<void> = Promise.resolve();
+const inTurn = () => (turn = turn.then(() => new Promise<void>(r => setTimeout(r, 45))));
 
 interface Slot { p: Promise<Texture>; t?: Texture; e?: unknown }
 const slots = new Map<string, Slot>();
@@ -17,8 +21,22 @@ async function open(url: string, width?: number, raw?: boolean): Promise<Texture
     } catch {
         const img = new Image(); img.src = url; await img.decode(); t.image = img;          // older browsers
     }
+    await inTurn();
     t.needsUpdate = true;
     return t;
+}
+
+let sky: Promise<CubeTexture> | null = null;
+/** The photographed Milky Way */
+export function loadSky(): Promise<CubeTexture> {
+    return sky ??= (async () => {
+        const faces = await Promise.all(['px', 'nx', 'py', 'ny', 'pz', 'nz'].map(async k => {
+            const url = `/textures/milkyway/${k}.jpg`;
+            try { const r = await fetch(url); return await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { const i = new Image(); i.src = url; await i.decode(); return i; }
+        }));
+        await inTurn();
+        const t = new CubeTexture(faces as unknown as HTMLImageElement[]); t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t;
+    })();
 }
 
 /** `raw`: for shaders that turn the colours into light themselves */

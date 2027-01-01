@@ -11,7 +11,7 @@ export interface Fx {
     sun?: number;                       // how much sunlight is left
     see?: number;                       // how far you can see, compared with a clear day
     rain?: { speed: number; size: number; n: number; col: string; slant: number };
-    snow?: { speed: number; size: number; n: number; col: string; cube?: boolean; drift: number };
+    snow?: { speed: number; size: number; n: number; col: string; cube?: boolean; /** shapeless grains */ plain?: boolean; drift: number };
     dust?: { speed: number; n: number; col: string };
     hail?: boolean; bolt?: 'near' | 'glow'; often?: number;      // seconds between flashes
     acid?: number; melt?: boolean; frost?: number; devils?: boolean;
@@ -81,7 +81,7 @@ export const WEATHER: Record<string, Weather[]> = {
         { id: 'fall', icon: 'fall', name: b('Үүл рүү унах', 'Fall into the clouds'), rows: [], text: b('Санчирт газар байхгүй тул үүлэн дундуур доошоо унасаар байна.', 'Saturn has no ground, so you keep falling through its clouds.') },
     ],
     uranus: [
-        { id: 'cloud', icon: 'cloud', name: b('Метаны үүл', 'Methane clouds'), fx: { over: 0.3, overCol: '#e6f6f5', see: 0.5, snow: { speed: 0.4, size: 0.02, n: 2200, col: '#f2ffff', drift: 2 }, wind: 0.1, sound: 'wind' }, aim: { az: 28, alt: 3 }, rows: [[TEMP, b('−197 °C', '−197 °C')], [b('Юунаас бүтсэн', 'Made of'), b('Хөлдсөн метан', 'Frozen methane')]],
+        { id: 'cloud', icon: 'cloud', name: b('Метаны үүл', 'Methane clouds'), fx: { over: 0.3, overCol: '#e6f6f5', see: 0.5, snow: { speed: 0.4, size: 0.02, n: 2200, col: '#f2ffff', plain: true, drift: 2 }, wind: 0.1, sound: 'wind' }, aim: { az: 28, alt: 3 }, rows: [[TEMP, b('−197 °C', '−197 °C')], [b('Юунаас бүтсэн', 'Made of'), b('Хөлдсөн метан', 'Frozen methane')]],
             text: b('Энд Дэлхийнх шиг бороо, цас ордоггүй. Маш хүйтэн учраас метан хий өөрөө хөлдөж, өчүүхэн мөсөн ширхэгтэй цагаан үүл үүсгэдэг. Доорх үүлэнд нь өмхий өндөг шиг үнэртэй хүхэрт устөрөгч бий.', 'It never rains or snows here the way it does on Earth. It is so cold that methane gas itself freezes and forms white clouds of tiny ice grains. The clouds below hold hydrogen sulfide, which smells of rotten eggs.'), source: 'The Planetary Society', url: 'https://www.planetary.org/articles/simon-the-realm-of-the-ice-giants' },
         { id: 'wind', icon: 'wind', name: b('Хүчтэй салхи', 'Fierce wind'), fx: { wind: 0.25, dust: { speed: 45, n: 1500, col: '#eaffff' }, shake: 1, sound: 'wind' }, aim: { az: 28, alt: -4 }, rows: [[WIND, b('Цагт 900 км', '900 km/h')], [TEMP, b('Хамгийн багадаа −224 °C', 'Down to −224 °C')]],
             text: b('Тэнгэрийн ван алсаас тайван харагддаг ч салхи нь цагт 900 километр хүрдэг. Зарим газраа Далай вангаас ч хүйтэн болдог.', 'Uranus looks calm from afar, but its wind reaches 900 kilometres per hour. In places it gets even colder than Neptune.'), source: 'NASA', url: 'https://science.nasa.gov/uranus/facts/' },
@@ -91,7 +91,7 @@ export const WEATHER: Record<string, Weather[]> = {
     neptune: [
         { id: 'wind', icon: 'wind', name: b('Дуунаас хурдан салхи', 'Supersonic wind'), fx: { wind: 0.56, dust: { speed: 80, n: 2200, col: '#eaf2ff' }, shake: 1.6, sound: 'wind' }, aim: { az: 28, alt: -5 }, rows: [[WIND, b('Цагт 2000 км', '2,000 km/h')], [b('Дэлхий дээрх дууны хурд', 'Sound on Earth'), b('Цагт 1200 км орчим', 'about 1,200 km/h')]],
             text: b('Далай вангийн салхи нарны аймагт хамгийн хурдан нь. Дэлхий дээр дуу чимээ тархах хурднаас ч илүү хурдан үлээдэг.', 'Neptune has the fastest winds of all the planets. They blow faster than sound travels on Earth.'), source: 'NASA', url: 'https://science.nasa.gov/neptune/neptune-facts/' },
-        { id: 'cloud', icon: 'cloud', name: b('Метаны үүл', 'Methane clouds'), fx: { over: 0.34, overCol: '#dbe8ff', see: 0.45, snow: { speed: 0.4, size: 0.02, n: 2400, col: '#ffffff', drift: 3 }, wind: 0.3, shake: 0.5, sound: 'wind' }, aim: { az: 28, alt: 3 }, rows: [[TEMP, b('−201 °C', '−201 °C')], [b('Юунаас бүтсэн', 'Made of'), b('Хөлдсөн метан', 'Frozen methane')]],
+        { id: 'cloud', icon: 'cloud', name: b('Метаны үүл', 'Methane clouds'), fx: { over: 0.34, overCol: '#dbe8ff', see: 0.45, snow: { speed: 0.4, size: 0.02, n: 2400, col: '#ffffff', plain: true, drift: 3 }, wind: 0.3, shake: 0.5, sound: 'wind' }, aim: { az: 28, alt: 3 }, rows: [[TEMP, b('−201 °C', '−201 °C')], [b('Юунаас бүтсэн', 'Made of'), b('Хөлдсөн метан', 'Frozen methane')]],
             text: b('Харанхуй шуурганы дээгүүр агаар хөөрөхөд метан хий хөлдөж, тод цагаан үүл болдог. Хаббл дуран ийм үүл гарч ирээд алга болохыг олон жил ажиглаж байна.', 'When air is pushed up over a dark storm, methane freezes into bright white clouds. The Hubble telescope has watched them come and go for many years.'), source: 'NASA Hubble', url: 'https://science.nasa.gov/asset/hubble/uranus-and-neptune' },
         DIAMOND,
         { id: 'fall', icon: 'fall', name: b('Үүл рүү унах', 'Fall into the clouds'), rows: [], text: b('Далай ванд газар байхгүй тул шуурган дундуур доошоо унасаар байна.', 'Neptune has no ground, so you keep falling through the storm.') },

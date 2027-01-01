@@ -116,7 +116,10 @@ body {
 }
 
 /* The name of the site beside its mark */
-.brand { font-family: 'Forum', 'Onest', serif; letter-spacing: .03em; color: #fff; }
+.brand { font-family: 'Forum', 'Onest', serif; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+/* On the opening screen the planet is the first letter of the name */
+.planet-o { position: relative; display: inline-block; width: .76em; height: .74em; margin: 0 .2em 0 .2em; top: .045em; }
+.planet-o svg { position: absolute; left: 50%; top: 50%; width: 1.25em; height: 1.25em; translate: -50% -50%; filter: drop-shadow(0 0 .14em rgba(226, 170, 232, .35)); }
 .live-dot { animation: live 2.4s ease-in-out infinite; }
 @keyframes live { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

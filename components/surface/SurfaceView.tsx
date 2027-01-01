@@ -23,6 +23,7 @@ import { clarity, figureAt, localSky, sunAlt } from '@/lib/localSky';
 import { FIGURES } from '@/lib/mongolSky';
 import { azEl } from '@/lib/surface';
 import { PANEL_H, PANEL_W, sheet, Story } from '@/components/sky/Story';
+import { behindCurtain } from '@/lib/boot';
 import { Brand, focusRing } from '@/components/ui/SiteNav';
 import { firstWeather, Weather, WEATHER } from '@/lib/weather';
 import type { LandingStart } from '@/lib/store';
@@ -46,7 +47,7 @@ const ICON: Record<Weather['icon'], typeof Sun> = { sun: Sun, rain: CloudRain, s
 export default function SurfaceView({ id, withTrip, start }: { id: string; withTrip: boolean; /** a link can open at night, on a legend, or deep below the clouds */ start?: LandingStart }) {
     const site = SURFACES[id] ?? MOON_SITES[id];
     const lang = useAppStore(s => s.lang);
-    const takeOff = useAppStore(s => s.actions.takeOff);
+    const takeOff = useAppStore(s => s.actions.takeOff), selectObject = useAppStore(s => s.actions.selectObject);
     const rock = site.kind === 'rock';
     const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0, drop: { current: 0 }, sunShow: { current: 0 } }).current;
     const [sharp, setSharp] = useState(1.4); // pixel density, adapted to the device
@@ -254,6 +255,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         }, 450);
     };
 
+    /** the name of the site leads back to the solar system */
+    const home = () => behindCurtain(() => selectObject(null));
     const leave = useCallback(() => {
         setBlack(true);
         setTimeout(takeOff, 500);
@@ -390,9 +393,9 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
 
             <div className={`absolute inset-0 z-20 bg-black pointer-events-none transition-opacity duration-500 ${black ? 'opacity-100' : 'opacity-0'}`} />
 
-            <div className={`absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6 transition-[padding] duration-500 ${figure || only ? 'md:pr-[464px]' : ''}`}>
-                <div className={`flex items-center gap-2.5 max-md:mb-3 md:absolute md:top-8 md:left-1/2 md:-translate-x-1/2 ${figure || only ? 'md:!left-[calc(50%-220px)]' : ''}`} style={{ textShadow: '0 0 14px rgba(0,0,0,.8)' }}><Brand small /></div>
-                <div className={`flex justify-between items-start gap-3 ${card ? '' : 'max-md:mb-auto'}`}>
+            <div className={`absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:px-12 md:pt-7 md:pb-6 transition-[padding] duration-500 ${figure || only ? 'md:pr-[464px]' : ''}`}>
+                <button onClick={home} aria-label={`Odon Oron Eyes, ${t('solarSystem', lang)}`} title={t('solarSystem', lang)} className={`pointer-events-auto self-start flex items-center gap-2 md:gap-3 mb-3 md:mb-4 rounded ${focusRing}`} style={{ filter: 'drop-shadow(0 1px 8px rgba(0,0,0,.65))' }}><Brand /></button>
+                <div className={`flex justify-between items-start gap-3 ${card ? 'md:mb-auto' : 'mb-auto'}`}>
                     <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
@@ -416,7 +419,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                             </>
                         )}
                     </div>
-                    <div className="shrink-0">
+                    <div className="shrink-0 md:absolute md:right-12 md:top-6">
                         <div className="flex gap-2">
                             <button
                                 onClick={() => { const v = !muted; setMuted(v); sound.current?.setMuted(v); }}
@@ -430,7 +433,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                             </button>
                         </div>
                         {!rock && (stage === 'deep' || (landed && wx === 'fall')) && !over && !night && (
-                            <dl className="absolute right-4 top-[12.5rem] md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
+                            <dl className="absolute right-4 top-[12.5rem] md:right-0 md:top-[3.75rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
                                 {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).filter(([k]) => stage !== 'deep' || k !== 'sfSpeed').map(([k, r]) => (
                                     <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white " /></div>
                                 ))}
@@ -441,7 +444,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                 </div>
 
                 {card && sky0 && (
-                    <section key={sky0.id} className={`ui-in pointer-events-auto md:absolute md:right-6 md:top-[5.25rem] md:w-[21rem] max-md:mt-3 max-md:mb-auto rounded-2xl bg-black/80 border border-white/10 p-4 md:p-5`} aria-live="polite">
+                    <section key={sky0.id} className={`ui-in pointer-events-auto md:absolute md:right-12 md:top-[5.25rem] md:w-[21rem] max-md:mt-3 max-md:mb-auto rounded-2xl bg-black/80 border border-white/10 p-4 md:p-5`} aria-live="polite">
                         <div className="flex items-start justify-between gap-3">
                             <h2 className="font-title font-light text-[20px] md:text-[24px] leading-tight text-[var(--accent)]">{sky0.name[lang]}</h2>
                             <button onClick={() => setInfo(false)} aria-label={t('close', lang)} className={`-mr-2 -mt-2 w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 ${focusRing}`}><X className="w-4 h-4" /></button>
