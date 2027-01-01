@@ -15,8 +15,9 @@ export const PAGES = [
     { href: '/about', name: { mn: 'Тухай', en: 'About' }, line: { mn: 'Хэн, яагаад бүтээв, холбоо барих', en: 'Who made this, why, and how to get in touch' } },
 ];
 
-/** The name of the site, the same on every screen */
-export const Brand = () => <><Mark /><span className="brand leading-none whitespace-nowrap text-[14px] min-[430px]:text-[16px] md:text-[21px]">Odon Oron Eyes</span></>;
+/** The name of the site, the same everywhere: its first letter is the ringed planet */
+export const Name = ({ fine }: { fine?: boolean }) => <><span className="planet-o"><Mark className="" fine={fine} /></span>don Oron Eyes</>;
+export const Brand = () => <span role="img" aria-label="Odon Oron Eyes" className="brand leading-none whitespace-nowrap text-[18px] min-[430px]:text-[20px] md:text-[27px]"><Name /></span>;
 
 /** Links to the other pages: in a row where there is room, behind a menu button where there is not */
 export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {

@@ -9,8 +9,7 @@ import { rememberLang } from '@/lib/lang';
 import { primaryBtn } from './HUD';
 import { LiveClock } from './LiveClock';
 import { behindCurtain, useBoot } from '@/lib/boot';
-import { Mark } from './Mark';
-import { focusRing, MenuLinks } from './SiteNav';
+import { Brand, focusRing, MenuLinks, Name } from './SiteNav';
 
 type Bi = Record<Lang, string>;
 const b = (mn: string, en: string): Bi => ({ mn, en });
@@ -50,7 +49,7 @@ export function Intro() {
 
             <div className="absolute inset-0 flex flex-col justify-end pb-5 md:pb-8">
                 <div className="px-5 md:px-12">
-                    <h1 className="intro-2 carved text-[clamp(2.7rem,8vw,9rem)] !leading-[1]" aria-label="Odon Oron Eyes" style={{ '--accent': '#ffdca0' } as React.CSSProperties}><span className="planet-o"><Mark className="" fine /></span>don Oron Eyes</h1>
+                    <h1 className="intro-2 carved text-[clamp(2.7rem,8vw,9rem)] !leading-[1]" style={{ '--accent': '#ffdca0' } as React.CSSProperties}><button onClick={() => leave()} aria-label={`Odon Oron Eyes, ${t('solarSystem', lang)}`} className={`text-left uppercase tracking-[inherit] rounded ${focusRing}`}><Name fine /></button></h1>
                     <div className="intro-3 mt-4 md:mt-5 flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-10">
                         <p className="text-[17px] md:text-[21px] leading-relaxed text-white/90 max-w-[41rem] text-pretty">{t(no3D ? 'introLineStill' : 'introLine', lang)}</p>
                         <button onClick={() => leave()} className={`${primaryBtn} shrink-0 self-start md:self-auto`}>{t('begin', lang)}<ArrowRight className="w-5 h-5" /></button>
@@ -64,6 +63,7 @@ export function Intro() {
                 </ul>
                 <div className="intro-3 mt-5 md:mt-7 px-5 md:px-12"><LiveClock lang={lang} plain /></div>
             </div>
+            <button onClick={() => leave()} title={t('solarSystem', lang)} className={`intro-1 absolute left-5 md:left-12 top-4 md:top-7 h-11 flex items-center rounded ${focusRing}`}><Brand /></button>
             <div className="intro-1 absolute right-5 md:right-12 top-4 md:top-7 flex items-center gap-5 md:gap-8">
                 <MenuLinks lang={lang} />
                 <button aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'} onClick={() => { actions.setLang(other); rememberLang(other); }} className={`h-11 px-1 text-[15px] text-white/75 hover:text-white transition-colors ${focusRing}`}>{lang === 'mn' ? 'EN' : 'MN'}</button>
