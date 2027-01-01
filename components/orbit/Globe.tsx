@@ -217,7 +217,7 @@ function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Pr
     /** far enough back to take in almost every moon */
     const all = useMemo(() => { const a = minor.map(m => m.minor!.aKm / (world ? SOLAR_SYSTEM_DATA[world.id].radiusKm : 6378)).sort((x, y) => x - y); return a.length ? Math.min(3600, a[Math.floor((a.length - 1) * 0.9)] * 2.5) : 0; }, [minor, world]);
     const { camera } = useThree(), controls = useRef<ElementRef<typeof OrbitControls>>(null), shift = useRef([0, 0]), began = useRef(false);
-    const s = useRef({ t: 1, long: 1.9, from: new Vector3(), off: new Vector3(), goal: new Vector3(), at: new Vector3(), last: new Vector3(), home: new Vector3() }).current, v = useMemo(() => new Vector3(), []);
+    const s = useRef({ t: 1, long: 1.9, from: new Vector3(), off: new Vector3(), goal: new Vector3(), at: new Vector3(), last: new Vector3(), home: new Vector3(), tied: true }).current, v = useMemo(() => new Vector3(), []);
     /** where the camera should end up, relative to its target */
     const aim = (narrow: boolean) => {
         const w = new Date(clock.current), p = selected?.at(w);
@@ -242,7 +242,9 @@ function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Pr
             s.home.copy(homeView(world?.id ?? 'earth', w, narrow)); cam.position.copy(enter ? toClose(viewFrom, v) : s.home); s.off.copy(cam.position); if (!selected) s.goal.copy(s.home);
         }
         if (!selected || !selected.at(w, s.last)) s.last.set(0, 0, 0);
-        if (mine && flying.now && !selected) { toClose(viewFrom, cam.position); s.off.copy(cam.position); s.at.set(0, 0, 0); cam.lookAt(0, 0, 0); }
+        if (!enter || selected) s.tied = false;
+        // one more look at the map after its flight has ended: on a slow device the whole flight can pass between two frames here
+        if (mine && s.tied && !selected) { if (!flying.now) s.tied = false; toClose(viewFrom, cam.position); s.off.copy(cam.position); s.at.set(0, 0, 0); cam.lookAt(0, 0, 0); }
         else if (s.t < 1) {
             s.t = Math.min(1, s.t + Math.min(dt, 0.05) / s.long);      // hold still while the two views blend
             const e = s.t * s.t * s.t * (s.t * (s.t * 6 - 15) + 10), a = s.off.length(), b = s.goal.length(), d = s.off.clone().divideScalar(a), g = s.goal.clone().divideScalar(b), ang = d.angleTo(g);
