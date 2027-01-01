@@ -5,7 +5,7 @@ import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { frameBounds } from '@/lib/quality';
 import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
-import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, FastForward, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Volume2, VolumeX } from 'lucide-react';
+import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, FastForward, Moon, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Sun, Volume2, VolumeX, X } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { EXPERIENCE, fallMoment, FALL_END, makeFall } from '@/lib/experience';
 import { JUMP_SPEED, SURFACES } from '@/lib/surface';
@@ -16,7 +16,23 @@ import { DEEP, deepAt, TRIPS, tripText, TRIP_S } from '@/lib/journey';
 import { Cockpit, CockpitHandle } from './Cockpit';
 import { DeepDive, Journey, TripControls } from './Journey';
 import { Soundscape } from './sound';
-import { SurfaceScene } from './SurfaceScene';
+import { body, SurfaceScene } from './SurfaceScene';
+import type { NightState } from './NightSky';
+import { Act, actLabel, nightText, WONDERS } from '@/lib/wonders';
+import { clarity, figureAt, localSky, sunAlt } from '@/lib/localSky';
+import { FIGURES } from '@/lib/mongolSky';
+import { azEl } from '@/lib/surface';
+import { PANEL_H, PANEL_W, sheet, Story } from '@/components/sky/Story';
+import { focusRing } from '@/components/ui/SiteNav';
+import type { LandingStart } from '@/lib/store';
+
+const DAY_MS = 86_400_000, UB = 8 * 3_600_000, HOURS = 14;
+/** 18:00 in Mongolia this evening, and the hour to open on: now if it is dark, otherwise nine o'clock */
+function tonight() {
+    const local = Date.now() + UB, midnight = Math.floor(local / DAY_MS) * DAY_MS, h = (local - midnight) / 3_600_000;
+    const evening = (h < 8 ? midnight - DAY_MS : midnight) + 18 * 3_600_000 - UB, now = h < 8 ? h + 6 : h - 18;
+    return { evening, hour: now < 0 || sunAlt(now, evening) > -10 ? 3 : now };
+}
 
 const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
     KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
@@ -24,12 +40,12 @@ const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
 };
 
 /** Full-screen first-person view from the ground (or cloud tops) of a world */
-export default function SurfaceView({ id, withTrip, onLeave }: { id: string; withTrip: boolean; /** moons are visited from the satellites page */ onLeave?: () => void }) {
+export default function SurfaceView({ id, withTrip, start }: { id: string; withTrip: boolean; /** a link can open at night, on a legend, or deep below the clouds */ start?: LandingStart }) {
     const site = SURFACES[id] ?? MOON_SITES[id];
     const lang = useAppStore(s => s.lang);
-    const back = useAppStore(s => s.actions.takeOff), takeOff = onLeave ?? back;
+    const takeOff = useAppStore(s => s.actions.takeOff);
     const rock = site.kind === 'rock';
-    const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
+    const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0, drop: { current: 0 }, sunShow: { current: 0 } }).current;
     const [sharp, setSharp] = useState(1.4); // pixel density, adapted to the device
     const altRef = useRef<HTMLSpanElement>(null);
     const [landed, setLanded] = useState(false);
@@ -44,14 +60,19 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
     const [run, setRun] = useState(0);              // remounts the scene to fall again
     const [muted, setMuted] = useState(false);
     // 'trip' = in the ship, 'place' = on the ground or falling, 'deep' = far below the clouds
-    const [stage, setStage] = useState<'trip' | 'place' | 'deep'>(withTrip ? 'trip' : 'place');
+    const [stage, setStage] = useState<'trip' | 'place' | 'deep'>(start?.deep ? 'deep' : withTrip ? 'trip' : 'place');
+    const [deepFrom, setDeepFrom] = useState(start?.deep ? 0.45 : 0);
+    // night, the hour of the night, and the legend being read
+    const [eve] = useState(tonight), clear = clarity(id) > 0;
+    const [night, setNight] = useState(!!start?.night), [hour, setHour] = useState(id === 'earth' ? eve.hour : 7), [figure, setFigure] = useState<string | null>(null), [only, setOnly] = useState(false);
+    const labels = useRef<HTMLDivElement | null>(null), nightAt = useRef(0);
     const [hatch, setHatch] = useState(false);
     const cockpit = useRef<CockpitHandle>(null);
     const said = useRef('');
     const say = (s: string) => { if (said.current !== s) { said.current = s; setCaption(s); } };
-    const go = (next: 'trip' | 'place' | 'deep') => {
-        setBlack(true);
-        setTimeout(() => { said.current = ''; setCaption(''); setHatch(false); setOver(null); setBare(false); setLanded(false); fallText.current = null; setStage(next); setRun(n => n + 1); }, 520);
+    const go = (next: 'trip' | 'place' | 'deep', from = 0) => {
+        setBlack(true); setOnly(false); setFigure(null); setDeepFrom(from);
+        setTimeout(() => { said.current = ''; setCaption(''); setHatch(false); setOver(null); setBare(false); setLanded(false); fallText.current = null; if (next !== 'place') setNight(false); setStage(next); setRun(n => n + 1); }, 520);
     };
     const sound = useRef<Soundscape | null>(null);
     const clock = useRef(0);                        // seconds since stepping out / taking the suit off
@@ -96,6 +117,50 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
         fogLight.current = Math.exp(-q.p / 7);
         sound.current?.fall(q.p / 5);
     };
+
+    /* ---- Day and night ---- */
+    const hereAim = { az: site.view.az, alt: site.view.pitch };
+    const lookUp = (h: number) => {
+        if (!clear) { ctl.aim = { az: site.view.az, alt: 10 }; return; }
+        const m = localSky(id, h, eve.evening), best = ['maral', 'burkhan', 'michid', 'gadas'].map(f => figureAt(f, m)).filter(p => p.alt > 14)[0];
+        ctl.aim = best ? { az: best.az, alt: Math.min(36, Math.max(13, best.alt * 0.62)), fov: 70 } : { az: site.view.az, alt: 24, fov: 70 };
+    };
+    const turnTo = (v: boolean, aim?: { az: number; alt: number; fov?: number }) => {
+        setFigure(null); setOnly(false); setBare(false);
+        const then = () => { if (aim) ctl.aim = aim; else if (v) lookUp(hour); else ctl.aim = hereAim; };
+        if (v === night) { then(); return; }
+        nightAt.current = clock.current;
+        if (rock) { setNight(v); then(); return; }
+        setBlack(true);                                        // above the clouds: start again, hovering or falling
+        setTimeout(() => { setNight(v); setLanded(false); setOver(null); fallText.current = null; setRun(n => n + 1); then(); }, 480);
+    };
+    const pick = (f: string) => {
+        const F = FIGURES.find(x => x.id === f)!, earth = id === 'earth', at = (h: number) => figureAt(f, localSky(id, h, eve.evening)).alt, dark = (h: number) => !earth || sunAlt(h, eve.evening) < -10;
+        let h = hour;
+        if (at(h) < 16 || !dark(h)) { let best = -90; for (let x = earth ? 0 : 1; x <= (earth ? HOURS : 13); x += 0.25) if (dark(x) && at(x) > best) { best = at(x); h = x; } setHour(h); }
+        const p = figureAt(f, localSky(id, h, eve.evening)), W = window.innerWidth, H = window.innerHeight, phone = W < 768;
+        const free = phone ? Math.min(W / H, 1 - PANEL_H - 0.14) : Math.min((W - PANEL_W) / H, 0.74), fov = Math.min(78, F.fov / free), half = Math.tan(fov * Math.PI / 360) * W / H;
+        if (p.alt > 2) ctl.aim = phone ? { az: p.az, alt: p.alt - PANEL_H / 2 * fov * 0.9, fov } : { az: p.az + Math.atan(PANEL_W / W * half) * 180 / Math.PI / Math.max(0.35, Math.cos(p.alt * Math.PI / 180)), alt: p.alt, fov };
+        setOnly(false); setFigure(f);
+    };
+    const pickRef = useRef(pick); pickRef.current = pick;
+    const onPick = useCallback((f: string) => pickRef.current(f), []);
+    const sky: NightState = { hour, evening: eve.evening, selected: figure, onPick, host: labels, lang };
+    const act = (a: Act) => {
+        const wide = window.innerWidth >= 768; if (!wide) setOnly(false);
+        // with the panel open, put the sight in the middle of what is left of the window
+        const beside = (q: { az: number; alt: number; fov?: number }) => !wide ? q : { ...q, az: q.az + Math.atan(PANEL_W / window.innerWidth * Math.tan((q.fov ?? 62) * Math.PI / 360) * window.innerWidth / window.innerHeight) * 180 / Math.PI };
+        if (a.kind === 'deep') go('deep', a.from);
+        else if (a.kind === 'night') turnTo(true, id === 'mars' ? { az: site.sun.az, alt: 7 } : id === 'jupiter' ? { az: site.view.az, alt: -6 } : undefined);
+        else if (a.kind === 'day') { turnTo(false, beside(a)); setOnly(wide); }
+        else if (a.kind === 'look') { if (stage === 'place') ctl.aim = beside(a); }
+        else if (a.kind === 'sun') { const q = beside({ az: site.sun.az + 4, alt: 21 }); if (night) { turnTo(false, q); setOnly(wide); } else ctl.aim = q; ctl.sunShow.current++; }
+        else { const [x, , z] = azEl(site.view.az - 9, 0), dx = x * 3.4 - body.x, dz = z * 3.4 - body.z; ctl.aim = beside({ az: Math.atan2(dx, -dz) * 180 / Math.PI, alt: -Math.atan2(0.75, Math.hypot(dx, dz)) * 180 / Math.PI, fov: 42 }); ctl.drop.current++; }
+    };
+    // opened by a link: wait until the visitor stands there, then show what was asked for
+    const opened = useRef(false);
+    useEffect(() => { if (!landed || opened.current) return; opened.current = true; if (start?.figure) pickRef.current(start.figure); else if (start?.night) lookUp(hour); }, [landed]);   // eslint-disable-line react-hooks/exhaustive-deps
+
     ctl.onFallEnd = () => setOver(o => o ?? 'fall');
     ctl.onStepOut = () => {
         setBlack(true); // brief blackout: from the cabin to the ground
@@ -127,7 +192,8 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
             const list = bare && exp.bare ? exp.bare.moments : exp.suit;
             let text = list[0].text[lang];
             for (const m of list) if (time >= m.t) text = m.text[lang];
-            if (!bare && !rock && time > 14) text = fallText.current ?? '';
+            if (night) text = time - nightAt.current < 15 ? nightText(id)[lang] : '';
+            else if (!bare && !rock && time > 14) text = fallText.current ?? '';
             setCaption(text);
             if (now > jumpUntil.current) setJumped(null);
 
@@ -151,7 +217,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
         };
         raf = requestAnimationFrame(loop);
         return () => cancelAnimationFrame(raf);
-    }, [landed, bare, over, run, lang, exp, rock]);
+    }, [landed, bare, over, run, lang, exp, rock, night, id]);
 
     const again = () => {
         if (stage === 'deep') { go('place'); return; }
@@ -175,7 +241,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
             ctl.run = held.has('ShiftLeft') || held.has('ShiftRight');
         };
         const down = (e: KeyboardEvent) => {
-            if (e.code === 'Escape') { leave(); return; }
+            if (e.code === 'Escape') { if (panel.current) { panel.current = false; setFigure(null); setOnly(false); } else leave(); return; }
             if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ctl.jump = true; ctl.leap?.(); } return; }
             if (KEYS[e.code]) e.preventDefault();
             held.add(e.code); sync();
@@ -192,11 +258,13 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
         };
     }, [ctl, leave]);
 
+    const panel = useRef(false); panel.current = !!figure || only;
     ctl.leap = () => { if (stage === 'trip' && hatch) go('place'); };
     const drag = useRef<{ id: number; x: number; y: number } | null>(null);
     const g = site.gravity / 9.81;
     const jumpH = (JUMP_SPEED * JUMP_SPEED) / (2 * site.gravity);
     const sunSize = 1 / site.au;
+    const clockH = Math.round((18 + hour) * 60) % 1440, hm = `${String(Math.floor(clockH / 60)).padStart(2, '0')}:${String(clockH % 60).padStart(2, '0')}`;
     const num = (v: number) => v >= 10 ? v.toFixed(0) : v >= 0.1 ? v.toFixed(1) : v.toFixed(2);
     const stats: [string, string][] = [
         [t('sfTemp', lang), site.temp[lang]],
@@ -223,6 +291,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                 }}
                 onPointerUp={() => { drag.current = null; }}
                 onPointerCancel={() => { drag.current = null; }}
+                onWheel={e => { if (stage === 'place' && landed) ctl.zoom = (ctl.zoom || 1) * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0018); }}
             >
                 <Canvas
                     shadows={{ type: PCFSoftShadowMap }}
@@ -232,15 +301,16 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                 >
                     <PerformanceMonitor bounds={frameBounds} onDecline={() => setSharp(s => Math.max(0.8, s - 0.2))} />
                     {stage === 'trip' ? <Journey key={run} site={site} ctl={ctl} />
-                        : stage === 'deep' ? <DeepDive key={run} site={site} ctl={ctl} />
-                        : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} />}
+                        : stage === 'deep' ? <DeepDive key={run} site={site} ctl={ctl} from={deepFrom} />
+                        : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} night={night} sky={sky} />}
                 </Canvas>
             </div>
+            <div ref={labels} className={`absolute inset-0 overflow-hidden pointer-events-none transition-opacity duration-700 ${night && landed ? '' : 'opacity-0'}`} />
 
             {stage === 'trip' && <Cockpit ref={cockpit} trip={TRIPS[id]} lang={lang} ground={rock} />}
 
             {/* Your eyes and helmet */}
-            {((landed && helmet) || (stage === 'deep' && !over)) && (
+            {((landed && helmet && !night) || (stage === 'deep' && !over)) && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
                     <div ref={fogRef} className="absolute inset-0 transition-opacity duration-[1400ms] ease-in-out" style={{ opacity: 0.05, background: 'radial-gradient(ellipse 46% 34% at 50% 104%, rgba(225,238,245,.75), rgba(225,238,245,.22) 55%, transparent 78%)' }} />
                     <div className="absolute" style={{ inset: '-9% -7%', borderRadius: '46% / 40%', boxShadow: '0 0 0 60vmax #07090c, inset 0 0 70px 26px rgba(4,6,9,.85), inset 0 0 0 3px rgba(190,205,220,.14)' }} />
@@ -279,7 +349,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
 
             <div className={`absolute inset-0 z-20 bg-black pointer-events-none transition-opacity duration-500 ${black ? 'opacity-100' : 'opacity-0'}`} />
 
-            <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6">
+            <div className={`absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6 transition-[padding] duration-500 ${figure || only ? 'md:pr-[464px]' : ''}`}>
                 <div className="flex justify-between items-start gap-3">
                     <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
@@ -317,7 +387,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                                 <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
                             </button>
                         </div>
-                        {!rock && (landed || stage === 'deep') && !over && (
+                        {!rock && (landed || stage === 'deep') && !over && !night && (
                             <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
                                 {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).filter(([k]) => stage !== 'deep' || k !== 'sfSpeed').map(([k, r]) => (
                                     <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white " /></div>
@@ -328,7 +398,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                     </div>
                 </div>
 
-                <div className="flex flex-col items-center gap-3">
+                <div className={`flex flex-col items-center gap-3 ${figure || only ? 'max-md:hidden' : ''}`}>
                     {stage === 'trip' ? (
                         <div className="flex flex-col items-center gap-3 mb-28 md:mb-24">
                             <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/80 text-white text-[15px] md:text-base leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
@@ -351,7 +421,21 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                                     ? `${t('sfJumped', lang)} ${jumped < 10 ? jumped.toFixed(2) : Math.round(jumped)} ${lang === 'mn' ? 'м' : 'm'} · ${NAMES.earth[lang]}: ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
                                     : caption || '\u00a0'}
                             </p>
+                            {night && clear && !figure && (
+                                <div className="pointer-events-auto flex flex-col md:flex-row md:items-center gap-x-8 gap-y-1 max-w-full rounded-[1.75rem] bg-black/55 backdrop-blur-xl border border-white/10 px-6 py-2">
+                                    <nav className="flex gap-5 overflow-x-auto no-bar" aria-label={t('mnSky', lang)}>{FIGURES.map(f => <button key={f.id} onClick={() => pick(f.id)} className={`h-10 shrink-0 text-[15px] text-[#ffe3b8] hover:text-white transition-colors ${focusRing}`}>{f.name[lang]}</button>)}</nav>
+                                    <label className="flex items-center gap-3 h-9 text-[14px] text-white/75 tabular-nums">
+                                        {id === 'earth' ? hm : t('dusk', lang)}
+                                        <input type="range" min={id === 'earth' ? 0 : 1} max={id === 'earth' ? HOURS : 13} step={1 / 12} value={hour} onChange={e => setHour(Number(e.target.value))} aria-label={t('nightHour', lang)} className="flex-1 md:w-44 accent-[#f3c98a]" />
+                                        {id !== 'earth' && t('dawn', lang)}
+                                    </label>
+                                </div>
+                            )}
                             <div className="flex flex-wrap justify-center gap-2">
+                                <div role="group" aria-label={t('dayNight', lang)} className="pointer-events-auto h-12 p-1 rounded-full bg-black/65 border border-white/20 flex">
+                                    {([false, true] as const).map(v => <button key={String(v)} aria-pressed={night === v} onClick={e => { turnTo(v); e.currentTarget.blur(); }} className={`h-full px-4 rounded-full flex items-center gap-2 text-[15px] font-medium transition-colors duration-500 ${focusRing} ${night === v ? (v ? 'bg-[#26345c] text-white' : 'bg-[#ffe9bf] text-[#20180a]') : 'text-white/75 hover:text-white'}`}>{v ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}{t(v ? 'night' : 'day', lang)}</button>)}
+                                </div>
+                                <button onClick={e => { setFigure(null); setOnly(o => !o); e.currentTarget.blur(); }} aria-expanded={only} className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}>{t('onlyHere', lang)}</button>
                                 {rock && <>
                                     <button
                                         className={`${pill} bg-black/65 text-white border border-white/20 hover:bg-white/15`}
@@ -362,13 +446,13 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                                         <MoveUp className="w-4 h-4" /> {t('sfWalk', lang)}
                                     </button>
                                     <button
-                                        className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}
+                                        className={`${pill} bg-black/65 text-white border border-white/20 hover:bg-white/15`}
                                         onClick={e => { ctl.jump = true; e.currentTarget.blur(); }}
                                     >
                                         <ArrowBigUp className="w-5 h-5" /> {t('sfJump', lang)}
                                     </button>
                                 </>}
-                                {exp.bare && (
+                                {exp.bare && !night && (
                                     <button
                                         className={`${pill} bg-black/75 text-white border border-white/20 hover:bg-black`}
                                         onClick={e => { setBare(b => !b); e.currentTarget.blur(); }}
@@ -384,6 +468,28 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                     )}
                 </div>
             </div>
+
+            {stage === 'place' && landed && figure && <Story f={FIGURES.find(x => x.id === figure)!} lang={lang} where={night && id !== 'earth' ? t('sameStars', lang) : `${hm}`} onClose={() => { setFigure(null); lookUp(hour); }} />}
+            {stage === 'place' && landed && only && !over && (
+                <aside className={sheet} aria-label={t('onlyHere', lang)}>
+                    <div className="flex items-start justify-between gap-6">
+                        <h2 className="font-title font-light tracking-[-0.02em] text-[clamp(1.8rem,3vw,2.6rem)] leading-tight text-white">{t('onlyHere', lang)}</h2>
+                        <button onClick={() => setOnly(false)} aria-label={t('close', lang)} className={`-mr-2 w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 ${focusRing}`}><X className="w-5 h-5" /></button>
+                    </div>
+                    <ul className="mt-4">
+                        {(WONDERS[id] ?? []).map(w => (
+                            <li key={w.title.en} className="py-6 border-b border-white/10 last:border-0">
+                                <h3 className="text-[20px] leading-snug text-[var(--accent)]">{w.title[lang]}</h3>
+                                <p className="mt-2 text-[16px] leading-[1.65] text-white/90">{w.text[lang]}</p>
+                                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                                    {w.act && <button onClick={() => act(w.act!)} className={`h-11 px-5 rounded-full border border-[var(--accent)] text-[15px] text-white hover:bg-[var(--accent)] hover:text-[#0c0d10] transition-colors duration-300 ${focusRing}`}>{actLabel(w)[lang]}</button>}
+                                    {w.source && <a href={w.url} target="_blank" rel="noreferrer" className={`text-[13px] text-white/60 hover:text-white underline underline-offset-4 decoration-white/25 ${focusRing}`}>{w.source}</a>}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </aside>
+            )}
         </div>
     );
 }

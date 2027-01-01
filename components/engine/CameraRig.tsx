@@ -10,6 +10,8 @@ import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
 import { KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
 
+/** Where the camera is, seen from the centre of the chosen body, in its radii */
+export const viewFrom = new Vector3(0, 0, 4);
 const UP = new Vector3(0, 1, 0);
 export const DEFAULT_FOV = 45;
 export const OVERVIEW_DISTANCE = 420;      // scene units (~4.2 AU): inner solar system
@@ -221,6 +223,8 @@ export function CameraRig() {
                 ctl.enabled = true;
                 const phase = useAppStore.getState().landing?.phase;
                 if (phase && phase !== 'surface') actions.touchDown();
+                viewFrom.copy(camera.position).sub(target).divideScalar(body.radius);
+                if (useAppStore.getState().selectedObject === id && useAppStore.getState().cameraMode === 'FOCUS') actions.arrive();
             }
         } else {
             // Lock onto the target as it moves

@@ -30,6 +30,15 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     poweredByHeader: false,
+    // The satellites and the Mongolian sky now live on the planets themselves: old links still work
+    async redirects() {
+        return [
+            { source: '/sky', destination: '/?land=earth&night=1', permanent: false },
+            { source: '/satellites', has: [{ type: 'query', key: 'land' }], destination: '/', permanent: false },
+            { source: '/satellites', has: [{ type: 'query', key: 'at' }], destination: '/', permanent: false },
+            { source: '/satellites', destination: '/?at=earth', permanent: false },
+        ];
+    },
     async headers() {
         return [{ source: '/:path*', headers: securityHeaders }];
     },

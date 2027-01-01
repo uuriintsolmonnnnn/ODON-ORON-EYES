@@ -136,20 +136,22 @@ export const DEEP_S = 34;
 const gas = (r: 'j' | 's'): Deep['texts'] => [
     { at: 0, text: b('Цааш нь ямар ч аппарат очоогүй. Одоо загвар, тооцоогоор л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
     { at: 0.24, text: b('1000 км. Устөрөгч ингэж шахагдаад шингэн шиг болно. Гэхдээ ямар ч гадаргуу байхгүй.', '1,000 km down. The hydrogen is squeezed until it behaves like a liquid. There is no surface to splash into.') },
-    { at: 0.52, text: b('Устөрөгч металл болж хувирлаа! Цахилгаан дамжуулж, гаригийн соронзон орныг үүсгэдэг.', 'The hydrogen has turned into metal! It conducts electricity and creates the planet’s magnetic field.') },
+    { at: 0.44, text: b('Энд гели дусал болж, гүн рүү бороо шиг унадаг байж магадгүй.', 'Here helium may condense into drops and fall like rain.') },
+    { at: 0.6, text: b('Устөрөгч металл болж хувирлаа! Цахилгаан дамжуулж, гаригийн соронзон орныг үүсгэдэг.', 'The hydrogen has turned into metal! It conducts electricity and creates the planet’s magnetic field.') },
     { at: 0.86, text: r === 'j' ? b('Цөмд ойртлоо. Хатуу бөмбөлөг биш, бүдгэрч тархсан байж магадгүйг Юнона илрүүлсэн.', 'You are near the core. Juno found that it may be fuzzy and spread out, not a solid ball.') : b('Цөмд ойртлоо. Чулуу, мөс, металл холилдсон, бүдэг хилтэй байж магадгүй.', 'You are near the core. It may be a blurry mix of rock, ice and metal.') },
 ];
 const ice: Deep['texts'] = [
     { at: 0, text: b('Цааш нь ямар ч аппарат очоогүй. Одоо загвар, тооцоогоор л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
     { at: 0.24, text: b('Хий өтгөрсөөр, халуун өтгөн шингэн болж байна.', 'The gas thickens into a hot, dense fluid.') },
-    { at: 0.5, text: b('Ус, аммиак, метаны халуун далай. Энд алмаазан бороо ордог байж магадгүй!', 'A hot ocean of water, ammonia and methane. It may rain diamonds here!') },
+    { at: 0.43, text: b('Ус, аммиак, метаны халуун далай. Энд алмаазан бороо ордог байж магадгүй!', 'A hot ocean of water, ammonia and methane. It may rain diamonds here!') },
+    { at: 0.64, text: b('Даралт метанаас нүүрстөрөгчийг салгаж, алмааз болгон шахна. Алмаазууд цөм рүү живсээр.', 'Pressure tears carbon out of methane and squeezes it into diamonds. They keep sinking toward the core.') },
     { at: 0.86, text: b('Дэлхий шиг том чулуурхаг цөмд ойртлоо.', 'You are near a rocky core about the size of Earth.') },
 ];
 export const DEEP: Record<string, Deep> = {
     jupiter: { glow: ['#ff5a1e', '#fff1c8'], texts: gas('j'), points: [{ km: 140, bar: 22, c: 147 }, { km: 1000, bar: 5e3, c: 1700 }, { km: 14000, bar: 2e6, c: 6500 }, { km: 60000, bar: 4e7, c: 18000 }] },
     saturn: { glow: ['#ff6a24', '#ffe9b0'], texts: gas('s'), points: [{ km: 260, bar: 22, c: 69 }, { km: 1000, bar: 1e3, c: 800 }, { km: 28000, bar: 2e6, c: 6000 }, { km: 48000, bar: 1e7, c: 11000 }] },
-    uranus: { glow: ['#ff5f4a', '#e8f4ff'], texts: ice, points: [{ km: 145, bar: 22, c: -79 }, { km: 1000, bar: 2e3, c: 700 }, { km: 7000, bar: 3e5, c: 2500 }, { km: 19500, bar: 5e6, c: 5000 }] },
-    neptune: { glow: ['#ff5a50', '#e2efff'], texts: ice, points: [{ km: 110, bar: 22, c: -89 }, { km: 1000, bar: 3e3, c: 900 }, { km: 7000, bar: 4e5, c: 2800 }, { km: 18500, bar: 7e6, c: 5100 }] },
+    uranus: { glow: ['#3fa0c8', '#fff0dc'], texts: ice, points: [{ km: 145, bar: 22, c: -79 }, { km: 1000, bar: 2e3, c: 700 }, { km: 7000, bar: 3e5, c: 2500 }, { km: 19500, bar: 5e6, c: 5000 }] },
+    neptune: { glow: ['#3c6ee0', '#ffeedd'], texts: ice, points: [{ km: 110, bar: 22, c: -89 }, { km: 1000, bar: 3e3, c: 900 }, { km: 7000, bar: 4e5, c: 2800 }, { km: 18500, bar: 7e6, c: 5100 }] },
 };
 export function deepAt(D: Deep, k: number): DeepPoint {
     const marks = [0, 0.24, 0.52, 1], x = Math.min(0.99999, Math.max(0, k));

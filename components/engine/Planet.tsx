@@ -10,7 +10,8 @@ import {
 import { useAppStore } from '@/lib/store';
 import { CelestialBodyData, RingData, SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
-import { gmstDeg } from '@/lib/kepler';
+import { daysToDate, gmstDeg } from '@/lib/kepler';
+import { bodyMatrix, WORLDS } from '@/lib/worlds';
 import { NAMES } from '@/lib/events';
 import { createAtmosphereHalo, createAtmosphereRim, getGlowTexture } from '@/lib/shaders';
 
@@ -28,7 +29,7 @@ const MOON_MIN_SEP_PX = 22;
 /** Glow diameter (px) of planets in the sky view — roughly by apparent brightness */
 const SKY_GLOW_PX: Record<string, number> = { venus: 150, jupiter: 125, mars: 95, saturn: 85, mercury: 70, uranus: 22, neptune: 18 };
 
-const tmp = new Vector3();
+const tmp = new Vector3(), turn = new Matrix4(), OBLIQUITY = new Matrix4().makeRotationX(-23.4393 * D2R);
 const seg = new Vector3();
 
 /** Does the segment a→b pass through the sphere (c, r)? */
@@ -59,7 +60,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     const posRef = useRef<Group>(null);
     const scaleRef = useRef<Group>(null);
     const spinRef = useRef<Group>(null);
-    const cloudsRef = useRef<Mesh>(null);
+    const cloudsRef = useRef<Mesh>(null), poleRef = useRef<Group | null>(null);
     const labelRef = useRef<HTMLDivElement>(null);
     const glowRef = useRef<Sprite>(null);
     const haloRef = useRef<Sprite>(null);
@@ -112,13 +113,12 @@ export function Planet({ body }: { body: CelestialBodyData }) {
         scaleRef.current.visible = visible && !(isSun && useAppStore.getState().intro);
 
         // Spin
-        if (spinRef.current) {
+        // Real pole and real prime meridian (IAU), so the face you see is the true one
+        if (body.id in WORLDS && poleRef.current) poleRef.current.quaternion.setFromRotationMatrix(turn.multiplyMatrices(OBLIQUITY, bodyMatrix(WORLDS[body.id], daysToDate(time))));
+        else if (spinRef.current) {
             let angle: number;
             if (body.id === 'earth') {
                 angle = gmstDeg(time) * D2R; // real orientation: day/night is correct for the date
-            } else if (body.id === 'moon') {
-                tmp.copy(P.earth).sub(p);     // tidally locked: near side faces Earth
-                angle = Math.atan2(-tmp.z, tmp.x);
             } else {
                 angle = ((time * 24) / (body.rotationPeriodH ?? 24)) * TAU;
             }
@@ -184,7 +184,7 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     return (
         <group ref={posRef}>
             <group ref={scaleRef}>
-                <group ref={(g) => { if (shadowUniforms) shadowUniforms.frame = g; }} rotation={[tiltRad, 0, 0]}>
+                <group ref={(g) => { poleRef.current = g; if (shadowUniforms) shadowUniforms.frame = g; }} rotation={[tiltRad, 0, 0]}>
                     <group ref={spinRef} scale={[1, flat, 1]}>
                         <Suspense fallback={<FallbackSphere body={body} onClick={onClick} />}>
                             <Surface body={body} onClick={onClick} shadow={shadowUniforms} />

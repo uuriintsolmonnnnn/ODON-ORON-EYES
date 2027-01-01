@@ -8,11 +8,12 @@ import { Intro } from '@/components/ui/Intro';
 import { accentOf } from '@/lib/bodies';
 import { useAppStore } from '@/lib/store';
 import { openingLang } from '@/lib/lang';
-import { moonParent } from '@/lib/moonSites';
+import { WORLDS } from '@/lib/worlds';
 import { t } from '@/lib/i18n';
 import { canDraw3D } from '@/lib/webgl';
 import { Catch3D } from '@/components/ui/Catch3D';
 import { StillView } from '@/components/ui/StillView';
+import { Orbiters } from '@/components/orbit/Orbiters';
 
 // Dynamic import for Three.js component to avoid SSR issues
 const UniverseCanvas = dynamic(() => import('@/components/engine/UniverseCanvas'), {
@@ -36,7 +37,8 @@ export default function Home() {
     const [ready, setReady] = useState(false);
     const onSurface = landing?.phase === 'surface';
 
-    // Shareable links: /?land=mars (on the ground) or /?trip=mars (the whole flight), and &lang=en or &lang=mn
+    // Shareable links: /?land=mars (on the ground; &night, &f=maral for a legend, &deep for the dive), /?trip=mars (the whole flight),
+    // /?at=jupiter&id=502 (a planet with its moons), and &lang=en or &lang=mn
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
         const { actions } = useAppStore.getState();
@@ -44,9 +46,10 @@ export default function Home() {
         if (!canDraw3D()) actions.setNo3D();
         const id = q.get('land');
         const trip = q.get('trip');
-        if (moonParent(id)) { window.location.replace(`/satellites${window.location.search}`); return; }
+        const at = q.get('at');
         if (trip) actions.landOn(trip, { direct: true, trip: true });
-        else if (id) actions.landOn(id, { direct: true });
+        else if (id) actions.landOn(id, { direct: true, start: { night: q.has('night') || q.has('f'), figure: q.get('f') ?? undefined, deep: q.has('deep') } });
+        else if (at && (at === 'earth' || at in WORLDS)) { actions.selectObject(at); useAppStore.setState({ instantCamera: true, orbiter: q.get('id') }); }
         else if (!q.has('explore')) actions.startIntro();   // /?explore goes straight to the planets
         setReady(true);
     }, []);
@@ -63,10 +66,12 @@ export default function Home() {
                 {ready && (no3D ? <StillView /> : <Catch3D fallback={<StillView />} onFail={setNo3D}><UniverseCanvas /></Catch3D>)}
             </div>
 
+            {ready && !no3D && <Orbiters />}
+
             {!ready && <div className="absolute inset-0 z-30 bg-black" />}
             {ready && !landing && (intro ? <Intro /> : <HUD />)}
             {landing && <div className={`absolute inset-0 z-30 bg-black pointer-events-none transition-opacity duration-500 ${landing.phase === 'approach' ? 'opacity-0' : 'opacity-100'}`} />}
-            {onSurface && <Catch3D key={landing.id} onFail={setNo3D}><SurfaceView id={landing.id} withTrip={landing.trip} /></Catch3D>}
+            {onSurface && <Catch3D key={landing.id} onFail={setNo3D}><SurfaceView id={landing.id} withTrip={landing.trip} start={landing.start} /></Catch3D>}
         </main>
     );
 }

@@ -16,7 +16,7 @@ export default function UniverseCanvas() {
     // Fewer pixels on slower devices, so motion stays fluid
     const [sharp, setSharp] = useState(1.75);
     // Rest the solar system while the visitor is standing on a planet
-    const onSurface = useAppStore(s => s.landing?.phase === 'surface');
+    const onSurface = useAppStore(s => s.landing?.phase === 'surface' || s.covered);
     return (
         <div className="w-full h-full bg-black">
             <Canvas

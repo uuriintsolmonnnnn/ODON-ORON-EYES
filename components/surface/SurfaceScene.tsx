@@ -4,14 +4,18 @@ import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import {
-    BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, DirectionalLight, DoubleSide, FogExp2, Group, IcosahedronGeometry, InstancedMesh,
-    MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Points, Quaternion, RingGeometry, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
+    BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, FogExp2, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh,
+    MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, ShaderMaterial, SRGBColorSpace, Texture, Vector3,
 } from 'three';
 import { FallPoint, makeFall } from '@/lib/experience';
 import { mergeVertices } from 'three-stdlib';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { jumpOf } from '@/lib/moonSites';
 import { azEl, JUMP_SPEED, makeHeight, rng, SurfaceSite } from '@/lib/surface';
+import { Nature } from './Nature';
+import { NightSky, NightState } from './NightSky';
+import { DustDevils, Hail, HammerFeather } from './Phenomena';
+import { clarity } from '@/lib/localSky';
 import { CLOUD_FRAG, CLOUD_VERT, GROUND_COLOR, GROUND_DECL, GROUND_GLOW, GROUND_NORMAL, NOISE, SKY_FRAG, SKY_VERT } from './shaders';
 
 const EYE = 1.7;
@@ -32,6 +36,31 @@ export interface SurfaceControls {
     onStep?: (strength: number) => void;
     onFall?: (q: FallPoint) => void;
     onFallEnd?: () => void;
+    /** turn the head somewhere (degrees), and zoom */
+    aim?: { az: number; alt: number; fov?: number } | null;
+    zoom?: number;
+    /** counters: each new value starts the show again */
+    drop: { current: number }; sunShow: { current: number };
+}
+
+/** Looking around: glides after the pointer, or slowly toward something worth seeing */
+interface Gaze { yaw: number; pitch: number; toYaw: number; toPitch: number; fov: number; slow: number }
+const FOV = 62;
+const newGaze = (site: SurfaceSite): Gaze => { const y = -MathUtils.degToRad(site.view.az), p = MathUtils.degToRad(site.view.pitch); return { yaw: y, pitch: p, toYaw: y, toPitch: p, fov: FOV, slow: 0 }; };
+function gaze(g: Gaze, ctl: SurfaceControls, cam: PerspectiveCamera, dt: number) {
+    if (ctl.aim) {
+        const a = ctl.aim, want = -MathUtils.degToRad(a.az); ctl.aim = null;
+        g.toYaw = g.yaw + MathUtils.euclideanModulo(want - g.yaw + Math.PI, Math.PI * 2) - Math.PI; g.toPitch = MathUtils.degToRad(a.alt); g.fov = a.fov ?? FOV; g.slow = 3.5;
+    }
+    if (ctl.dx || ctl.dy) g.slow = 0;
+    const fine = cam.fov / FOV;
+    g.toYaw -= ctl.dx * fine; ctl.dx = 0;
+    g.toPitch = MathUtils.clamp(g.toPitch - ctl.dy * fine, -1.45, 1.45); ctl.dy = 0;
+    if (ctl.zoom) { g.fov = MathUtils.clamp(g.fov * ctl.zoom, 12, 78); ctl.zoom = 0; }
+    g.slow = Math.max(0, g.slow - dt);
+    const k = 1 - Math.exp(-(g.slow > 0 ? 2.4 : 14) * dt);
+    g.yaw += (g.toYaw - g.yaw) * k; g.pitch += (g.toPitch - g.pitch) * k;
+    if (Math.abs(cam.fov - g.fov) > 0.01) { cam.fov += (g.fov - cam.fov) * (1 - Math.exp(-3 * dt)); cam.updateProjectionMatrix(); }
 }
 
 /** Ring-shaped grid: centimetre-level detail underfoot, kilometres at the edge */
@@ -72,6 +101,7 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
                 colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) },
                 strata: { value: t.strata ?? 0 }, slabs: { value: t.slabs ?? 0 },
                 pebbles: { value: t.pebbles }, ripples: { value: t.ripples ?? 0 }, lava: { value: t.lava ?? 0 },
+                green: { value: t.green ?? 0 }, snowY: { value: t.snow ?? 1e5 }, waterY: { value: t.lake?.level ?? -1e5 },
             });
             s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
             s.fragmentShader = GROUND_DECL + s.fragmentShader
@@ -117,7 +147,7 @@ function Rocks({ site, height }: { site: SurfaceSite; height: (x: number, z: num
     const mat = useMemo(() => {
         const m = new MeshStandardMaterial({ roughness: 1, metalness: 0 });
         m.onBeforeCompile = (sh) => {
-            Object.assign(sh.uniforms, { colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) }, strata: { value: 0 }, slabs: { value: 0 }, pebbles: { value: 0 }, ripples: { value: 0 }, lava: { value: 0 } });
+            Object.assign(sh.uniforms, { colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) }, strata: { value: 0 }, slabs: { value: 0 }, pebbles: { value: 0 }, ripples: { value: 0 }, lava: { value: 0 }, green: { value: 0 }, snowY: { value: 1e5 }, waterY: { value: -1e5 } });
             sh.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\nvW = (instanceMatrix * vec4(position, 1.0)).xyz; vWN = normalize(mat3(instanceMatrix) * normal);');
             sh.fragmentShader = GROUND_DECL + 'varying vec3 vWN;\n' + sh.fragmentShader
@@ -170,44 +200,11 @@ function Rocks({ site, height }: { site: SurfaceSite; height: (x: number, z: num
     </>;
 }
 
-/** Dry desert bushes of the Gobi: bundles of thin stems */
-function Shrubs({ count, seed, height }: { count: number; seed: number; height: (x: number, z: number) => number }) {
-    const ref = useRef<InstancedMesh>(null);
-    const geo = useMemo(() => {
-        const r = rng(seed + 5), pos: number[] = [], nor: number[] = [], idx: number[] = [];
-        for (let i = 0; i < 46; i++) {
-            const c = new ConeGeometry(0.014 + r() * 0.012, 0.5 + r() * 0.6, 4, 1, true), h = c.parameters.height;
-            c.translate(0, h / 2, 0); c.rotateZ(0.15 + r() * 0.95); c.rotateY(r() * 6.3);
-            const base = pos.length / 3;
-            pos.push(...Array.from(c.attributes.position.array)); nor.push(...Array.from(c.attributes.normal.array));
-            c.index!.array.forEach((k: number) => idx.push(base + k));
-        }
-        const g = new BufferGeometry();
-        g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-        g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
-        g.setIndex(idx);
-        return g;
-    }, [seed]);
-    useEffect(() => {
-        const m = ref.current; if (!m) return;
-        const r = rng(seed + 77), o = new Object3D(), c = new Color();
-        for (let i = 0; i < count; i++) {
-            const a = r() * 6.3, d = 5 + Math.pow(r(), 0.8) * 230, x = Math.cos(a) * d, z = Math.sin(a) * d;
-            const near = Math.hypot(x - PROP[0], z - PROP[1]) < 5.5;
-            o.position.set(x, height(x, z) - 0.03, z); o.rotation.y = r() * 6.3;
-            const q = near ? 0 : 0.35 + r() * 0.75; o.scale.set(q * 1.2, q * 0.75, q * 1.2); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
-            m.setColorAt(i, c.set(r() > 0.45 ? '#6f7748' : '#9a8a58').multiplyScalar(0.75 + r() * 0.5));
-        }
-        m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.computeBoundingSphere();
-    }, [count, seed, height]);
-    return <instancedMesh ref={ref} args={[geo, undefined, count]} castShadow receiveShadow><meshStandardMaterial roughness={1} side={DoubleSide} /></instancedMesh>;
-}
-
 /* ---- Traces of you: footprints and your own shadow ---- */
 
 const PRINTS = 260;
 /** Written by the walker, read by the drawing components */
-const body = { x: 0, z: 0, lift: 0, yaw: 0, steps: [] as { x: number; z: number; yaw: number; left: boolean }[] };
+export const body = { x: 0, z: 0, lift: 0, yaw: 0, steps: [] as { x: number; z: number; yaw: number; left: boolean }[] };
 
 function Footprints({ strength, height }: { strength: number; height: (x: number, z: number) => number }) {
     const ref = useRef<InstancedMesh>(null);
@@ -261,6 +258,7 @@ function MyShadow({ sun, height, astronaut }: { sun: Vector3; height: (x: number
     const mat = useMemo(() => new MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.72, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), [tex]);
     useFrame(() => {
         const m = ref.current; if (!m) return;
+        m.visible = sun.y > 0.07; if (!m.visible) return;
         const p = geo.attributes.position as BufferAttribute, uv = geo.attributes.uv as BufferAttribute;
         const flat = Math.hypot(sun.x, sun.z), sx = -sun.x / flat, sz = -sun.z / flat, len = flat / sun.y;
         for (let i = 0; i < p.count; i++) {
@@ -317,12 +315,23 @@ function Ger({ position, rotation }: { position: [number, number, number]; rotat
     );
 }
 
+const HOT = new Color('#ff3c12');
+/** The colour of the night air, overhead and at the horizon */
+const DARK: Record<string, [string, string]> = { earth: ['#03060f', '#12213a'], mars: ['#050403', '#1b110c'], venus: ['#1c0a05', '#3a140a'], titan: ['#0c0703', '#1e1208'], jupiter: ['#04050c', '#15141c'], saturn: ['#04050b', '#15140f'], uranus: ['#03080d', '#0c1c22'], neptune: ['#03060f', '#0c1830'] };
+/** What lights the ground at night: starlight, earthshine, or the planet a moon circles */
+function nightLamp(site: SurfaceSite): { dir: Vector3; power: number; color: string; fill: number } {
+    if (site.id === 'moon') return { dir: new Vector3(...azEl(262, 27)), power: 0.5, color: '#a9c9ff', fill: 0.10 };
+    if (site.id === 'earth') return { dir: new Vector3(...azEl(340, 40)), power: 0.20, color: '#a9c0ff', fill: 0.085 };
+    if (site.planet) return { dir: new Vector3(...azEl(180, site.planet.el)), power: 0.55, color: SOLAR_SYSTEM_DATA[site.planet.id].color, fill: 0.12 };
+    return { dir: new Vector3(...azEl(site.sun.az + 150, 48)), power: site.id === 'venus' || site.id === 'titan' ? 0.02 : 0.13, color: '#b7c6ee', fill: site.id === 'venus' ? 0.16 : site.id === 'titan' ? 0.05 : 0.09 };
+}
+
 /** Shared by the sky and the clouds while falling */
-type FallU = Record<'dim' | 'cover' | 'white' | 'deckY', { value: number }> & Record<'under' | 'deep', { value: Color }>;
+type FallU = Record<'dim' | 'cover' | 'white' | 'deckY' | 'night' | 'bolt', { value: number }> & { flash: { value: Vector3 } } & Record<'under' | 'deep', { value: Color }>;
 function makeFallU(site: SurfaceSite): FallU {
     const c = site.clouds;
     return {
-        dim: { value: 1 }, cover: { value: 0 }, white: { value: 0 }, deckY: { value: -30 },
+        dim: { value: 1 }, cover: { value: 0 }, white: { value: 0 }, deckY: { value: -30 }, night: { value: 0 }, bolt: { value: 0 }, flash: { value: new Vector3() },
         under: { value: c ? new Color(c.low).lerp(new Color(c.high), 0.55) : new Color(site.sky.horizon) },
         deep: { value: new Color(c ? c.deep : site.sky.horizon) },
     };
@@ -428,6 +437,7 @@ function Sky({ site, sun, fall, ringMap }: { site: SurfaceSite; sun: Vector3; fa
             zenith: { value: new Color(site.sky.zenith) }, horizon: { value: new Color(site.sky.horizon) },
             sunDir: { value: sun }, glow: { value: new Color(site.sun.glow) }, glowPower: { value: site.sun.glowPower },
             sunRad: { value: MathUtils.degToRad(0.2666 / site.au) }, sunOn: { value: site.sun.visible ? 1 : 0 },
+            nightZ: { value: new Color(DARK[site.id]?.[0] ?? '#000') }, nightH: { value: new Color(DARK[site.id]?.[1] ?? '#000') }, virga: { value: site.id === 'venus' ? 0.9 : 0 },
             cirrus: { value: site.kind === 'clouds' ? 0.55 : site.id === 'earth' ? 0.8 : 0 },
             time: { value: 0 }, ringLat: { value: ringMap ? MathUtils.degToRad(24) : 0 }, ringMap: { value: ringMap ?? null },
         },
@@ -462,7 +472,7 @@ function CloudSea({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: 
 }
 
 /** Falling with no ground: real pressure, temperature and speed, through each cloud deck and into the dark */
-function Faller({ site, ctl, fall }: { site: SurfaceSite; ctl: SurfaceControls; fall: FallU }) {
+function Faller({ site, ctl, fall, hold }: { site: SurfaceSite; ctl: SurfaceControls; fall: FallU; /** hover above the clouds to watch the sky */ hold: boolean }) {
     const camera = useThree(s => s.camera);
     const path = useMemo(() => makeFall(site.id, site.gravity), [site]);
     const flakes = useRef<Points>(null);
@@ -473,21 +483,18 @@ function Faller({ site, ctl, fall }: { site: SurfaceSite; ctl: SurfaceControls; 
         const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(a, 3)); return g;
     }, []);
     const s = useRef({
-        t: 0, dt: 1 / 60, frames: 0, report: 1, done: false, looked: false,
-        yaw: -MathUtils.degToRad(site.view.az), pitch: MathUtils.degToRad(site.view.pitch), toYaw: -MathUtils.degToRad(site.view.az), toPitch: MathUtils.degToRad(site.view.pitch),
+        t: 0, dt: 1 / 60, frames: 0, report: 1, done: false, looked: false, ...newGaze(site),
     }).current;
     useEffect(() => { camera.rotation.order = 'YXZ'; }, [camera]);
     useFrame((_, rawDt) => {
         if (s.frames < 4) { s.frames++; if (s.frames === 4) ctl.onReady?.(); rawDt = 0; }
         s.dt += (Math.min(rawDt, 0.1) - s.dt) * 0.25;
-        const dt = rawDt === 0 ? 0 : s.dt, k = 1 - Math.exp(-14 * dt);
-        if (ctl.dx || ctl.dy) s.looked = true;
-        s.toYaw -= ctl.dx; ctl.dx = 0;
-        s.toPitch = MathUtils.clamp(s.toPitch - ctl.dy, -1.45, 1.45); ctl.dy = 0;
+        const dt = rawDt === 0 ? 0 : s.dt;
+        if (ctl.dx || ctl.dy || ctl.aim || hold) s.looked = true;
         // Until you look around yourself, your gaze slowly sinks toward what is coming
         if (!s.looked && s.t > 3) s.toPitch += (-0.42 - s.toPitch) * (1 - Math.exp(-0.45 * dt));
-        s.yaw += (s.toYaw - s.yaw) * k; s.pitch += (s.toPitch - s.pitch) * k;
-        if (!s.done) s.t += dt;
+        gaze(s, ctl, camera as PerspectiveCamera, dt);
+        if (!s.done && !hold) s.t += dt;
         const q = path.at(s.t);
 
         // Which cloud deck comes next, and how far below (km)
@@ -500,15 +507,16 @@ function Faller({ site, ctl, fall }: { site: SurfaceSite; ctl: SurfaceControls; 
         fall.white.value = pass;
         const past = path.decks.reduce((n, d) => n + MathUtils.smoothstep(km, d / 1000 - 1, d / 1000 + 2), 0);
         fall.cover.value = Math.min(1, past);
-        fall.dim.value = Math.pow(0.62, past) * Math.exp(-Math.pow(Math.max(0, q.p - 1) / 8.5, 1.35)) * MathUtils.clamp(s.t / 0.6, 0.2, 1);
+        fall.dim.value = Math.pow(0.62, past) * Math.exp(-Math.pow(Math.max(0, q.p - 1) / 8.5, 1.35)) * (hold ? 1 : MathUtils.clamp(s.t / 0.6, 0.2, 1));
 
-        const buffet = 0.004 + 0.009 * pass;
+        const buffet = hold ? 0 : 0.004 + 0.009 * pass;
         camera.position.set(0, 0, 0);
-        camera.rotation.set(s.pitch + buffet * Math.sin(s.t * 3.1) + buffet * 0.5 * Math.sin(s.t * 7.3), s.yaw + buffet * Math.sin(s.t * 2.3 + 1), 0.05 * Math.sin(s.t * 0.4) + buffet * Math.sin(s.t * 4.7));
+        camera.rotation.set(s.pitch + buffet * Math.sin(s.t * 3.1) + buffet * 0.5 * Math.sin(s.t * 7.3), s.yaw + buffet * Math.sin(s.t * 2.3 + 1), (hold ? 0 : 0.05) * Math.sin(s.t * 0.4) + buffet * Math.sin(s.t * 4.7));
 
         // Ice crystals and droplets streaming up past the visor
         const f = flakes.current;
-        if (f) {
+        if (f) f.visible = !hold;
+        if (f && !hold) {
             const p = f.geometry.attributes.position as BufferAttribute, up = 9 * dt;
             for (let n = 0; n < N; n++) { let y = p.getY(n) + up * (0.8 + (n % 7) * 0.07); if (y > BOX) y -= 2 * BOX; p.setY(n, y); }
             p.needsUpdate = true;
@@ -548,9 +556,7 @@ function Walker({ site, height, ctl, instant }: {
     const faster = Math.max(1, Math.round(2 * JUMP_SPEED / site.gravity / 13));   // on tiny moons a jump lasts for minutes
     const s = useRef({
         t: instant ? DESCENT_S : 0, landed: false, x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, air: false,
-        ground: height(0, 0), dip: 0, dipV: 0, stride: 0, frames: 0, dt: 1 / 60,
-        yaw: -MathUtils.degToRad(site.view.az), pitch: MathUtils.degToRad(site.view.pitch),
-        toYaw: -MathUtils.degToRad(site.view.az), toPitch: MathUtils.degToRad(site.view.pitch), clock: 0, report: 0,
+        ground: height(0, 0), dip: 0, dipV: 0, stride: 0, frames: 0, dt: 1 / 60, ...newGaze(site), clock: 0, report: 0,
     }).current;
 
     useEffect(() => { camera.rotation.order = 'YXZ'; }, [camera]);
@@ -565,10 +571,7 @@ function Walker({ site, height, ctl, instant }: {
         s.clock += dt;
 
         // Looking: the view glides after the pointer
-        s.toYaw -= ctl.dx; ctl.dx = 0;
-        s.toPitch = MathUtils.clamp(s.toPitch - ctl.dy, -1.4, 1.45); ctl.dy = 0;
-        s.yaw += (s.toYaw - s.yaw) * ease(14);
-        s.pitch += (s.toPitch - s.pitch) * ease(14);
+        gaze(s, ctl, camera as PerspectiveCamera, dt);
 
         if (!s.landed) {
             s.t += dt;
@@ -592,7 +595,10 @@ function Walker({ site, height, ctl, instant }: {
         const grip = ease(s.air ? 0.6 : (ctl.forward || ctl.strafe) ? 5 : 7);
         s.vx += (wantX - s.vx) * grip;
         s.vz += (wantZ - s.vz) * grip;
+        const ox = s.x, oz = s.z;
         s.x += s.vx * dt; s.z += s.vz * dt;
+        const lake = site.terrain?.lake;                       // stop at the water's edge
+        if (lake && height(s.x, s.z) < lake.level + 0.1) { s.x = ox; s.z = oz; s.vx = s.vz = 0; }
 
         // Slide around the craft and along the edge of the area instead of stopping dead
         const px = s.x - PROP[0], pz = s.z - PROP[1], pd = Math.hypot(px, pz);
@@ -635,11 +641,14 @@ function Walker({ site, height, ctl, instant }: {
 let PROP: [number, number] = [0, 0];
 const PROP_R = 3.6;
 
-export function SurfaceScene({ site, ctl, instant, showCraft }: {
-    site: SurfaceSite; ctl: SurfaceControls; instant: boolean; showCraft: boolean;
+export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
+    site: SurfaceSite; ctl: SurfaceControls; instant: boolean; showCraft: boolean; night: boolean; sky: NightState;
 }) {
     const scene = useThree(s => s.scene);
-    const light = useRef<DirectionalLight>(null);
+    const light = useRef<DirectionalLight>(null), fillLight = useRef<HemisphereLight>(null);
+    const lamp = useMemo(() => { const l = nightLamp(site); return { ...l, day: new Color(site.sun.color), tint: new Color(l.color), fogDay: new Color(site.sky.horizon), fogNight: new Color(DARK[site.id]?.[1] ?? '#000') }; }, [site]);
+    const shadowAt = useRef({ x: NaN, z: NaN, warm: 0 });
+    const turn = useRef({ k: 0, show: 99, seen: 0, flash: 2, age: 9, redraw: 0 }).current;
     const sun = useMemo(() => new Vector3(...azEl(site.sun.az, site.sun.el)), [site]);
     const fall = useMemo(() => makeFallU(site), [site]);
     const height = useMemo(() => site.terrain ? makeHeight(site.terrain, site.radiusKm) : () => 0, [site]);
@@ -647,13 +656,47 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
 
     const prop = useMemo(() => {
         const [dx, , dz] = azEl(site.view.az + (site.id === 'mercury' || site.id === 'mars' ? 10 : 17), 0);
-        const d = site.id === 'earth' ? 17 : 13;
+        const d = site.id === 'earth' ? 21 : 13;
         const p: [number, number, number] = [dx * d, 0, dz * d];
         p[1] = height(p[0], p[2]);
         PROP = [p[0], p[2]];
         return p;
     }, [site, height]);
     const face = Math.atan2(-prop[0], -prop[2]) + 0.45;
+    const feather = useMemo<[number, number]>(() => { const [x, , z] = azEl(site.view.az - 9, 0); return [x * 3.4, z * 3.4]; }, [site]);
+
+    // Day turns into night: the Sun really goes down, everything else follows from where it stands
+    useFrame((_, raw) => {
+        const dt = Math.min(raw, 0.1), air = site.fogKm > 0, secs = instant ? 0.01 : site.id === 'mars' ? 12 : air ? 7 : 4.5;
+        const want = night ? 1 : 0, moving = turn.k !== want;
+        turn.k = MathUtils.clamp(turn.k + Math.sign(want - turn.k) * dt / secs, 0, 1); if (Math.abs(turn.k - want) < 1e-4) turn.k = want;
+        const e = turn.k * turn.k * (3 - 2 * turn.k), facing = site.id === 'moon' ? 262 : site.planet ? 180 : null;
+        let az = site.sun.az, el = MathUtils.lerp(site.sun.el, -34, e);
+        if (facing !== null) az += (MathUtils.euclideanModulo(facing + 180 - site.sun.az + 180, 360) - 180) * e;
+        // Mercury: about eight Earth days of the Sun standing still and going back, in sixteen seconds
+        if (ctl.sunShow.current !== turn.seen) { turn.seen = ctl.sunShow.current; turn.show = 0; }
+        const showing = turn.show < 16;
+        if (showing) { turn.show += dt; const q = turn.show, f = (x: number) => x * 1.15 - 6.2 * Math.sin(x * Math.PI * 2 / 16) * 0.9; const env = MathUtils.smoothstep(16 - q, 0, 3); el += f(q) * 0.9 * env + 4 * env * (q / 16); az += f(q) * 0.5 * env; }
+        sun.set(...azEl(az, el));
+        fall.night.value = 1 - (air ? MathUtils.smoothstep(sun.y, -0.2, 0.05) : MathUtils.smoothstep(sun.y, -0.05, 0.02));
+        const n = fall.night.value, l = light.current, h = fillLight.current;
+        if (l) {
+            const up = sun.y > 0;
+            l.userData.dir = up ? sun : lamp.dir;
+            l.intensity = up ? site.sun.intensity * (site.sun.visible ? MathUtils.smoothstep(sun.y, 0, 0.13) : 1 - n) : lamp.power * n * n;
+            l.color.copy(up ? lamp.day : lamp.tint);
+        }
+        if (h) { h.intensity = site.fill * MathUtils.lerp(1, lamp.fill, n); if (site.id === 'venus') h.color.set('#d4923c').lerp(HOT, n); }
+        const fog = scene.fog as FogExp2 | null; if (fog) fog.color.copy(lamp.fogDay).lerp(lamp.fogNight, n);
+        turn.redraw -= dt; if ((moving || showing) && turn.redraw <= 0) { turn.redraw = 0.12; shadowAt.current.warm = 5; }
+
+        // Jupiter: a storm somewhere below flickers every few seconds
+        if (site.id === 'jupiter') {
+            turn.flash -= dt; turn.age += dt;
+            if (turn.flash < 0) { turn.flash = 1.4 + Math.random() * 3.2; turn.age = 0; const a = MathUtils.degToRad(site.view.az) + (Math.random() - 0.5) * 2.2, d = 28 + Math.random() * 95; fall.flash.value.set(Math.sin(a) * d, -Math.cos(a) * d, 0); }
+            const b = Math.exp(-turn.age * 5) * (0.55 + 0.45 * Math.sin(turn.age * 70)) * (1 - fall.cover.value); fall.flash.value.z = b * 2.6; fall.bolt.value = b * (0.25 + 0.75 * n);
+        }
+    }, -2);
 
     useEffect(() => {
         scene.fog = rock && site.fogKm ? new FogExp2(site.sky.horizon, 1.5 / (site.fogKm * 1000)) : null;
@@ -663,7 +706,6 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
     // Sharp shadows near the visitor. The Sun and the rocks don't move, so the shadow map
     // is redrawn only when the visitor has walked a few metres or the scene changes.
     const gl = useThree(s => s.gl);
-    const shadowAt = useRef({ x: NaN, z: NaN, warm: 0 });
     useEffect(() => { gl.shadowMap.autoUpdate = false; }, [gl]);
     useEffect(() => { shadowAt.current.warm = 0; }, [showCraft]);
     useFrame(({ camera }) => {
@@ -671,7 +713,7 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
         if (!l) return;
         const x = Math.round(camera.position.x / 4) * 4, z = Math.round(camera.position.z / 4) * 4;
         l.target.position.set(x, 0, z);
-        l.position.set(x, 0, z).addScaledVector(sun, 200);
+        l.position.set(x, 0, z).addScaledVector((l.userData.dir as Vector3) ?? sun, 200);
         l.target.updateMatrixWorld();
         const at = shadowAt.current;
         if (at.x !== x || at.z !== z || at.warm < 6) { at.x = x; at.z = z; at.warm++; gl.shadowMap.needsUpdate = true; }
@@ -679,7 +721,8 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
 
     return (
         <>
-            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} />}
+            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} hold={night} />}
+            {night && clarity(site.id) > 0 && <NightSky id={site.id} night={fall.night} s={sky} />}
             <Suspense fallback={null}>
                 {site.id === 'saturn' ? <RingedSky site={site} sun={sun} fall={fall} /> : <Sky site={site} sun={sun} fall={fall} />}
                 {site.id === 'moon' && <EarthInSky sun={sun} />}
@@ -694,18 +737,19 @@ export function SurfaceScene({ site, ctl, instant, showCraft }: {
                         shadow-camera-left={-55} shadow-camera-right={55} shadow-camera-top={55} shadow-camera-bottom={-55}
                         shadow-camera-near={1} shadow-camera-far={420}
                     />
-                    <hemisphereLight args={[site.fogKm ? site.sky.horizon : '#8a8a90', site.terrain!.colorB, site.fill]} />
+                    <hemisphereLight ref={fillLight} args={[site.fogKm ? site.sky.horizon : '#8a8a90', site.terrain!.colorB, site.fill]} />
                     <Ground site={site} height={height} />
                     <Rocks site={site} height={height} />
-                    {site.terrain!.shrubs && <Shrubs count={site.terrain!.shrubs} seed={site.terrain!.seed} height={height} />}
-                    {site.id === 'mars' && <Motes />}
+                    {site.terrain!.lake && <Nature site={site} height={height} prop={prop} sun={sun} lamp={lamp.dir} night={fall.night} />}
+                    {site.id === 'mars' && <><Motes /><DustDevils height={height} night={fall.night} /></>}
+                    {site.id === 'moon' && showCraft && <HammerFeather at={feather} height={height} gravity={site.gravity} drop={ctl.drop} />}
                     {showCraft && site.terrain!.prints > 0 && <Footprints strength={site.terrain!.prints} height={height} />}
                     {showCraft && site.sun.visible && <MyShadow sun={sun} height={height} astronaut={site.id !== 'earth'} />}
                     {showCraft && (site.id === 'earth'
                         ? <Ger position={prop} rotation={face} />
                         : <Lander position={prop} rotation={face} />)}
                 </>
-            ) : <CloudSea site={site} sun={sun} fall={fall} />}
+            ) : <><CloudSea site={site} sun={sun} fall={fall} />{site.id === 'jupiter' && !night && <Hail hold={false} />}</>}
         </>
     );
 }

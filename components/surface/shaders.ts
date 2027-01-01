@@ -12,7 +12,7 @@ float fb(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.
 export const GROUND_DECL = /* glsl */`
 varying vec3 vW;
 uniform vec3 colA; uniform vec3 colB;
-uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples; uniform float lava;
+uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples; uniform float lava; uniform float green; uniform float snowY; uniform float waterY;
 ${NOISE}
 float plates(vec2 p){
     vec2 i=floor(p), f=fract(p); float a=9.0,b=9.0;
@@ -68,6 +68,17 @@ export const GROUND_COLOR = /* glsl */`#include <color_fragment>
         c = mix(c, c*mix(0.62, 1.35, b), strata*smoothstep(8.0, 34.0, vW.y));
     }
     if (slabs > 0.0) c *= mix(1.0, 0.5 + 0.5*plates(vW.xz*0.62 + vn(vW.xz*0.9)*0.35), slabs*exp(-dist/120.0));
+    if (green > 0.0) {
+        float flat_ = dot(normalize(vNormal), normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz)), nz = fb(vW.xz*0.006)*2.0 - 0.9;
+        vec3 rock = mix(vec3(0.16,0.17,0.17), vec3(0.34,0.33,0.31), vn(vW.xz*0.05 + vW.y*0.04));
+        // forest floor and distant canopy, then bare rock, then snow
+        float wood = smoothstep(0.42, 0.6, fb(vW.xz*0.0045 + 3.0) + 0.12)*smoothstep(260.0, 700.0, dist);
+        c = mix(c, vec3(0.030,0.052,0.018), wood*0.93);
+        c = mix(c, rock, max(smoothstep(0.80, 0.62, flat_)*smoothstep(20.0, 60.0, vW.y), smoothstep(330.0, 470.0, vW.y + nz*80.0)));
+        c = mix(c, vec3(0.86,0.9,0.95), smoothstep(snowY - 60.0, snowY + 60.0, vW.y + nz*120.0)*smoothstep(0.5, 0.72, flat_));
+        float beach = smoothstep(waterY + 1.05, waterY + 0.35, vW.y + 0.35*vn(vW.xz*0.6));
+        c = mix(c, mix(vec3(0.30,0.29,0.26), vec3(0.58,0.56,0.51), vn(vW.xz*9.0)*0.5 + vn(vW.xz*31.0)*0.5), beach);
+    }
     diffuseColor.rgb = c;
 }`;
 /** Lava showing through cracks, only in patches and away from where you land */
@@ -102,6 +113,7 @@ uniform vec3 zenith; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 glo
 uniform float glowPower; uniform float sunRad; uniform float sunOn; uniform float cirrus; uniform float time;
 uniform float ringLat; uniform sampler2D ringMap;
 uniform float dim; uniform float cover; uniform float white; uniform vec3 under; uniform vec3 deep;
+uniform float night; uniform vec3 nightZ; uniform vec3 nightH; uniform float bolt; uniform float virga;
 ${NOISE}
 void main(){
     vec3 d = normalize(vD);
@@ -111,6 +123,11 @@ void main(){
     float ang = acos(ca);
     if (d.y < 0.0) c = mix(horizon, deep, smoothstep(0.0, 0.7, -d.y));
     float bright = max(max(horizon.r, horizon.g), horizon.b);
+    float low = 1.0 - smoothstep(0.0, 0.34, sunDir.y);                 // the Sun near the horizon: its glow spreads
+    vec3 nb = mix(nightH, nightZ, pow(up, 0.5)); if (d.y < 0.0) nb = nightH*0.5;
+    float side = pow(max(dot(normalize(vec3(d.x, 0.0, d.z) + 1e-5), normalize(vec3(sunDir.x, 0.0, sunDir.z) + 1e-5)), 0.0), 3.0);
+    c = mix(c, nb, night);
+    c += glow*side*exp(-max(d.y, 0.0)*5.0)*low*(1.0 - night)*0.42*step(0.01, bright);
 
     // Saturn's rings: true geometry for an observer at latitude ringLat (planet radius = 1)
     if (ringLat > 0.0) {
@@ -122,16 +139,24 @@ void main(){
             if (k > 0.0 && k < 1.0) {
                 vec4 rg = texture2D(ringMap, vec2(0.5, 1.0 - k));
                 float a = rg.a * smoothstep(0.0, 0.2, d.y);
-                c = mix(c, rg.rgb*vec3(1.9,1.75,1.45) + 0.05, a);
+                vec3 Q = d*t + vec3(0.0, 1.0, 0.0); float al = dot(Q, sunDir);      // the planet's own shadow across them
+                float sh = al < 0.0 ? smoothstep(0.97, 1.03, length(Q - sunDir*al)) : 1.0;
+                c = mix(c, (rg.rgb*vec3(1.9,1.75,1.45) + 0.05)*mix(1.0, 0.34, night)*mix(0.02, 1.0, sh), a);
             }
         }
     }
     if (cirrus > 0.0 && d.y > 0.02) {
         vec2 p = d.xz/(d.y+0.08);
         float n = fb(vec2(p.x*0.6 + time*0.004, p.y*2.2)) ;
-        c = mix(c, vec3(1.0)*max(bright,0.5), cirrus*smoothstep(0.52, 0.85, n)*smoothstep(0.02,0.3,d.y)*0.55);
+        c = mix(c, vec3(1.0)*max(bright,0.5), (1.0 - night*0.95)*cirrus*smoothstep(0.52, 0.85, n)*smoothstep(0.02,0.3,d.y)*0.55);
     }
-    c += glow * glowPower * (0.55*exp(-ang*5.0) + 0.9*exp(-ang*22.0)) * (bright > 0.01 ? 1.0 : 0.25);
+    if (virga > 0.0 && d.y > 0.12) {
+        // acid rain: grey veils that hang from the clouds and fade away before they reach you
+        float az = atan(d.x, d.z), col = smoothstep(0.52, 0.8, vn(vec2(az*3.0, 4.0))), st = vn(vec2(az*130.0 + d.y*14.0, d.y*3.0 + time*0.8));
+        c = mix(c, c*0.62, virga*col*(0.35 + 0.65*st)*smoothstep(0.2, 0.75, d.y)*(1.0 - night));
+    }
+    c += bolt*vec3(0.55,0.62,1.0)*exp(-abs(d.y)*5.0)*0.35;
+    c += (1.0 - night) * glow * glowPower * (0.55*exp(-ang*5.0) + 0.9*exp(-ang*22.0)) * (bright > 0.01 ? 1.0 : 0.25);
     if (sunOn > 0.5) {
         c += glow * exp(-max(0.0, ang - sunRad)/(0.004 + sunRad*0.35)) * 1.6;
         c = mix(c, vec3(14.0), smoothstep(sunRad*1.04 + 0.0004, sunRad*0.96, ang));
@@ -168,7 +193,7 @@ export const CLOUD_FRAG = /* glsl */`
 varying vec3 vP; varying vec3 vN; varying float vH;
 uniform vec3 low; uniform vec3 high; uniform vec3 deep; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol;
 uniform float time; uniform float wind; uniform float bands; uniform float vis; uniform float fill; uniform vec3 glow;
-uniform float dim; uniform float cover; uniform float white; uniform vec3 under;
+uniform float dim; uniform float cover; uniform float white; uniform vec3 under; uniform float night; uniform vec3 flash;
 ${NOISE}
 void main(){
     vec2 q = vP.xz; q.x += time*wind;
@@ -187,7 +212,9 @@ void main(){
     vec3 rd = -V;
     vec3 hz = mix(horizon + glow*0.4*exp(-acos(clamp(dot(rd, sunDir),-1.0,1.0))*4.0), mix(under*0.62, deep*0.55, smoothstep(0.05, -0.55, rd.y)), cover);
     col = mix(col, hz, 1.0 - exp(-pow(d/vis*2.2*(1.0+cover*0.5), 1.4)));
-    col = mix(col, under*1.1, white) * dim;
+    col = mix(col, col*vec3(0.030, 0.036, 0.055), night);
+    { vec2 w = vP.xz - flash.xy; float g = exp(-dot(w, w)/520.0) + 0.35*exp(-dot(w, w)/5200.0); col += flash.z*g*(0.35 + 1.1*f)*vec3(0.62,0.70,1.0)*mix(0.9, 1.6, night); }
+    col = mix(col, under*1.1*mix(1.0, 0.05, night), white) * dim;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

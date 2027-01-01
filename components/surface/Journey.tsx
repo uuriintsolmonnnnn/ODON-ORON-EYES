@@ -6,6 +6,7 @@ import { useTexture } from '@react-three/drei';
 import { BackSide, Color, DoubleSide, MathUtils, Matrix4, PerspectiveCamera, Quaternion, ShaderMaterial, SRGBColorSpace, Texture, Vector3 } from 'three';
 import { SurfaceSite } from '@/lib/surface';
 import { DEEP, DEEP_S, deepAt, DeepPoint, TripPoint, tripAt, TRIPS, TRIP_S } from '@/lib/journey';
+import { Diamonds } from './Phenomena';
 import { NOISE } from './shaders';
 import type { SurfaceControls } from './SurfaceScene';
 
@@ -268,16 +269,20 @@ void main(){
     vec2 w = vec2(cos(a), sin(a))*1.6;
     float n = fb(w*1.3 + vec2(z*0.9, -z*0.6) + 20.0), m = fb(w*2.7 - vec2(z*1.7, z*0.8) + n*2.2 + 50.0);
     float f = n*0.55 + m*0.65;
-    float lum = smoothstep(0.03, 0.95, k);
+    float calm = 1.0 - ice*0.72*(1.0 - smoothstep(0.86, 0.97, k));       // stay dark enough for the diamonds to shine
+    float lum = smoothstep(0.03, 0.95, k)*calm;
     vec3 dark = mix(vec3(0.012,0.01,0.02), hot*0.05, lum);
     vec3 c = mix(dark, hot*hot, smoothstep(0.42, 0.86, f)*smoothstep(0.1, 0.45, k));
-    c = mix(c, white, pow(smoothstep(0.55, 1.0, f + 0.34*lum), 2.0)*smoothstep(0.42, 1.0, k));
+    c = mix(c, white, pow(smoothstep(0.55, 1.0, f + 0.34*lum), 2.0)*smoothstep(0.42, 1.0, k)*calm);
     // metallic sheen (gas giants) between 0.5 and 0.85
     float metal = (1.0-ice)*smoothstep(0.5, 0.6, k)*(1.0-smoothstep(0.86, 0.98, k));
     c += metal*vec3(0.95,0.9,0.86)*pow(max(0.0, sin(f*26.0 + z*1.5)), 9.0)*0.42;
+    // helium rain (gas giants): pale drops sliding down through the metal
+    float hel = (1.0-ice)*smoothstep(0.42, 0.5, k)*(1.0-smoothstep(0.72, 0.84, k));
+    if (hel > 0.0) for (int i=0;i<3;i++){ float s=6.0+float(i)*5.0; vec2 g=vec2(p.x*s, p.y*s*0.42 + time*(1.5+float(i)*0.7)); g.y += h21(vec2(floor(g.x), float(i)))*7.0; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*17.0); if(h>0.62){ float w=0.10+0.10*h, d=length(vec2(fr.x/w, fr.y/(0.34 - 0.12*fr.y))); c += hel*vec3(1.0,0.86,0.62)*(smoothstep(1.0,0.55,d)*0.20 + smoothstep(0.35,0.0,length(vec2(fr.x/w+0.3, fr.y/0.3-0.3)))*0.7); } }
     // diamond rain (ice giants)
     float dia = ice*smoothstep(0.47, 0.56, k)*(1.0-smoothstep(0.88, 0.97, k));
-    if (dia > 0.0) for (int i=0;i<3;i++){ float s=7.0+float(i)*6.0; vec2 g=vec2(p.x*s, p.y*s + time*(5.0+float(i)*2.0)); g.x += floor(g.y)*0.37; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*31.0); if(h>0.86){ float d=abs(fr.x)*1.5+abs(fr.y); c += dia*vec3(0.85,0.96,1.0)*(smoothstep(0.2,0.03,d)*(0.5+0.9*abs(sin(time*9.0+h*90.0)))); } }
+    if (dia > 0.0) for (int i=0;i<3;i++){ float s=7.0+float(i)*6.0; vec2 g=vec2(p.x*s, p.y*s + time*(5.0+float(i)*2.0)); g.x += floor(g.y)*0.37; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*31.0); if(h>0.86){ float d=abs(fr.x)*1.5+abs(fr.y); c += dia*0.5*vec3(0.85,0.96,1.0)*(smoothstep(0.2,0.03,d)*(0.5+0.9*abs(sin(time*9.0+h*90.0)))); } }
     c *= 0.75 + 0.5*exp(-r*1.4)*lum + 0.25;
     c = mix(c, white*1.4, smoothstep(0.965, 1.0, k));
     gl_FragColor = vec4(c, 1.0);
@@ -285,23 +290,27 @@ void main(){
     #include <colorspace_fragment>
 }`;
 
-export function DeepDive({ site, ctl }: { site: SurfaceSite; ctl: TripControls }) {
+export function DeepDive({ site, ctl, from = 0 }: { site: SurfaceSite; ctl: TripControls; from?: number }) {
     const D = DEEP[site.id];
     const size = useThree(s => s.size);
     const mat = useMemo(() => new ShaderMaterial({
         depthTest: false, depthWrite: false, vertexShader: FX_V, fragmentShader: DEEP_F,
         uniforms: { k: { value: 0 }, time: { value: 0 }, aspect: { value: 1.6 }, hot: { value: new Color(D.glow[0]) }, white: { value: new Color(D.glow[1]) }, ice: { value: site.id === 'uranus' || site.id === 'neptune' ? 1 : 0 }, look: { value: { x: 0, y: 0 } } },
     }), [D, site]);
-    const s = useRef({ t: 0, frames: 0, done: false }).current;
+    const s = useRef({ t: from * DEEP_S, frames: 0, done: false }).current, camera = useThree(x => x.camera);
+    const ice = site.id === 'uranus' || site.id === 'neptune';
+    useEffect(() => { camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); }, [camera]);
     useEffect(() => () => mat.dispose(), [mat]);
     useFrame((_, raw) => {
         if (s.frames < 4) { s.frames++; if (s.frames === 4) ctl.onReady?.(); raw = 0; }
-        s.t += Math.min(raw, 0.1);
-        const k = Math.min(1, s.t / DEEP_S), u = mat.uniforms, l = u.look.value;
-        u.k.value = k; u.time.value = s.t; u.aspect.value = size.width / size.height;
+        const now = s.t / DEEP_S;                                             // linger in the diamond or helium rain
+        s.t += Math.min(raw, 0.1) * (now > 0.44 && now < 0.84 ? 0.42 : 1);
+        const k = Math.min(1, s.t / DEEP_S); deepK.value = k; const u = mat.uniforms, l = u.look.value;
+        u.k.value = k; u.time.value += Math.min(raw, 0.1); u.aspect.value = size.width / size.height;
         l.x = MathUtils.clamp(l.x + ctl.dx * 0.8, -0.7, 0.7) + 0.0006 * Math.sin(s.t * 23); l.y = MathUtils.clamp(l.y - ctl.dy * 0.8, -0.5, 0.5) + 0.0006 * Math.sin(s.t * 29); ctl.dx = 0; ctl.dy = 0;
         ctl.onDeep?.(deepAt(D, k), k);
         if (!s.done && k >= 1) { s.done = true; ctl.onDeepEnd?.(); }
     }, -1);
-    return <mesh material={mat} frustumCulled={false}><planeGeometry args={[2, 2]} /></mesh>;
+    return <><mesh material={mat} frustumCulled={false} renderOrder={-5}><planeGeometry args={[2, 2]} /></mesh>{ice && <Diamonds k={deepK} />}</>;
 }
+const deepK = { value: 0 };

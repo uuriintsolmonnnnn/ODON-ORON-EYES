@@ -10,10 +10,9 @@ export const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-vi
 const quiet = `text-[15px] text-white/75 hover:text-white transition-colors duration-300 ${focusRing}`;
 
 export const PAGES = [
-    { href: '/?explore', name: { mn: 'Гаригууд', en: 'Planets' }, line: { mn: 'Нарны аймгаар аялж, гариг дээр буух', en: 'Fly through the Solar System and land' } },
-    { href: '/satellites', name: { mn: 'Дагуул, хөлгүүд', en: 'Moons & spacecraft' }, line: { mn: 'Яг одоо хаана байгааг харж, дагуул дээр буух', en: 'See where they are now, and land on moons' } },
-    { href: '/sky', name: { mn: 'Монгол тэнгэр', en: 'Mongolian sky' }, line: { mn: 'Оддын монгол нэр, домог', en: 'Star names and legends of the steppe' } },
+    { href: '/?explore', name: { mn: 'Гаригууд', en: 'Planets' }, line: { mn: 'Нарны аймгаар аялж, гариг, дагуул дээр буух', en: 'Fly through the Solar System, land on planets and moons' } },
     { href: '/research', name: { mn: 'Судалгаа', en: 'Research' }, line: { mn: 'Хуурамч хувьсах одны мөрөөр', en: 'On the trail of a false variable star' } },
+    { href: '/about', name: { mn: 'Тухай', en: 'About' }, line: { mn: 'Хэн, яагаад бүтээв, холбоо барих', en: 'Who made this, why, and how to get in touch' } },
 ];
 
 /** Links to the other pages: in a row where there is room, behind a menu button where there is not */

@@ -74,7 +74,7 @@ const CUBE_BASIS = [
     [-0.80045, 0.59939, -0.00458],
 ];
 
-function skyRotation() {
+export function skyRotation() {
     const pole = raDecToScene(192.85948, 27.12825);
     const gc0 = raDecToScene(266.405, -28.936);
     const gc = gc0.sub(pole.clone().multiplyScalar(gc0.dot(pole))).normalize();
@@ -100,7 +100,7 @@ export function SkyBox() {
             .load(['px.jpg', 'nx.jpg', 'py.jpg', 'ny.jpg', 'pz.jpg', 'nz.jpg']);
         tex.colorSpace = SRGBColorSpace;
         return new ShaderMaterial({
-            uniforms: { sky: { value: tex }, rot: { value: skyRotation() }, brightness: { value: 0.9 } },
+            uniforms: { sky: { value: tex }, rot: { value: skyRotation() }, brightness: { value: 0.5 } },
             vertexShader: /* glsl */`
                 #include <common>
                 #include <logdepthbuf_pars_vertex>
@@ -140,7 +140,7 @@ export function SkyBox() {
         // A zoomed-in (telescope-like) view magnifies the photo; fade it so it doesn't turn to mush
         const fov = (camera as PerspectiveCamera).fov;
         const k = Math.min(1, Math.max(0, (fov - 5) / 30));
-        material.uniforms.brightness.value = 0.9 * k * k * (3 - 2 * k); // smoothstep: off in telescope views
+        material.uniforms.brightness.value = 0.5 * k * k * (3 - 2 * k); // smoothstep: off in telescope views
     });
 
     return (

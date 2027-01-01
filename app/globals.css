@@ -108,6 +108,21 @@ body {
 @media (max-width: 767px) { .sunlit { font-size: clamp(3.6rem, 19vw, 6rem); } }
 @media (prefers-reduced-motion: reduce) { .sunlit { animation: none; } }
 
+/* The name of each world, in the same carved capitals, lit in that world's own colour */
+.carved {
+  font-family: 'Forum', 'Onest', serif; font-weight: 400; text-transform: uppercase; line-height: 1; letter-spacing: .04em; margin-left: -.03em; padding: .1em 0 .02em; text-wrap: balance;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: radial-gradient(140% 180% at 112% 40%, #fff 0, color-mix(in srgb, var(--accent) 55%, #fff) 26%, #f2ece2 52%, #8f8d94 100%);
+}
+
+/* Opening screen: each sight fills the window in turn */
+.scene { transform: scale(1.001); }
+.scene-on { animation: drift 9s ease-out both; }
+@keyframes drift { from { transform: scale(1.07); } to { transform: scale(1); } }
+.tick-on { animation: tick var(--hold) linear both; transform-origin: 0 50%; }
+@keyframes tick { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .scene-on { animation: none; } .tick-on { animation: none; } }
+
 /* Names over the Mongolian sky and beside the satellites */
 .sky-tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity .35s; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 .sky-figure { margin: -40px 0 0 0; translate: -50% 0; padding: 6px 10px; font-size: 16px; color: #ffe3b8; cursor: pointer; }

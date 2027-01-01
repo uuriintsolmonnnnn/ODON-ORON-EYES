@@ -11,9 +11,10 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 ## Хуудсууд
 
 - [odon-oron-eyes.com](https://odon-oron-eyes.com): нарны аймаг, гариг дээр буух
-- [/sky](https://odon-oron-eyes.com/sky): Монгол тэнгэр, оддын монгол нэр, домог
-- [/satellites](https://odon-oron-eyes.com/satellites): дагуул, хөлгүүдийн бодит байршил, дагуул дээр буух
 - [/research](https://odon-oron-eyes.com/research): LY Aurigae судалгаа
+- [/about](https://odon-oron-eyes.com/about): бүтээгч, холбоо барих
+- Дагуул, хөлгүүд: гаригаа сонгоход эргэн тойронд нь гарна (`/?at=jupiter`)
+- Монгол тэнгэр: гариг дээр буугаад “Шөнө” дарна (`/?land=earth&night=1`)
 
 ## Хаана юу байгаа вэ
 
@@ -22,6 +23,8 @@ A real-time 3D Solar System in Mongolian and English, made to bring space scienc
 | Сайтын монгол, англи үгс | `lib/i18n.ts` |
 | Гарагуудын мэдээлэл, хэмжээ, тоо | `lib/data.ts`, `lib/facts.ts` |
 | Монгол тэнгэрийн домог, тайлбар | `lib/mongolSky.ts` |
+| Гариг бүрийн онцгой үзэгдэл, эх сурвалж | `lib/wonders.ts` |
+| Утас, имэйл | `lib/contact.ts` |
 | Хиймэл дагуул | `lib/satellites.ts`, `app/api/satellites/` |
 | Судалгааны хуудас | `components/research/` |
 | Дагуулууд дээр буух хэсэг (текст, тоо) | `lib/moonSites.ts` |

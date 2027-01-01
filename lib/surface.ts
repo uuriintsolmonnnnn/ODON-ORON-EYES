@@ -23,7 +23,10 @@ export interface TerrainStyle {
     pebbles: number;              // 0..1 gravel underfoot
     ripples?: number;             // 0..1 wind-blown sand
     prints: number;               // 0..1 how clearly boots mark the soil
-    shrubs?: number;              // desert bushes (Earth only!)
+    /** a lake: direction, distance of the near and far shore, water level (Earth only!) */
+    lake?: { az: number; shore: number; far: number; level: number };
+    green?: number;               // 0..1 grass and forest floor
+    snow?: number;                // height (m) where the peaks turn white
     lava?: number;                // 0..1 glowing cracks (Io)
 }
 
@@ -82,17 +85,17 @@ export const SURFACES: Record<string, SurfaceSite> = {
     },
     earth: {
         id: 'earth', kind: 'rock', au: 1, gravity: 9.81,
-        place: { mn: 'Баянзаг, Өмнөговь', en: 'Bayanzag (Flaming Cliffs), Mongolia' },
+        place: { mn: 'Хөвсгөл нуурын эрэг, зун', en: 'The shore of Lake Khuvsgul, summer' },
         temp: { mn: 'Дэлхийн дундаж 15 °C', en: '15 °C on average worldwide' },
-        air: { mn: 'Амьсгалж болох ганц гараг', en: 'The only air you can breathe' },
+        air: { mn: 'Амьсгалж болох ганц гариг', en: 'The only air you can breathe' },
         fact: {
-            mn: 'Буцаад гэртээ! 1923 онд эндээс олдсон үүрнүүд нь үлэг гүрвэл өндөглөдөг байсныг шинжлэх ухаанд нотолсон.',
-            en: 'Home again! Nests found here in 1923 showed science that dinosaurs laid eggs.',
+            mn: 'Буцаад гэртээ! Хөвсгөл бол Монголын хамгийн гүн нуур, ундны усны хамгийн том нөөц. Эргээр нь сибирийн тайгын шинэсэн ой эхэлдэг.',
+            en: 'Home again! Khuvsgul is Mongolia’s deepest lake and its largest store of drinking water. The larch forest of the Siberian taiga begins on its shores.',
         },
-        look: { mn: 'Монгол гэрийг олоорой', en: 'Find the Mongolian ger' },
-        sun: { az: 118, el: 24, intensity: 3.6, color: '#ffe2b8', visible: true, glow: '#fff0d0', glowPower: 0.6 },
-        view: { az: 28, pitch: 1 }, sky: { zenith: '#1f5fb4', horizon: '#a9c8e4' }, fill: 0.95, fogKm: 22,
-        terrain: { seed: 37, small: 0.3, mid: 10, mountains: 190, mountainStart: 420, craters: 0, terrace: 26, strata: 1, colorA: '#a8633f', colorB: '#cb966b', rockColor: '#a06a4b', rocks: 420, rockFlat: 0.6, pebbles: 0.8, prints: 0.45, shrubs: 520 },
+        look: { mn: 'Ой, нуур, монгол гэр', en: 'Forest, lake and a Mongolian ger' },
+        sun: { az: 96, el: 31, intensity: 3.5, color: '#fff0d6', visible: true, glow: '#fff3dc', glowPower: 0.5 },
+        view: { az: 30, pitch: 1 }, sky: { zenith: '#1c62b8', horizon: '#b4d2e8' }, fill: 1.15, fogKm: 26,
+        terrain: { seed: 37, small: 0.3, mid: 13, mountains: 900, mountainStart: 1500, craters: 0, colorA: '#4e6526', colorB: '#8a9a44', rockColor: '#8d8f88', rocks: 120, rockFlat: 0.6, pebbles: 0.25, prints: 0, lake: { az: 30, shore: 38, far: 2100, level: -2.6 }, green: 1, snow: 560 },
     },
     moon: {
         id: 'moon', kind: 'rock', au: 1, gravity: 1.62,
@@ -251,6 +254,7 @@ export function makeHeight(t: TerrainStyle, radiusKm = 0) {
             const wx = x + fbm(x / 500, z / 500, 2, t.seed + 9) * 260;
             const wz = z + fbm(x / 500 + 9, z / 500, 2, t.seed + 9) * 260;
             let m = 0.32 + fbm(wx / 1300, wz / 1300, 5, t.seed + 7) * 1.15;
+            if (t.snow) { let k = 0, a = 0.56, X = wx / 1500 + 3, Z = wz / 1500; for (let i = 0; i < 6; i++) { const n = 1 - Math.abs(noise(X, Z, t.seed + 60 + i)); k += a * n * n; X = X * 2.07 + 1.7; Z = Z * 2.07 - 2.3; a *= 0.46; } m = Math.max(0, k - 0.34) * 1.5; }      // sharp ridges
             m = Math.max(0, m) * t.mountains * smooth(t.mountainStart, t.mountainStart * 2.6, r);
             if (t.terrace) {
                 const k = m / t.terrace, f = Math.floor(k);
@@ -259,6 +263,12 @@ export function makeHeight(t: TerrainStyle, radiusKm = 0) {
             h += m;
         }
         if (t.craters) h += craterField(x, z, t.seed, t.craters);
+        if (t.lake) {
+            const a = t.lake.az * Math.PI / 180, d = x * Math.sin(a) - z * Math.cos(a) + fbm(x / 45, z / 45, 3, t.seed + 3) * 16 + fbm(x / 420, z / 420, 2, t.seed + 4) * 150 * smooth(120, 500, r);
+            h -= smooth(4, t.lake.shore, d) * 2.9;                                   // the meadow runs down to the water
+            const wet = smooth(t.lake.shore - 8, t.lake.shore + 60, d) * (1 - smooth(t.lake.far - 250, t.lake.far + 250, d));
+            h = h * (1 - wet) - 24 * wet;
+        }
         return h;
     };
     const h0 = raw(0, 0);

@@ -8,7 +8,11 @@ import { getPositions } from '@/lib/ephemeris';
 import { AU_SCALE, dateToDays, daysToDate, KM_PER_AU } from '@/lib/kepler';
 import { NAMES } from '@/lib/events';
 import { BODIES, groupDigits, RATE_NAMES } from '@/lib/bodies';
+import { Around } from '@/components/orbit/Around';
+import { Card, FarCard } from '@/components/orbit/Cards';
+import { orbitClock, useOrbit } from '@/lib/orbit';
 import { WORLDS } from '@/lib/worlds';
+import type { Sat } from '@/lib/satellites';
 import { canLand, SURFACES } from '@/lib/surface';
 import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
@@ -176,7 +180,6 @@ function Details({ id, lang }: { id: string; lang: Lang }) {
             </dl>
             <p className="mt-3 text-[13px] leading-relaxed text-white/60">{t('factSource', lang)}</p>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-                {id in WORLDS && <a href={`/satellites?at=${id}`} className={`h-9 flex items-center ${quiet}`}>{t('orbiters', lang)}</a>}
                 <button onClick={() => actions.setCameraMode('LANDING')} className={`h-9 ${quiet} ${id === 'sun' || no3D ? 'hidden' : ''}`}>{t('closeUp', lang)}</button>
             </div>
         </div>
@@ -197,16 +200,20 @@ export function HUD() {
     const no3D = useAppStore(s => s.no3D);
     const other = lang === 'mn' ? 'en' : 'mn';
 
+    const orbiter = useAppStore(s => s.orbiter), movers = useOrbit(s => s.movers), setDive = useOrbit(s => s.setDive);
+    const mover = orbiter ? movers?.find(m => m.id === orbiter) ?? null : null;
+    const landOnMoon = (moon: string) => { setDive(true); setTimeout(() => { actions.landOn(moon, { direct: true }); setDive(false); }, 1350); };
+
     const sky = cameraMode === 'SKY' && skyTargets;
     const title = sky ? skyTargets.map(x => NAMES[x]?.[lang]).join(', ') : id ? NAMES[id]?.[lang] : t('solarSystem', lang);
     const line = sky ? t('viewFromEarth', lang) : id ? BODIES[id].line[lang] : t(no3D ? 'overviewLineStill' : 'overviewLine', lang);
     // Long names (Тэнгэрийн ван) step down a size so they stay on one or two lines
-    const size = (title ?? '').length > 9 ? 'text-[clamp(2.5rem,5vw,4.75rem)]' : 'text-[clamp(3.25rem,7.4vw,7rem)]';
+    const size = (title ?? '').length > 9 ? 'text-[clamp(2.6rem,4.7vw,4.9rem)]' : 'text-[clamp(3.4rem,6.6vw,7rem)]';
 
     return (
         <div className="absolute inset-0 pointer-events-none z-10 flex flex-col ui-in">
             {/* Soft darkness behind the words only; the planet stays clear */}
-            <div className="absolute inset-0 -z-10 hidden md:block" style={{ background: 'linear-gradient(90deg, rgba(3,4,7,.72), rgba(3,4,7,.3) 34%, transparent 52%)' }} />
+            <div className="absolute inset-0 -z-10 hidden md:block" style={{ background: 'linear-gradient(90deg, rgba(3,4,7,.8), rgba(3,4,7,.45) 32%, transparent 54%)' }} />
             <div className="absolute inset-x-0 bottom-0 h-[62%] md:h-44 -z-10" style={{ background: 'linear-gradient(0deg, rgba(3,4,7,.92), rgba(3,4,7,.6) 45%, transparent)' }} />
 
             <div className={`md:hidden absolute inset-0 -z-10 bg-[#030407]/80 transition-opacity duration-500 ${more ? 'opacity-100' : 'opacity-0'}`} />
@@ -225,12 +232,17 @@ export function HUD() {
             </header>
 
             <div className="flex-1 min-h-0 flex flex-col justify-end md:justify-center px-5 md:px-12 pb-5 md:pb-0">
-                <section key={`${title}-${lang}`} className={`ui-rise max-h-full ${more ? 'pointer-events-auto overflow-y-auto no-bar fade-end pb-10' : ''} ${id || sky ? 'md:max-w-[27rem] lg:max-w-[33rem]' : 'w-max max-w-full'} ${news ? 'hidden lg:block' : ''}`}>
+                {mover && id && (
+                    <section key={mover.id} className="ui-rise pointer-events-auto max-h-full overflow-y-auto no-bar fade-end pb-10 md:w-[25rem] lg:w-[27rem]">
+                        {id === 'earth' ? <Card s={mover as Sat} lang={lang} clock={orbitClock} onBack={() => actions.setOrbiter(null)} /> : <FarCard s={mover} world={WORLDS[id]} lang={lang} clock={orbitClock} onBack={() => actions.setOrbiter(null)} onLand={landOnMoon} />}
+                    </section>
+                )}
+                {!mover && <section key={`${title}-${lang}`} className={`ui-rise max-h-full ${more ? 'pointer-events-auto overflow-y-auto no-bar fade-end pb-10' : ''} ${id || sky ? 'md:max-w-[27rem] lg:max-w-[33rem]' : 'w-max max-w-full'} ${news ? 'hidden lg:block' : ''}`}>
                     {(id || sky) && (
                         <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto -ml-1 mb-2 md:mb-4 h-9 flex items-center gap-1 ${quiet}`}><ChevronLeft className="w-4 h-4" />{t('solarSystem', lang)}</button>
                     )}
                     {id || sky
-                        ? <h1 className={`font-title font-extralight text-white leading-[1.04] tracking-[-0.03em] text-balance ${size}`}>{title}</h1>
+                        ? <h1 className={`carved ${size}`}>{title}</h1>
                         : <h1 className="sunlit">{title.split(' ').map((w, n) => <span key={n} className="block">{w} </span>)}</h1>}
                     <p className="mt-3 md:mt-5 text-[17px] md:text-[19px] leading-relaxed text-white/85 max-w-[25rem]">{line}</p>
                     {id && !sky && (
@@ -238,12 +250,11 @@ export function HUD() {
                             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
                                 {canLand(id) && !no3D && <button onClick={() => actions.landOn(id)} className={primaryBtn}>{t(SURFACES[id].kind === 'rock' ? 'landOn' : 'landClouds', lang)}<ArrowRight className="w-5 h-5" /></button>}
                                 <button onClick={() => setMore(m => !m)} aria-expanded={more} className={`h-11 ${quiet}`}>{t(more ? 'less' : 'more', lang)}</button>
-                                {id in WORLDS && !more && <a href={`/satellites?at=${id}`} className={`h-11 flex items-center ${quiet}`}>{t('orbiters', lang)}</a>}
                             </div>
-                            {more && <div className="mt-5"><Details id={id} lang={lang} /></div>}
+                            {more ? <div className="mt-5"><Details id={id} lang={lang} /></div> : !no3D && <Around id={id} lang={lang} />}
                         </div>
                     )}
-                </section>
+                </section>}
             </div>
 
             <footer className="pb-3 md:pb-6"><Picker lang={lang} /></footer>
