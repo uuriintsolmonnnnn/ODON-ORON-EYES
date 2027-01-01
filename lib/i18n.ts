@@ -71,6 +71,7 @@ export const T = {
     sfModelRock: { mn: 'Тоонууд нь бодит. Харин газрын хэлбэрийг компьютерээр загварчилсан.', en: 'The numbers are real. The terrain is a computer model of the area.' },
     sfModelCloud: { mn: 'Тоонууд нь бодит. Харин үүлийг компьютерээр загварчилсан.', en: 'The numbers are real. The clouds are a computer model.' },
     introLine: { mn: 'Сансрыг монгол хэлээр өөрөө аялж судлах сайт. Нарны аймаг яг одоо ямар байгааг харж, гариг бүр дээр бууж, тэндхийн цаг агаар, тэнгэр, домогтой танилцаарай.', en: 'A place to explore space for yourself, in Mongolian and in English. See the Solar System as it is right now, land on its planets, and get to know their weather, their skies and the legends of the stars.' },
+    live: { mn: 'Бодит цагаар', en: 'In real time' },
     liveLine: { mn: 'Гариг, сар, хиймэл дагуул бүгд бодит цагаар хөдөлж байна', en: 'Planets, moons and satellites all move in real time' },
     pageTitle: { mn: 'ODON ORON EYES | Нарны аймаг бодит цагаар', en: 'ODON ORON EYES | The Solar System in real time' },
     introLineStill: { mn: 'Энэ төхөөрөмж 3D харуулах боломжгүй тул нарны аймгийг зургаар үзүүлж байна.', en: 'This device cannot show 3D, so here is the Solar System in still pictures.' },

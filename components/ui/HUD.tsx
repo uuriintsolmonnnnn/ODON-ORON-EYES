@@ -189,9 +189,9 @@ export function HUD() {
                 </section>}
             </div>
 
-            <footer className="relative pb-3 md:pb-6">
-                <div className={`flex justify-end px-5 md:px-0 pb-1 md:pb-0 md:absolute md:right-12 md:bottom-[7.2rem] ${news ? 'hidden' : ''} ${more ? 'max-md:hidden' : ''}`}><LiveClock lang={lang} onOpen={() => setNews(false)} /></div>
-                <Picker lang={lang} />
+            <footer className="pb-3 md:pb-6 md:flex md:items-end md:gap-8 md:pr-12">
+                <div className="min-w-0 md:flex-1 flex justify-center"><Picker lang={lang} /></div>
+                <div className={`max-md:mt-1 shrink-0 max-md:flex max-md:justify-center ${news ? 'hidden' : ''} ${more ? 'max-md:hidden' : ''}`}><LiveClock lang={lang} onOpen={() => setNews(false)} /></div>
             </footer>
 
             {news && <SkyFeed onClose={() => setNews(false)} closeIcon={<X className="w-5 h-5" />} />}

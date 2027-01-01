@@ -60,7 +60,7 @@ export function Intro() {
                         return <li key={x.name.en} className="shrink-0 w-[13.5rem] md:w-auto">{x.href ? <a href={x.href} className={card}>{inner}</a> : <button onClick={() => leave(x.act)} className={card}>{inner}</button>}</li>;
                     })}
                 </ul>
-                <div className="intro-3 mt-4 md:mt-6 px-5 md:px-12 flex justify-end"><LiveClock lang={lang} plain /></div>
+                <div className="intro-3 mt-5 md:mt-7 px-5 md:px-12"><LiveClock lang={lang} plain /></div>
             </div>
             <div className="intro-1 absolute right-5 md:right-12 top-4 md:top-7 flex items-center gap-5 md:gap-8">
                 <MenuLinks lang={lang} />

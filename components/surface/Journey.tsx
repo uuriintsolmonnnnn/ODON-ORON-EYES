@@ -282,7 +282,7 @@ void main(){
     if (hel > 0.0) for (int i=0;i<3;i++){ float s=6.0+float(i)*5.0; vec2 g=vec2(p.x*s, p.y*s*0.42 + time*(1.5+float(i)*0.7)); g.y += h21(vec2(floor(g.x), float(i)))*7.0; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*17.0); if(h>0.62){ float w=0.10+0.10*h, d=length(vec2(fr.x/w, fr.y/(0.34 - 0.12*fr.y))); c += hel*vec3(1.0,0.86,0.62)*(smoothstep(1.0,0.55,d)*0.20 + smoothstep(0.35,0.0,length(vec2(fr.x/w+0.3, fr.y/0.3-0.3)))*0.7); } }
     // diamond rain (ice giants)
     float dia = ice*smoothstep(0.47, 0.56, k)*(1.0-smoothstep(0.88, 0.97, k));
-    if (dia > 0.0) for (int i=0;i<3;i++){ float s=7.0+float(i)*6.0; vec2 g=vec2(p.x*s, p.y*s + time*(5.0+float(i)*2.0)); g.x += floor(g.y)*0.37; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*31.0); if(h>0.86){ float d=abs(fr.x)*1.5+abs(fr.y); c += dia*0.5*vec3(0.85,0.96,1.0)*(smoothstep(0.2,0.03,d)*(0.5+0.9*abs(sin(time*9.0+h*90.0)))); } }
+    if (dia > 0.0) for (int i=0;i<3;i++){ float s=7.0+float(i)*6.0; vec2 g=vec2(p.x*s, p.y*s + time*(5.0+float(i)*2.0)); g.x += floor(g.y)*0.37; vec2 id=floor(g), fr=fract(g)-0.5; float h=h21(id+float(i)*31.0); fr += (vec2(h21(id+3.7), h21(id+8.3))-0.5)*0.62; if(h>0.94){ float d=abs(fr.x)*1.5+abs(fr.y); c += dia*0.5*vec3(0.85,0.96,1.0)*(smoothstep(0.2,0.03,d)*(0.5+0.9*abs(sin(time*9.0+h*90.0)))); } }
     c *= 0.75 + 0.5*exp(-r*1.4)*lum + 0.25;
     c = mix(c, white*1.4, smoothstep(0.965, 1.0, k));
     gl_FragColor = vec4(c, 1.0);

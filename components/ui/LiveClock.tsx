@@ -40,16 +40,20 @@ export function LiveClock({ lang, plain, onOpen }: { lang: Lang; /** only show t
     const d = daysToDate(time), live = isPlaying && rateIndex === 1 && Math.abs(time - dateToDays(Date.now())) < 60 / 86400;
     const rate = `${rateIndex < 0 ? `${t('backwards', lang)}, ` : ''}${RATE_NAMES[Math.abs(rateIndex) - 1][lang]}`;
     const round = `w-11 h-11 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors ${focusRing}`;
+    const dot = <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${live ? 'bg-[#7fe3a4] live-dot' : 'bg-white/40'}`} />, hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`, note = live ? t('live', lang) : !isPlaying ? t('paused', lang) : rate;
+    // the opening screen: one quiet line along the bottom edge
+    if (plain) return <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/15 text-[13px] md:text-[15px] text-white/75"><span className="flex items-center gap-2.5">{dot}<span className="hidden md:inline">{t('liveLine', lang)}</span><span className="md:hidden">{t('live', lang)}</span></span><span className="text-white tabular-nums whitespace-nowrap">{fullDate(d, lang)}, {hm}</span></div>;
     const face = <>
-        <span className="flex items-center justify-end gap-2.5 text-[15px] md:text-[17px] text-white tabular-nums"><span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-[#7fe3a4] live-dot' : 'bg-white/40'}`} />{fullDate(d, lang)}, {p2(d.getHours())}:{p2(d.getMinutes())}</span>
-        <span className="block mt-0.5 md:mt-1 text-[12px] md:text-[13px] leading-snug text-white/65 md:max-w-[17rem]">{live ? t('liveLine', lang) : !isPlaying ? t('paused', lang) : rate}</span>
+        <span className="hidden md:block brand text-[40px] leading-[.9] tabular-nums">{hm}</span>
+        <span className="hidden md:block mt-2 text-[14px] leading-tight text-white/85 tabular-nums whitespace-nowrap">{fullDate(d, lang)}</span>
+        <span className="hidden md:flex mt-1.5 items-center justify-end gap-2 text-[13px] leading-tight text-white/60 whitespace-nowrap">{dot}{note}</span>
+        <span className="md:hidden flex items-center justify-center gap-2 text-[13px] text-white/80 tabular-nums">{dot}{fullDate(d, lang)}, {hm}{live ? '' : `, ${note}`}</span>
     </>;
-    if (plain) return <div className="text-right">{face}</div>;
     return (
         <div ref={box} className="relative pointer-events-auto">
             <button onClick={() => { if (!open) onOpen?.(); setOpen(!open); }} aria-expanded={open} aria-label={`${t('time', lang)}, ${fullDate(d, lang)}`} className={`block text-right rounded ${focusRing}`}>{face}</button>
             {open && (
-                <div className="ui-in fixed inset-x-5 bottom-28 sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-full sm:mb-4 sm:w-[19rem] z-30 rounded-2xl bg-[#0c0e12] border border-white/10 p-5">
+                <div className="ui-in fixed inset-x-5 bottom-28 md:absolute md:inset-x-auto md:right-0 md:bottom-full md:mb-5 md:w-[19rem] z-30 rounded-2xl bg-[#0c0e12] border border-white/10 p-5">
                     <p className="font-title font-light text-[22px] leading-tight text-white tabular-nums">{fullDate(d, lang)}</p>
                     <p className="mt-1 text-[15px] text-white/65 tabular-nums">{p2(d.getHours())}:{p2(d.getMinutes())}:{p2(d.getSeconds())}</p>
                     <div className="mt-5 flex items-center justify-center gap-3">

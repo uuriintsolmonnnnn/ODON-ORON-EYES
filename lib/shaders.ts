@@ -1,5 +1,5 @@
 import {
-    AdditiveBlending, BackSide, CanvasTexture, Color, FrontSide, ShaderMaterial, SRGBColorSpace, Texture,
+    AdditiveBlending, BackSide, Color, DataTexture, DataUtils, FrontSide, HalfFloatType, LinearFilter, RGBAFormat, ShaderMaterial, Texture,
 } from 'three';
 
 /*
@@ -175,19 +175,15 @@ export function createStarMaterial() {
 let glowTex: Texture | null = null;
 export function getGlowTexture() {
     if (glowTex) return glowTex;
-    const s = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = s;
-    const ctx = canvas.getContext('2d')!;
-    const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    g.addColorStop(0.0, 'rgba(255,255,240,1)');
-    g.addColorStop(0.12, 'rgba(255,240,200,0.9)');
-    g.addColorStop(0.25, 'rgba(255,190,90,0.45)');
-    g.addColorStop(0.5, 'rgba(255,140,40,0.12)');
-    g.addColorStop(1.0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-    glowTex = new CanvasTexture(canvas);
-    glowTex.colorSpace = SRGBColorSpace;
+    // Computed, not painted: a browser canvas loses the red of some faint pixels, and blown up over the sky each one became a green spot
+    const s = 256, stops: [number, number, number, number, number][] = [[0, 255, 255, 240, 1], [0.12, 255, 240, 200, 0.9], [0.25, 255, 190, 90, 0.45], [0.5, 255, 140, 40, 0.12], [1, 120, 60, 20, 0]];
+    const lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }, data = new Uint16Array(s * s * 4);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+        const d = Math.min(1, Math.hypot(x + 0.5 - s / 2, y + 0.5 - s / 2) / (s / 2)); let k = 0; while (k < 3 && d > stops[k + 1][0]) k++;
+        const a = stops[k], b = stops[k + 1], f = (d - a[0]) / (b[0] - a[0]), at = (y * s + x) * 4;
+        for (let c = 0; c < 4; c++) { const v = a[c + 1] + (b[c + 1] - a[c + 1]) * f; data[at + c] = DataUtils.toHalfFloat(c < 3 ? lin(v) : v); }
+    }
+    glowTex = new DataTexture(data, s, s, RGBAFormat, HalfFloatType);
+    glowTex.magFilter = glowTex.minFilter = LinearFilter; glowTex.needsUpdate = true;
     return glowTex;
 }

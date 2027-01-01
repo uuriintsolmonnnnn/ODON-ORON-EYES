@@ -133,6 +133,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         ctl.aim = best ? { az: best.az, alt: Math.min(36, Math.max(13, best.alt * 0.62)), fov: 70 } : { az: site.view.az, alt: 24, fov: 70 };
     };
     const turnTo = (v: boolean, aim?: { az: number; alt: number; fov?: number }) => {
+        if (stage === 'deep') { setInfo(false); setWx('fall'); setNight(v); go('place'); if (v) setTimeout(() => lookUp(hour), 700); return; }
         setFigure(null); setOnly(false); setBare(false);
         const then = () => { if (aim) ctl.aim = aim; else if (v) lookUp(hour); else ctl.aim = hereAim; };
         if (v) { setInfo(false); if (WEATHER[id]?.some(w => w.fx)) setWx(firstWeather(id)); }
@@ -145,7 +146,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
     /** choose the weather */
     const choose = (w: Weather) => {
         setFigure(null); setOnly(false); setBare(false);
-        if (typeof w.go === 'object') { go('deep', w.go.deep); return; }
+        if (typeof w.go === 'object') { if (stage !== 'deep') go('deep', w.go.deep); return; }
+        if (stage === 'deep') { setWx(w.id); setInfo(w.id !== 'fall'); setNight(false); go('place'); if (w.aim) setTimeout(() => { ctl.aim = w.aim!; }, 700); return; }
         setInfo(w.id !== 'fall'); const was = wx; setWx(w.id); nightAt.current = clock.current;
         if (w.go) { const v = w.go === 'night'; if (v !== night) setNight(v); ctl.aim = v ? { az: site.view.az, alt: 12 } : hereAim; return; }
         const look = () => { if (w.aim) ctl.aim = w.aim; else if (rock && !ctl.forward) ctl.aim = { az: site.view.az, alt: 5 }; };
@@ -169,6 +171,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         const wide = window.innerWidth >= 768; if (!wide) setOnly(false);
         // with the panel open, put the sight in the middle of what is left of the window
         const beside = (q: { az: number; alt: number; fov?: number }) => !wide ? q : { ...q, az: q.az + Math.atan(PANEL_W / window.innerWidth * Math.tan((q.fov ?? 62) * Math.PI / 360) * window.innerWidth / window.innerHeight) * 180 / Math.PI };
+        if (a.kind !== 'deep' && a.kind !== 'night' && stage === 'deep') { go('place'); setWx(kinds.find(w => w.fx)?.id ?? 'fall'); if (a.kind === 'look') setTimeout(() => { ctl.aim = beside(a); }, 700); return; }
         if (a.kind === 'deep') go('deep', a.from);
         else if (a.kind === 'night') turnTo(true, id === 'mars' ? { az: site.sun.az, alt: 7 } : id === 'jupiter' ? { az: site.view.az, alt: -6 } : undefined);
         else if (a.kind === 'day') { turnTo(false, beside(a)); setOnly(wide); }
@@ -301,6 +304,20 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         ? `Энд ойролцоогоор ${Math.round(core.c / 1000)} мянган °C халуун, даралт нь Дэлхийн агаарынхаас ${Math.round(core.bar / 1e6)} сая дахин их. Чамаас юу ч үлдэхгүй ч чи хаана ч “газардаагүй”. Хий аажмаар шингэн, шингэн нь аажмаар цөм болдог.`
         : `It is about ${Math.round(core.c / 1000)},000 °C here, with around ${Math.round(core.bar / 1e6)} million times Earth’s air pressure. Nothing of you would be left, and yet you never “landed”. Gas slowly became liquid, and liquid slowly became core.`;
     const pill = 'pointer-events-auto h-12 px-5 rounded-full flex items-center justify-center gap-2 text-[15px] font-medium transition-colors select-none touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]';
+
+    // the same controls on the ground, above the clouds and during the dive into the planet
+    const chips = kinds.length > 0 && (
+                                <div role="group" aria-label={t('weather', lang)} className="pointer-events-auto max-w-full flex gap-1.5 overflow-x-auto no-bar p-1 rounded-full bg-black/65 border border-white/20">
+                                    {kinds.map(w => { const I = ICON[w.icon], on = stage === 'deep' ? typeof w.go === 'object' : w.go === 'night' ? night : w.go === 'day' ? !night : !night && wx === w.id; return (
+                                        <button key={w.id} aria-pressed={on} onClick={e => { choose(w); e.currentTarget.blur(); }} className={`h-10 shrink-0 px-4 rounded-full flex items-center gap-2 text-[15px] transition-colors duration-300 ${focusRing} ${on ? 'bg-white text-black' : 'text-white/85 hover:text-white hover:bg-white/10'}`}><I className="w-4 h-4" />{w.name[lang]}</button>); })}
+                                </div>
+                            );
+    const main = <>
+                                <div role="group" aria-label={t('dayNight', lang)} className="pointer-events-auto h-12 p-1 rounded-full bg-black/65 border border-white/20 flex">
+                                    {([false, true] as const).map(v => <button key={String(v)} aria-pressed={(night && stage !== 'deep') === v} onClick={e => { turnTo(v); e.currentTarget.blur(); }} className={`h-full px-4 rounded-full flex items-center gap-2 text-[15px] font-medium transition-colors duration-500 ${focusRing} ${(night && stage !== 'deep') === v ? (v ? 'bg-[#26345c] text-white' : 'bg-[#ffe9bf] text-[#20180a]') : 'text-white/75 hover:text-white'}`}>{v ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}{t(v ? 'night' : 'day', lang)}</button>)}
+                                </div>
+                                <button onClick={e => { setFigure(null); setOnly(o => !o); e.currentTarget.blur(); }} aria-expanded={only} className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}>{t('onlyHere', lang)}</button>
+    </>;
 
     return (
         <div className="absolute inset-0 z-40 bg-black">
@@ -444,7 +461,11 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                                 : <button onClick={() => go('place')} className={`${pill} bg-black/75 text-white border border-white/20 hover:bg-black`}><FastForward className="w-4 h-4" /> {t('jySkip', lang)}</button>}
                         </div>
                     ) : stage === 'deep' ? (
-                        <p role="status" className={`max-w-xl mb-6 px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
+                        <>
+                            <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption ? '' : 'invisible'}`}>{caption || '\u00a0'}</p>
+                            {chips}
+                            <div className="flex flex-wrap justify-center gap-2">{main}</div>
+                        </>
                     ) : !landed ? (
                         <p className="px-5 py-2.5 rounded-full bg-black/65 text-white text-sm  tabular-nums">
                             {t('sfDescending', lang)} <span ref={altRef} className="font-bold" />
@@ -468,17 +489,9 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                                     </label>
                                 </div>
                             )}
-                            {kinds.length > 0 && (
-                                <div role="group" aria-label={t('weather', lang)} className="pointer-events-auto max-w-full flex gap-1.5 overflow-x-auto no-bar p-1 rounded-full bg-black/65 border border-white/20">
-                                    {kinds.map(w => { const I = ICON[w.icon], on = w.go === 'night' ? night : w.go === 'day' ? !night : !night && wx === w.id; return (
-                                        <button key={w.id} aria-pressed={on} onClick={e => { choose(w); e.currentTarget.blur(); }} className={`h-10 shrink-0 px-4 rounded-full flex items-center gap-2 text-[15px] transition-colors duration-300 ${focusRing} ${on ? 'bg-white text-black' : 'text-white/85 hover:text-white hover:bg-white/10'}`}><I className="w-4 h-4" />{w.name[lang]}</button>); })}
-                                </div>
-                            )}
+                            {chips}
                             <div className="flex flex-wrap justify-center gap-2">
-                                <div role="group" aria-label={t('dayNight', lang)} className="pointer-events-auto h-12 p-1 rounded-full bg-black/65 border border-white/20 flex">
-                                    {([false, true] as const).map(v => <button key={String(v)} aria-pressed={night === v} onClick={e => { turnTo(v); e.currentTarget.blur(); }} className={`h-full px-4 rounded-full flex items-center gap-2 text-[15px] font-medium transition-colors duration-500 ${focusRing} ${night === v ? (v ? 'bg-[#26345c] text-white' : 'bg-[#ffe9bf] text-[#20180a]') : 'text-white/75 hover:text-white'}`}>{v ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}{t(v ? 'night' : 'day', lang)}</button>)}
-                                </div>
-                                <button onClick={e => { setFigure(null); setOnly(o => !o); e.currentTarget.blur(); }} aria-expanded={only} className={`${pill} bg-[var(--accent)] text-[#0c0d10] hover:brightness-110`}>{t('onlyHere', lang)}</button>
+                                {main}
                                 {rock && <>
                                     <button
                                         className={`${pill} bg-black/65 text-white border border-white/20 hover:bg-white/15`}
@@ -513,7 +526,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
             </div>
 
             {stage === 'place' && landed && figure && <Story f={FIGURES.find(x => x.id === figure)!} lang={lang} where={night && id !== 'earth' ? t('sameStars', lang) : `${hm}`} onClose={() => { setFigure(null); lookUp(hour); }} />}
-            {stage === 'place' && landed && only && !over && (
+            {((stage === 'place' && landed) || stage === 'deep') && only && !over && (
                 <aside className={sheet} aria-label={t('onlyHere', lang)}>
                     <div className="flex items-start justify-between gap-6">
                         <h2 className="font-title font-light tracking-[-0.02em] text-[clamp(1.8rem,3vw,2.6rem)] leading-tight text-white">{t('onlyHere', lang)}</h2>

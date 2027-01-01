@@ -244,7 +244,7 @@ const hover = {
 function FallbackSphere({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {
     return (
         <mesh onClick={onClick} {...hover}>
-            <sphereGeometry args={[body.radius, 48, 24]} />
+            <sphereGeometry args={[body.radius, 128, 64]} />
             {body.id === 'sun'
                 ? <meshBasicMaterial color="#ffd27a" toneMapped={false} />
                 : <meshStandardMaterial color={body.color} roughness={1} metalness={0} />}
