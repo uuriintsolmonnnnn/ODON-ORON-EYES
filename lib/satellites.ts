@@ -4,6 +4,7 @@ import { geo, OBSERVER } from './events';
 import { dateToDays } from './kepler';
 import type { State, World } from './worlds';
 import { periodMin, track } from './worlds';
+import type { Minor } from './minor';
 import type { Lang } from './store';
 
 type Bi = Record<Lang, string>;
@@ -27,7 +28,7 @@ export const KNOWN: Record<string, { name: Bi; about: Bi }> = {
 };
 
 /** Anything that can be drawn circling a globe */
-export interface Mover { id: string; group: GroupId; name: Bi; about: Bi; periodMin: number; at: (when: Date, out?: Vector3) => Vector3 | null; label?: boolean; size?: number; states?: State[]; /** two-body lap from one state */ from?: (s: State, t: number) => Vector3 }
+export interface Mover { id: string; group: GroupId; name: Bi; about: Bi; periodMin: number; at: (when: Date, out?: Vector3) => Vector3 | null; label?: boolean; size?: number; states?: State[]; /** two-body lap from one state */ from?: (s: State, t: number) => Vector3; /** one of the many small moons */ minor?: Minor }
 export interface Sat extends Mover { rec: SatRec }
 export const RE = 6378.137;
 const D = Math.PI / 180;

@@ -135,4 +135,7 @@ body {
 .sat-home::before { content: ''; position: absolute; left: -12px; top: 6px; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #ffe3b8; }
 .sat-name { text-align: left; }
 .sat-other { font-size: 14px; color: rgba(255, 255, 255, .85); cursor: pointer; }
+.sat-moon { color: #c3d6ff; }
+.sat-craft { color: #ffc9a0; }
+.sat-small { font-size: 13px; margin-top: -9px; opacity: 0; color: #a9bff0; }
 .sat-other:hover { color: #fff; }

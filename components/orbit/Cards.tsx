@@ -103,3 +103,32 @@ export function Card({ s, lang, clock, onBack }: { s: Sat; lang: Lang; clock: { 
         </article>
     );
 }
+
+const OF: Record<string, string> = { jupiter: 'Бархасбадийн', saturn: 'Санчирын', uranus: 'Тэнгэрийн вангийн', neptune: 'Далай вангийн' };
+/** One of the small moons */
+export function MinorCard({ s, world, lang, clock, onBack }: { s: Mover; world: World; lang: Lang; clock: { current: number }; onBack: () => void }) {
+    const q = s.minor!, mn = lang === 'mn', [km, setKm] = useState(0), R = SOLAR_SYSTEM_DATA[world.id].radiusKm, tag = s.name.en.match(/^S\/(\d{4}) \w (\d+)$/);
+    useEffect(() => { const v = new Vector3(), f = () => { s.at(new Date(clock.current), v); setKm((v.length() - 1) * R); }; f(); const h = setInterval(f, 1000); return () => clearInterval(h); }, [s, clock, R]);
+    const lap = q.days < 2 ? `${(q.days * 24).toFixed(1)} ${mn ? 'цаг' : 'hours'}` : q.days < 800 ? `${q.days < 20 ? q.days.toFixed(1) : Math.round(q.days)} ${mn ? 'хоног' : 'days'}` : `${(q.days / 365.25).toFixed(1)} ${mn ? 'жил' : 'years'}`;
+    const planet = NAMES[world.id][lang];
+    const text = [
+        tag ? (mn ? `Одоогоор нэр өгөөгүй. ${s.name.mn} гэдэг нь ${tag[1]} оны зургаас олдсон ${OF[world.id] ?? planet} ${tag[2]} дугаартай сар гэсэн түр тэмдэглэгээ.` : `It has no name yet. ${s.name.en} is a temporary label: moon number ${tag[2]} of ${planet} found in images from ${tag[1]}.`) : '',
+        q.retro ? (mn ? 'Гаригийнхаа эргэлтийн эсрэг тойрдог. Ийм сарнууд ихэвчлэн өнгөрч явсан астероид байгаад таталцалд нь баригдсан гэж үздэг.' : 'It circles against the spin of its planet. Moons like this are thought to be passing asteroids that were captured by gravity.')
+            : q.aKm / R > 60 ? (mn ? 'Гаригаасаа маш хол тойрдог. Ихэнх нь гаднаас баригдсан биетийн хэлтэрхий гэж үздэг.' : 'It keeps very far from its planet. Most such moons are thought to be pieces of a captured object.')
+                : (mn ? 'Гаригтаа ойрхон, экваторыг нь дагаж тойрдог.' : 'It stays close to its planet and circles above the equator.'),
+    ].filter(Boolean).join(' ');
+    const rows: [string, string][] = [
+        ...(q.known ? [[T.size[lang], `${mn ? '' : 'about '}${groupDigits(s.size!)} ${mn ? 'км орчим' : 'km'}`] as [string, string]] : []),
+        [T.away[lang], `≈ ${groupDigits(Math.round(km / 1000) * 1000)} ${mn ? 'км' : 'km'}`], [T.lapOf[lang], lap],
+    ];
+    return (
+        <article className="ui-in text-white">
+            <button onClick={onBack} className={`-ml-1 mb-3 h-9 flex items-center gap-1 text-[15px] text-white/75 hover:text-white ${focusRing}`}><ChevronLeft className="w-4 h-4" />{planet}</button>
+            <h1 className="font-title font-light tracking-[-0.02em] leading-tight text-[clamp(1.7rem,2.6vw,2.3rem)] break-words">{s.name[lang]}</h1>
+            <p className="mt-1 text-[15px] text-[#a9c2ff]">{mn ? 'Жижиг сар' : 'Small moon'}</p>
+            <p className="mt-4 text-[16px] leading-relaxed text-white/85">{text}</p>
+            <dl className="mt-5 border-t border-white/15">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-5 py-2.5 border-b border-white/10 text-[15px]"><dt className="text-white/65">{k}</dt><dd className="text-right tabular-nums">{v}</dd></div>)}</dl>
+            <p className="mt-5 text-[13px] leading-relaxed text-white/60">{mn ? 'Тойрог замын хэлбэр нь NASA/JPL-ийн мэдээлэл, харин яг одоогийн байрлал нь ойролцоо. Чулууны дүрс нь төсөөлөл.' : 'The shape of the orbit comes from NASA/JPL. Its place on it right now is approximate, and the rock itself is imagined.'}</p>
+        </article>
+    );
+}

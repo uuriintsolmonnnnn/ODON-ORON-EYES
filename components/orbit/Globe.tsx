@@ -3,7 +3,7 @@
 import { ElementRef, MutableRefObject, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useTexture } from '@react-three/drei';
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Line, LineBasicMaterial, Mesh, PerspectiveCamera, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Line, LineBasicMaterial, LineSegments, Mesh, PerspectiveCamera, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
 import { gstime } from 'satellite.js';
 import { GROUPS, Mover, observer, sunDir } from '@/lib/satellites';
 import { equatorial } from '@/lib/horizon';
@@ -11,9 +11,15 @@ import { starTint, useStars } from '@/lib/stars';
 import { bodyMatrix, sunFrom, World } from '@/lib/worlds';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import type { Lang } from '@/lib/store';
-import { craftR, Fleet, Hero, Light, moonR, Moons } from './Bodies';
+import { craftR, Fleet, Hero, Light, moonR, Moons, reveal, SmallMoon } from './Bodies';
 
-interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<number>; selected: Mover | null; onPick: (id: string | null) => void; lang: Lang; ub: string; hidden: Set<string>; /** coming in to land on the chosen moon */ dive?: boolean; /** where the map's camera was, in planet radii: this view takes over from there */ enter?: Vector3 | null; onReady?: () => void }
+/** One colour for the paths of moons, another for everything people have launched */
+export const PATH = { moon: '#8fb4ff', craft: '#ffa163' };
+/** label boxes already used this frame; positions of the small moons, for clicking */
+const boxes: [number, number][] = [];
+const spots = { list: [] as Mover[], at: new Float32Array(0) };
+
+interface Props { sats: Mover[]; world: World | null; clock: MutableRefObject<number>; selected: Mover | null; onPick: (id: string | null) => void; lang: Lang; ub: string; hidden: Set<string>; /** coming in to land on the chosen moon */ dive?: boolean; /** where the map's camera was, in planet radii: this view takes over from there */ enter?: Vector3 | null; onReady?: () => void; minor: Mover[]; wide: boolean }
 
 function Earth({ clock }: { clock: MutableRefObject<number> }) {
     const ref = useRef<Mesh>(null);
@@ -104,8 +110,9 @@ function Sky() {
         g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('size', new BufferAttribute(new Float32Array(size), 1)); g.setAttribute('tint', new BufferAttribute(new Float32Array(tint), 3));
         return g;
     }, [stars]);
-    useFrame(() => { mat.uniforms.px.value = gl.getPixelRatio(); });
-    return stars ? <points geometry={geo} material={mat} frustumCulled={false} /> : null;
+    const ref = useRef<Group>(null);
+    useFrame(({ camera }) => { mat.uniforms.px.value = gl.getPixelRatio(); ref.current?.position.copy(camera.position); });
+    return stars ? <group ref={ref} scale={22}><points geometry={geo} material={mat} frustumCulled={false} /></group> : null;
 }
 
 /** A point of the lap that follows from the state nearest to now */
@@ -139,7 +146,8 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
         const pts: Vector3[] = [], t0 = clock.current, lap = Number.isFinite(x.periodMin) ? x.periodMin * 60_000 : 0;
         // from one state, so the loop closes
         for (let i = 0; i <= 360 && lap; i++) { const p = x.states ? orbitPoint(x, t0, lap * i / 360) : x.at(new Date(t0 + lap * i / 360)); if (p) pts.push(p.clone()); }
-        const l = new Line(new BufferGeometry().setFromPoints(pts), new LineBasicMaterial({ color: GROUPS[x.group].color, transparent: true, opacity: x === selected ? (x.group === 'moon' ? 0.1 : 0.85) : selected ? 0.16 : 0.32 }));
+        const l = new Line(new BufferGeometry().setFromPoints(pts), new LineBasicMaterial({ color: PATH[x.group === 'moon' ? 'moon' : 'craft'], transparent: true, opacity: 0 }));
+        l.userData.full = x === selected ? (x.group === 'moon' ? 0.08 : 0.9) : selected ? 0.16 : x.group === 'moon' ? 0.5 : 0.62;
         l.frustumCulled = false;
         return l;
     }), [sats, selected, clock]);
@@ -150,7 +158,7 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
         const z = document.createElement('span'); z.className = 'sky-tag sat-home'; z.textContent = ub;
         tag.current = sats.filter(x => x === selected || x.label).map(x => {
             const e = document.createElement(x.label ? 'button' : 'span');
-            e.className = `sky-tag sat-name ${x.label && x !== selected ? 'sat-other' : ''}`; e.textContent = x.name[lang];
+            e.className = `sky-tag sat-name ${x.label && x !== selected ? 'sat-other' : ''} ${x.group === 'moon' ? 'sat-moon' : 'sat-craft'}`; e.textContent = x.name[lang];
             if (x.label) e.addEventListener('click', () => pick.current(x.id));
             return { e, x };
         });
@@ -172,11 +180,14 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
             if (s.group === 'moon') { const r = px(s, v), on = s === selected; dot.setX(i, hidden.has(s.group) ? 0 : on ? 0 : Math.max(0, 11 - Math.max(0, r - 1.5) * 4)); }
         });
         geo.attributes.position.needsUpdate = dot.needsUpdate = true;
+        // from very far away the large moons sit on top of their planet: then their names stay out of the way
+        const hub = world && !selected ? new Vector3().project(camera) : null, hx = hub ? (hub.x + 1) / 2 * size.width : 0, hy = hub ? (1 - hub.y) / 2 * size.height : 0;
         const put = (e: HTMLElement | null, p: Vector3 | null, taken?: [number, number][], lift = 0) => {
             if (!e) return;
             if (!p || hiddenBehind(p)) { e.style.opacity = '0'; return; }
             const q = p.clone().project(camera);
             let y = (1 - q.y) / 2 * size.height - lift; const x = (q.x + 1) / 2 * size.width;
+            if (hub && Math.hypot(x - hx, y - hy) < 30) { e.style.opacity = '0'; e.style.pointerEvents = 'none'; return; }
             // names that would cover each other step down a line
             if (taken) { for (let n = 0; n < 5 && taken.some(([a, b]) => Math.abs(a - x) < 90 && Math.abs(b - y) < 17); n++) y += 17; taken.push([x, y]); }
             // keep clear of the words on the left, the menu and the row of planets
@@ -184,7 +195,9 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
             e.style.opacity = free ? '1' : '0'; e.style.pointerEvents = free && e.tagName === 'BUTTON' ? 'auto' : 'none';
             e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         };
-        const taken: [number, number][] = [];
+        orbits.forEach(o => { (o.material as LineBasicMaterial).opacity = o.userData.full * reveal.value; });
+        if (host.current) host.current.style.opacity = String(Math.max(0, reveal.value * 1.6 - 0.6));
+        boxes.length = 0; const taken = boxes;
         // names of things hidden by the chosen moon are left out
         const front = selected?.at(w, new Vector3()), disc = front && selected ? px(selected, front) : 0, eye = camera.position;
         const covered = (p: Vector3) => !!front && selected?.group === 'moon' && p.distanceTo(eye) > front.distanceTo(eye) && p.clone().sub(eye).angleTo(front.clone().sub(eye)) * size.height / (42 * Math.PI / 180) < disc + 20;
@@ -203,6 +216,8 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
                 const big = px(s, p); p.project(camera); if (p.z > 1) return; const q = Math.max(0, Math.hypot((p.x + 1) / 2 * r.width - x, (1 - p.y) / 2 * r.height - y) - big);
                 if (q < best) { best = q; id = s.id; }
             });
+            best = Math.min(best, max * 0.7);
+            spots.list.forEach((s, i) => { const p = new Vector3().fromArray(spots.at, i * 3); if (p.lengthSq() < 1 || hiddenBehind(p)) return; p.project(camera); if (p.z > 1) return; const q = Math.hypot((p.x + 1) / 2 * r.width - x, (1 - p.y) / 2 * r.height - y); if (q < best) { best = q; id = s.id; } });
             return id;
         };
         const down = (e: PointerEvent) => { d = [e.clientX, e.clientY]; };
@@ -214,15 +229,19 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
     return <><points geometry={geo} material={mat} frustumCulled={false} />{orbits.map((o, i) => <primitive key={`${sats.length}-${selected?.id}-${i}`} object={o} />)}</>;
 }
 
+const ECLIPTIC = 23.4393 * Math.PI / 180;
+
 /** Starts above Mongolia; flies to whatever is chosen and then travels along with it */
-function Rig({ clock, selected, world, dive, enter, onReady }: Pick<Props, 'clock' | 'selected' | 'world' | 'dive' | 'enter' | 'onReady'>) {
+function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Props, 'clock' | 'selected' | 'world' | 'dive' | 'enter' | 'wide' | 'minor'> & { here: { current: number } }) {
     const frames = useRef(0);
+    /** far enough back to take in almost every moon */
+    const all = useMemo(() => { const a = minor.map(m => m.minor!.aKm / (world ? SOLAR_SYSTEM_DATA[world.id].radiusKm : 6378)).sort((x, y) => x - y); return a.length ? Math.min(3600, a[Math.floor((a.length - 1) * 0.9)] * 2.5) : 0; }, [minor, world]);
     const { camera } = useThree(), controls = useRef<ElementRef<typeof OrbitControls>>(null), shift = useRef([0, 0]), began = useRef(false);
-    const s = useRef({ t: 1, long: 1.9, from: new Vector3(), off: new Vector3(), goal: new Vector3(), at: new Vector3(), last: new Vector3(), home: new Vector3() }).current;
+    const s = useRef({ t: 1, long: 1.9, from: new Vector3(), off: new Vector3(), goal: new Vector3(), at: new Vector3(), last: new Vector3(), home: new Vector3(), roll: 0 }).current;
     /** where the camera should end up, relative to its target */
     const aim = (narrow: boolean) => {
         const w = new Date(clock.current), p = selected?.at(w);
-        if (!selected || !p) { s.goal.copy(s.home); return; }
+        if (!selected || !p) { s.goal.copy(s.home); if (wide && all) s.goal.setLength(all * (narrow ? 1.5 : 1)); return; }
         const sun = world ? sunFrom(world.id, w) : sunDir(w), out = p.clone().normalize(), up = new Vector3(0, 1, 0), moon = selected.group === 'moon' && world;
         // from the sunlit side, with the planet behind it when that is possible
         const side = new Vector3().crossVectors(up, out).normalize(); if (side.dot(sun) < 0) side.negate();
@@ -232,6 +251,8 @@ function Rig({ clock, selected, world, dive, enter, onReady }: Pick<Props, 'cloc
     };
     const first = useRef(true);
     useEffect(() => { if (first.current) { first.current = false; if (!selected) return; } s.t = 0; s.long = 1.9; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); aim(window.innerWidth < 768); }, [selected]);   // eslint-disable-line react-hooks/exhaustive-deps
+    const calm = useRef(true);
+    useEffect(() => { if (calm.current) { calm.current = false; return; } if (selected) return; s.t = 0; s.long = 2.8; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); aim(window.innerWidth < 768); }, [wide]);   // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (dive) { s.t = 0; s.long = 1.5; s.from.copy(s.at); s.off.copy(camera.position).sub(s.at); s.goal.copy(s.off).setLength(moonR(selected!, world!) * 1.04); } }, [dive]);   // eslint-disable-line react-hooks/exhaustive-deps
     useFrame(({ size }, dt) => {
         const cam = camera as PerspectiveCamera, narrow = size.width < 768, k = 1 - Math.exp(-Math.min(dt, 0.1) * 2.5), c = controls.current, w = new Date(clock.current);
@@ -242,21 +263,25 @@ function Rig({ clock, selected, world, dive, enter, onReady }: Pick<Props, 'cloc
             else { const o = observer(w); cam.position.copy(o.normalize()).add(new Vector3(0, 0.1, 0)).setLength(narrow ? 6.8 : 4.6); }
             s.home.copy(cam.position); s.off.copy(cam.position);
             // take over exactly where the map left off, then draw back until the moons come into view
-            if (enter) { s.off.copy(enter); cam.position.copy(enter); if (!selected) { s.goal.copy(s.home); s.t = 0; s.long = 3.2; } }
+            if (enter) { s.roll = 1; s.off.copy(enter); cam.position.copy(enter); if (!selected) { s.goal.copy(s.home); s.t = 0; s.long = 3.4; } }
         }
         if (!selected || !selected.at(w, s.last)) s.last.set(0, 0, 0);
         if (s.t < 1) {
-            s.t = Math.min(1, s.t + Math.min(dt, 0.05) / s.long);
+            if (here.current > 0.9 || selected) s.t = Math.min(1, s.t + Math.min(dt, 0.05) / s.long);      // hold still while the two views blend
             const e = s.t * s.t * s.t * (s.t * (s.t * 6 - 15) + 10), a = s.off.length(), b = s.goal.length(), d = s.off.clone().divideScalar(a), g = s.goal.clone().divideScalar(b), ang = d.angleTo(g);
             if (ang > 0.001) d.applyAxisAngle(new Vector3().crossVectors(d, g).normalize(), ang * e);
             s.at.lerpVectors(s.from, s.last, 1 - Math.pow(1 - e, 2)); cam.position.copy(d).multiplyScalar(a * Math.pow(b / a, e)).add(s.at);
         } else { cam.position.add(s.last).sub(s.at); s.at.copy(s.last); }
+        // the map holds the plane of the planets level, this view the sky's equator: turn from one to the other unnoticed
+        s.roll = s.t < 1 ? Math.min(s.roll, 1 - s.t * s.t * (3 - 2 * s.t)) : 0;
+        cam.up.set(0, Math.cos(ECLIPTIC * s.roll), Math.sin(ECLIPTIC * s.roll));
         // never through the ground
-        if (++frames.current === 3) onReady?.();
+        frames.current++; if (here.current >= 0) here.current += Math.min(dt, 0.1);
+        { const q = enter ? Math.min(1, Math.max(0, (here.current - 0.7) / 1.8)) : 1; reveal.value = q * q * (3 - 2 * q); }
         const L = cam.position.length(), floor = 1.012; if (L < floor) cam.position.setLength(floor);
         const dist = cam.position.distanceTo(s.at), moon = selected && selected.group === 'moon' && world ? moonR(selected, world) : 0;
-        if (c) { c.enabled = s.t >= 1; c.target.copy(s.at); c.minDistance = !selected ? 1.5 : moon ? moon * (dive ? 1.01 : 1.35) : craftR(s.last) * 0.8; c.maxDistance = selected ? Math.max(40, world ? world.view : 0) : 200; if (s.t >= 1) c.update(); else cam.lookAt(s.at); }
-        cam.near = Math.max(2e-6, Math.min(0.05, (dist - moon) * 0.2, (L - 1) * 0.3 + 1e-4));
+        if (c) { c.enabled = s.t >= 1; c.target.copy(s.at); c.minDistance = !selected ? 1.5 : moon ? moon * (dive ? 1.01 : 1.35) : craftR(s.last) * 0.8; c.maxDistance = selected ? Math.max(40, world ? world.view : 0) : Math.max(200, all * 1.6); if (s.t >= 1) c.update(); else cam.lookAt(s.at); }
+        cam.near = Math.max(2e-6, Math.min(Math.max(0.05, L * 0.002), (dist - moon) * 0.2, (L - 1) * 0.3 + 1e-4));
         const sh = shift.current; if (frames.current < 2) { sh[0] = narrow ? 0 : -0.17; sh[1] = narrow ? 0.19 : 0; }
         sh[0] += ((narrow ? 0 : -0.17) - sh[0]) * k; sh[1] += ((narrow ? 0.19 : 0) - sh[1]) * k;
         cam.setViewOffset(size.width, size.height, sh[0] * size.width, sh[1] * size.height, size.width, size.height); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -264,18 +289,97 @@ function Rig({ clock, selected, world, dive, enter, onReady }: Pick<Props, 'cloc
     return <OrbitControls ref={controls} enablePan={false} enableDamping dampingFactor={0.08} rotateSpeed={0.5} />;
 }
 
+/** The crowd of small moons: a point and a path for each, and as many names as fit without touching */
+function Crowd({ minor, world, clock, selected, lang, onPick, host }: Props & { host: MutableRefObject<HTMLDivElement | null> }) {
+    const { camera, gl, size } = useThree(), mat = useMemo(dotMaterial, []), tags = useRef<HTMLDivElement | null>(null);
+    const R = world ? SOLAR_SYSTEM_DATA[world.id].radiusKm : 6378;
+    const [dots, paths] = useMemo(() => {
+        const n = minor.length, at = new Float32Array(n * 3), g = new BufferGeometry(), c = new Color(PATH.moon), S = 120;
+        spots.list = minor; spots.at = at;
+        g.setAttribute('position', new BufferAttribute(at, 3)); g.setAttribute('size', new BufferAttribute(new Float32Array(minor.map(m => Math.min(10, 4.6 + Math.log10(Math.max(1, m.size!)) * 1.6))), 1));
+        g.setAttribute('tint', new BufferAttribute(new Float32Array(minor.flatMap(() => [c.r * 0.9, c.g * 0.9, c.b * 0.9])), 3));
+        const pos = new Float32Array(n * S * 6), col = new Float32Array(n * S * 6), crowd = n > 60 ? 0.13 : n > 20 ? 0.22 : 0.42;
+        minor.forEach((m, j) => { const p = m.minor!.path(S), k = m.minor!.aKm / R < 30 ? 0.3 : crowd; for (let i = 0; i < S; i++) { p[i].toArray(pos, (j * S + i) * 6); p[i + 1].toArray(pos, (j * S + i) * 6 + 3); for (let q = 0; q < 2; q++) { col[(j * S + i) * 6 + q * 3] = c.r * k; col[(j * S + i) * 6 + q * 3 + 1] = c.g * k; col[(j * S + i) * 6 + q * 3 + 2] = c.b * k; } } });
+        const l = new BufferGeometry(); l.setAttribute('position', new BufferAttribute(pos, 3)); l.setAttribute('color', new BufferAttribute(col, 3));
+        const lines = new LineSegments(l, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })); lines.frustumCulled = false;
+        return [g, lines] as const;
+    }, [minor, R]);
+    useEffect(() => () => { dots.dispose(); paths.geometry.dispose(); (paths.material as LineBasicMaterial).dispose(); spots.list = []; }, [dots, paths]);
+    const pick = useRef(onPick); pick.current = onPick;
+    const els = useRef<HTMLElement[]>([]), on = useRef(new Set<number>()), tick = useRef(0), v = useMemo(() => new Vector3(), []), d = useMemo(() => new Vector3(), []);
+    useEffect(() => {
+        const parent = host.current?.parentElement; if (!parent) return;
+        const box = document.createElement('div'); box.className = 'absolute inset-0 pointer-events-none'; parent.appendChild(box); tags.current = box;
+        els.current = minor.map(m => { const e = document.createElement('button'); e.className = 'sky-tag sat-name sat-other sat-moon sat-small'; e.textContent = m.name[lang]; e.style.opacity = '0'; e.style.pointerEvents = 'none'; e.addEventListener('click', () => pick.current(m.id)); box.appendChild(e); return e; });
+        on.current.clear();
+        return () => { box.remove(); };
+    }, [minor, lang, host]);
+    useFrame(() => {
+        mat.uniforms.px.value = gl.getPixelRatio() * Math.max(0.001, reveal.value);
+        (paths.material as LineBasicMaterial).opacity = reveal.value * (selected ? 0.35 : 1);
+        if (tags.current) tags.current.style.opacity = String(Math.max(0, reveal.value * 2 - 1));
+        const w = new Date(clock.current), choose = tick.current++ % 15 === 0, max = size.width < 768 ? 9 : 30, c = camera.position;
+        const place = (i: number) => {
+            v.fromArray(spots.at, i * 3); d.copy(v).sub(c); const L = d.length(); d.divideScalar(L); const b = c.dot(d), q = b * b - (c.lengthSq() - 1);
+            const behind = q > 0 && -b > 0 && -b - Math.sqrt(q) < L; v.project(camera);
+            return { x: (v.x + 1) / 2 * size.width, y: (1 - v.y) / 2 * size.height, ok: !behind && v.z < 1 };
+        };
+        minor.forEach((m, i) => { m.at(w, v); v.toArray(spots.at, i * 3); });
+        dots.attributes.position.needsUpdate = true;
+        if (choose) {
+            const taken = boxes.slice(), next = new Set<number>(), order = [...Array.from(on.current), ...minor.map((_, i) => i).filter(i => !on.current.has(i)).sort((a, b) => Number(minor[a].minor!.unnamed) - Number(minor[b].minor!.unnamed))];
+            const sel = minor.findIndex(m => m === selected), eye = camera.position, f = selected?.at(w, new Vector3());
+            const disc = f && selected!.group === 'moon' && world ? moonR(selected!, world) * 1.25 / f.distanceTo(eye) * size.height / 2 / Math.tan((camera as PerspectiveCamera).fov * Math.PI / 360) : 0, fq = f?.project(camera), fx = fq ? (fq.x + 1) / 2 * size.width : 0, fy = fq ? (1 - fq.y) / 2 * size.height : 0;
+            for (const i of order) {
+                if (next.size >= max) break; if (next.has(i) || i === sel) continue;
+                const p = place(i); if (disc && Math.hypot(p.x - fx, p.y - fy) < disc + 30) continue; if (!p.ok || p.y < 96 || p.y > size.height - 124 || p.x > size.width - 90 || (size.width >= 768 ? p.x < size.width * 0.45 : p.x < 4 || p.y > size.height * 0.46)) continue;
+                if (taken.some(([a, b]) => Math.abs(a - p.x) < 104 && Math.abs(b - p.y) < 22)) continue;
+                next.add(i); taken.push([p.x, p.y]);
+            }
+            els.current.forEach((e, i) => { const s = next.has(i); if (s !== on.current.has(i)) { e.style.opacity = s ? '1' : '0'; e.style.pointerEvents = s ? 'auto' : 'none'; } });
+            on.current = next;
+        }
+        on.current.forEach(i => { const p = place(i), e = els.current[i]; if (e) e.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; });
+    });
+    return <><points geometry={dots} material={mat} frustumCulled={false} /><primitive object={paths} /></>;
+}
+
+/** Around Earth: the faint cage of paths of everything up there */
+function Lanes({ sats, hidden, selected, clock }: Pick<Props, 'sats' | 'hidden' | 'selected' | 'clock'>) {
+    const obj = useMemo(() => {
+        const list = sats.filter(s => !hidden.has(s.group)), S = 96, pos: number[] = [], col: number[] = [], c = new Color(PATH.craft), v = new Vector3(), q = new Vector3(), t = clock.current;
+        list.forEach(s => { const lap = s.periodMin * 60_000, k = list.length < 40 ? 0.42 : s.group === 'station' || s.group === 'telescope' ? 0.3 : 0.05; for (let i = 0; i < S; i++) { if (!s.at(new Date(t + lap * i / S), v) || !s.at(new Date(t + lap * (i + 1) / S), q)) continue; pos.push(v.x, v.y, v.z, q.x, q.y, q.z); for (let n = 0; n < 2; n++) col.push(c.r * k, c.g * k, c.b * k); } });
+        const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
+        const l = new LineSegments(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })); l.frustumCulled = false; return l;
+    }, [sats, hidden, clock]);
+    useEffect(() => () => { obj.geometry.dispose(); (obj.material as LineBasicMaterial).dispose(); }, [obj]);
+    useFrame(() => { (obj.material as LineBasicMaterial).opacity = reveal.value * (selected ? 0.3 : 1); });
+    return <primitive object={obj} />;
+}
+
+/** Sits beside the planet: says so once its picture has loaded and been drawn */
+function Loaded({ here, onReady }: { here: { current: number }; onReady?: () => void }) {
+    const n = useRef(0);
+    useFrame(() => { if (++n.current === 3) { here.current = 0; onReady?.(); } });
+    return null;
+}
+
 export default function Globe(p: Props) {
+    const here = useRef(-1), ready = <Loaded here={here} onReady={p.onReady} />;
     const host = useRef<HTMLDivElement | null>(null);
     return (
         <div className="absolute inset-0 overflow-hidden bg-black">
-            <Canvas dpr={[1, 2]} camera={{ fov: 42, near: 0.05, far: 900 }} gl={{ antialias: true }}>
-                <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} enter={p.enter} onReady={p.onReady} />
+            <Canvas dpr={[1, 2]} camera={{ fov: 42, near: 0.05, far: 12000 }} gl={{ antialias: true }}>
+                <Rig clock={p.clock} selected={p.selected} world={p.world} dive={p.dive} enter={p.enter} wide={p.wide} minor={p.minor} here={here} />
                 <Light world={p.world} clock={p.clock} selected={p.selected} />
-                <Sky />{p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} /></Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} /></Suspense><Air clock={p.clock} /></>}
+                <Sky />{p.world ? <Suspense fallback={null}><Planet world={p.world} clock={p.clock} />{ready}</Suspense> : <><Suspense fallback={null}><Earth clock={p.clock} />{ready}</Suspense><Air clock={p.clock} /></>}
                 {p.world && <Moons sats={p.sats} world={p.world} clock={p.clock} />}
                 <Fleet sats={p.sats} world={p.world} clock={p.clock} selected={p.selected} hidden={p.hidden} />
+                {p.world && p.selected?.minor && <SmallMoon key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
+                {!p.world && <Lanes sats={p.sats} hidden={p.hidden} selected={p.selected} clock={p.clock} />}
                 {p.selected && p.selected.group !== 'moon' && <Hero key={p.selected.id} m={p.selected} world={p.world} clock={p.clock} />}
                 <Swarm {...p} host={host} />
+                {p.minor.length > 0 && <Crowd {...p} host={host} />}
             </Canvas>
             <div ref={host} className="absolute inset-0 pointer-events-none" />
         </div>

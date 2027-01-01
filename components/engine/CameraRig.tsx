@@ -8,6 +8,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
+import { WORLDS } from '@/lib/worlds';
 import { KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
 
 /** Where the camera is, seen from the centre of the chosen body, in its radii */
@@ -29,6 +30,10 @@ interface Flight {
     duration: number;
 }
 
+/** 0→1 with level ends */
+const soft = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
+/** starts gently, then brakes for a long time: the planet grows steadily instead of popping up at the end */
+const arrive = (x: number) => { const t = Math.min(1, Math.max(0, x)), s = t * t * (2 - t); return 1 - Math.pow(1 - s, 2.6); };
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Give a direction a minimum elevation above the ecliptic */
@@ -133,7 +138,9 @@ export function CameraRig() {
         } else {
             const rings = body.ring ? 2.05 : body.rings ? 1.7 : 1;
             const portrait = state0.width < state0.height ? 1.3 : 1;
-            d1 = body.radius * 4.2 * rings * portrait;
+            // planets with moons: stop almost where the close view will stand, so the planet grows once and doesn't shrink again
+            const close = id !== 'moon' && WORLDS[id] ? WORLDS[id].view * 0.44 * 0.8 * (portrait > 1 ? 1.15 : 1) : 0;
+            d1 = body.radius * Math.max(4.2 * rings * portrait, close);
             endDir = sceneOpts?.surface && id === 'earth'
                 ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
                 : litDirection(target, 0.3);
@@ -143,7 +150,7 @@ export function CameraRig() {
         const travel = from.distanceTo(target);
         // Pull back mid-flight so both start and destination fit in view
         const bump = Math.max(0, Math.log(Math.max(travel * 0.9, 1e-9)) - Math.max(L0, L1));
-        const duration = instantCamera ? 1e-4 : Math.min(5, Math.max(1.6, 1.4 + 0.11 * Math.abs(L1 - L0) + 0.35 * bump));
+        const duration = instantCamera ? 1e-4 : Math.min(6.5, Math.max(2.4, 2.4 + 0.25 * Math.abs(L1 - L0) + 0.5 * bump));
 
         flight.current = { id, from, fromDir, endDir, L0, L1, bump, t: 0, duration };
         followId.current = id;
@@ -208,9 +215,11 @@ export function CameraRig() {
             f.t += Math.min(delta, 0.1) / f.duration;
             const k = Math.min(f.t, 1);
             if ((1 - k) * f.duration < 0.55) actions.fadeOut(); // only does something while landing
-            const e = easeInOut(k);
-            const tp = f.from.clone().lerp(target, e);
-            const dist = Math.exp(f.L0 + (f.L1 - f.L0) * e + f.bump * Math.sin(Math.PI * e));
+            // First turn and glide to the planet, so that it is in the middle of the picture; then come closer and closer
+            const far = f.bump > 0.01, e = easeInOut(k), go = far ? soft(k / 0.5) : arrive(k);
+            const tp = f.from.clone().lerp(target, go);
+            const top = Math.max(f.L0, f.L1) + f.bump, rise = soft(k / 0.42);
+            const dist = Math.exp(far ? f.L0 + (top - f.L0) * rise + (f.L1 - top) * arrive((k - 0.26) / 0.74) : f.L0 + (f.L1 - f.L0) * arrive(k));
             const dir = f.fromDir.clone().lerp(f.endDir, e);
             if (dir.lengthSq() < 1e-6) dir.copy(f.endDir);
             dir.normalize();

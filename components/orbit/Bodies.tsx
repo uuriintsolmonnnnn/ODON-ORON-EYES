@@ -72,6 +72,37 @@ function Haze({ sun }: { sun: Vector3 }) {
 }
 const Lumpy = (p: { m: Mover; world: World; clock: Clock }) => <Moon {...p} geo={useLump(MOON_FILE[p.m.id])} scale={1 / SOLAR_SYSTEM_DATA[p.world.id].radiusKm} />;
 
+/** One of the small moons, close up. Most were never photographed, so this is only a rock of the right size. */
+export function SmallMoon({ m, world, clock }: { m: Mover; world: World; clock: Clock }) {
+    const ref = useRef<Mesh>(null), p = useMemo(() => new Vector3(), []);
+    const geo = useMemo(() => {
+        const g = new SphereGeometry(1, 72, 48), a = g.attributes.position as BufferAttribute, v = new Vector3(), n = Number(m.id.slice(1)) || 7, h = (k: number) => Math.sin(n * 12.9898 + k * 78.233) * 43758.5453 % 1;
+        const dents = Array.from({ length: 26 }, (_, k) => ({ d: new Vector3(h(k), h(k + 50), h(k + 100)).normalize(), r: 0.12 + Math.abs(h(k + 150)) * 0.42 })), round = (m.size ?? 4) > 300 ? 0.12 : 1;
+        for (let i = 0; i < a.count; i++) {
+            v.fromBufferAttribute(a, i); let q = 1 + round * (0.10 * Math.sin(v.x * 2.3 + n) + 0.08 * Math.sin(v.y * 3.1 + n * 2) + 0.05 * Math.sin(v.z * 5.2 + v.x * 3) + 0.018 * Math.sin(v.x * 13 + n) * Math.sin(v.y * 15) * Math.sin(v.z * 12));
+            dents.forEach(c => { const t = v.distanceTo(c.d) / c.r; if (t < 1.25) q += round * c.r * 0.22 * (t < 1 ? t * t - 1 + 0.25 * t * t : 0.25 * (1.25 - t) * 4 * 0.25); });
+            v.multiplyScalar(q); a.setXYZ(i, v.x * (1 + 0.16 * round), v.y * (1 - 0.1 * round), v.z);
+        }
+        g.computeVertexNormals(); return g;
+    }, [m]);
+    const mat = useMemo(() => new ShaderMaterial({
+        uniforms: { sun: { value: new Vector3(1, 0, 0) } },
+        vertexShader: 'varying vec3 vN; varying vec3 q; void main(){ q = position; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: `uniform vec3 sun; varying vec3 vN; varying vec3 q; float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7)))*43758.5); } float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+            void main(){ float t = n3(q*5.0)*0.5 + n3(q*14.0)*0.3 + n3(q*40.0)*0.2; vec3 N = normalize(vN + (vec3(n3(q*22.0), n3(q*22.0+9.0), n3(q*22.0+20.0)) - 0.5)*0.45); float l = max(dot(N, sun), 0.0); gl_FragColor = vec4(mix(vec3(0.20,0.18,0.165), vec3(0.50,0.47,0.43), t)*(0.03 + 1.25*l), 1.0);
+            #include <colorspace_fragment>
+        }`,
+    }), []);
+    useFrame(() => {
+        const g = ref.current, w = new Date(clock.current); if (!g || !m.at(w, p)) return;
+        g.position.copy(p); g.scale.setScalar(moonR(m, world)); g.rotation.set(0.3, clock.current / 36_000_000 * 6.28 % 6.28, 0); sunFrom(world.id, w, mat.uniforms.sun.value);
+    }, -1);
+    return <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} />;
+}
+
+/** 0 → 1 after the planet has taken its place: then its company appears, step by step */
+export const reveal = { value: 1 };
+
 export function Moons({ sats, world, clock }: { sats: Mover[]; world: World; clock: Clock }) {
     const ball = useMemo(() => new SphereGeometry(1, 96, 64), []);
     return <>{sats.filter(m => m.group === 'moon' && MOON_FILE[m.id]).map(m => (
@@ -106,7 +137,7 @@ export function Fleet({ sats, world, clock, selected, hidden }: { sats: Mover[];
             list.forEach((m, i) => {
                 const off = m === selected || (hidden.has(m.group)) || !stand(m, kind, t, world, p, M) || (selected && selected.group !== 'moon' && p.distanceTo(near) < 0.02);
                 const px = m.group === 'station' && (kind === 'iss' || kind === 'tiangong') ? 44 : m.group === 'telescope' || m.label ? 36 : 22;
-                mesh.setMatrixAt(i, off ? M.makeScale(0, 0, 0) : M.scale(S.setScalar(px * view * p.distanceTo(camera.position))).setPosition(p));
+                mesh.setMatrixAt(i, off ? M.makeScale(0, 0, 0) : M.scale(S.setScalar(Math.max(1e-5, reveal.value) * px * view * p.distanceTo(camera.position))).setPosition(p));
             });
             mesh.instanceMatrix.needsUpdate = true;
         });
