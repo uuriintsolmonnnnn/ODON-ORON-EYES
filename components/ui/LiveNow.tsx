@@ -65,7 +65,7 @@ export function LiveNow({ lang }: { lang: Lang }) {
     const body = (x: Item) => (
         <>
             <span className="text-[14px] text-white/65 flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] motion-safe:animate-pulse" />{x.k}</span>
-            <span className="mt-1 block text-[17px] md:text-[19px] leading-snug text-white tabular-nums">{x.v}<ArrowUpRight className="inline w-4 h-4 ml-1 -mt-0.5 text-white/50 group-hover:text-white transition-colors" /></span>
+            <span className="mt-1 block text-[17px] md:text-[19px] leading-snug text-white tabular-nums">{x.v.slice(0, x.v.lastIndexOf(' ') + 1)}<span className="whitespace-nowrap">{x.v.slice(x.v.lastIndexOf(' ') + 1)}<ArrowUpRight className="inline w-4 h-4 ml-1 -mt-0.5 text-white/50 group-hover:text-white transition-colors" /></span></span>
             <span className="hidden md:block mt-0.5 text-[14px] text-white/65">{x.sub}</span>
         </>
     );

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
+import { frameBounds } from '@/lib/quality';
 import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
 import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, FastForward, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Volume2, VolumeX } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
@@ -29,7 +30,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
     const back = useAppStore(s => s.actions.takeOff), takeOff = onLeave ?? back;
     const rock = site.kind === 'rock';
     const ctl = useRef<TripControls>({ forward: 0, strafe: 0, run: false, jump: false, dx: 0, dy: 0 }).current;
-    const [sharp, setSharp] = useState(1.25); // pixel density, adapted to the device
+    const [sharp, setSharp] = useState(1.4); // pixel density, adapted to the device
     const altRef = useRef<HTMLSpanElement>(null);
     const [landed, setLanded] = useState(false);
     const [black, setBlack] = useState(true);
@@ -229,10 +230,7 @@ export default function SurfaceView({ id, withTrip, onLeave }: { id: string; wit
                     camera={{ fov: 62, near: 0.08, far: 26000, position: [0, 900, 0] }}
                     gl={{ antialias: true, toneMapping: rock ? AgXToneMapping : ACESFilmicToneMapping, toneMappingExposure: rock ? 1.25 : 0.95, outputColorSpace: SRGBColorSpace }}
                 >
-                    <PerformanceMonitor bounds={() => [45, 58]} flipflops={2}
-                        onDecline={() => setSharp(s => Math.max(0.6, s - 0.2))}
-                        onIncline={() => setSharp(s => Math.min(1.5, s + 0.25))}
-                        onFallback={() => setSharp(s => Math.min(0.9, s))} />
+                    <PerformanceMonitor bounds={frameBounds} onDecline={() => setSharp(s => Math.max(0.8, s - 0.2))} />
                     {stage === 'trip' ? <Journey key={run} site={site} ctl={ctl} />
                         : stage === 'deep' ? <DeepDive key={run} site={site} ctl={ctl} />
                         : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} />}

@@ -8,12 +8,13 @@ import { SolarSystem, TimeDriver } from './SolarSystem';
 import { CameraRig, OVERVIEW_DIR, OVERVIEW_DISTANCE } from './CameraRig';
 import { useAppStore } from '@/lib/store';
 import { SkyBox, StarField } from './StarField';
+import { frameBounds } from '@/lib/quality';
 
 const START = OVERVIEW_DIR.clone().multiplyScalar(OVERVIEW_DISTANCE).toArray() as [number, number, number];
 
 export default function UniverseCanvas() {
     // Fewer pixels on slower devices, so motion stays fluid
-    const [sharp, setSharp] = useState(1.5);
+    const [sharp, setSharp] = useState(1.75);
     // Rest the solar system while the visitor is standing on a planet
     const onSurface = useAppStore(s => s.landing?.phase === 'surface');
     return (
@@ -32,10 +33,8 @@ export default function UniverseCanvas() {
                     outputColorSpace: SRGBColorSpace,
                 }}
             >
-                <PerformanceMonitor bounds={() => [45, 58]} flipflops={2}
-                    onDecline={() => setSharp(s => Math.max(0.75, s - 0.25))}
-                    onIncline={() => setSharp(s => Math.min(2, s + 0.25))}
-                    onFallback={() => setSharp(s => Math.min(1, s))} />
+                {/* Only ever steps down, and only on a device that is truly slow */}
+                <PerformanceMonitor bounds={frameBounds} onDecline={() => setSharp(s => Math.max(1, s - 0.25))} />
                 <color attach="background" args={['#000004']} />
                 <TimeDriver />
                 <SkyBox />

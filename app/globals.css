@@ -94,7 +94,6 @@ body {
   background: radial-gradient(130% 170% at 118% 62%, #fffaf0 0, #ffe2ab 20%, #f3e6d0 42%, #aaa6a8 74%, #77767f 100%);
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 34px rgba(255, 196, 110, .2));
   /* the light reaches the letters from the Sun's side */
   -webkit-mask: linear-gradient(270deg, #000 0 40%, rgba(0, 0, 0, 0) 62%) 0 0 / 270% 100% no-repeat;
   mask: linear-gradient(270deg, #000 0 40%, rgba(0, 0, 0, 0) 62%) 0 0 / 270% 100% no-repeat;

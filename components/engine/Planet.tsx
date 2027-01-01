@@ -162,6 +162,14 @@ export function Planet({ body }: { body: CelestialBodyData }) {
                 const r = SOLAR_SYSTEM_DATA[selectedObject].radius;
                 if (segmentHitsSphere(cam.position, p, occ, r)) op = 0;
             }
+            // Names never run under the menu, the planet row, or the chosen planet's text
+            if (op > 0) {
+                const W = state.size.width, H = state.size.height;
+                seg.copy(p).project(cam);
+                const x = (seg.x + 1) / 2 * W, y = (1 - seg.y) / 2 * H;
+                if (y < 92 || y > H - 120) op = 0;
+                else if (selectedObject && W >= 768 && x < W * 0.46 && y > H * 0.24 && y < H * 0.76) op = 0;
+            }
             el.style.opacity = op.toFixed(3);
             el.style.pointerEvents = op > 0.3 ? 'auto' : 'none';
         }
@@ -290,8 +298,8 @@ function Surface({ body, onClick, shadow }: { body: CelestialBodyData; onClick: 
                     normalMap={tex.normal}
                     normalScale={normalScale}
                     specularMap={tex.specular}
-                    specular="#4a5a70"
-                    shininess={22}
+                    specular="#3a4656"
+                    shininess={70}
                     emissiveMap={tex.night}
                     emissive="#ffcf8a"
                     emissiveIntensity={tex.night ? 1.6 : 0}
@@ -434,8 +442,21 @@ function nightLightsOnly(shader: Shader) {
         {
             vec3 sunV = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
             float ndl = dot(normalize(normal), normalize(sunV + vViewPosition));
-            totalEmissiveRadiance *= smoothstep(0.12, -0.22, ndl);
+            // the photo also holds moonlit ice and sea: keep only the lamps
+            float lamp = dot(texture2D(emissiveMap, vEmissiveMapUv).rgb, vec3(0.3, 0.59, 0.11));
+            totalEmissiveRadiance *= smoothstep(0.12, -0.22, ndl) * smoothstep(0.022, 0.09, lamp);
         }`
+    ).replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        {
+            // relief must not catch sunlight where the Sun is already below the horizon
+            vec3 sunG = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vViewPosition;
+            float day = smoothstep(-0.01, 0.07, dot(normalize(vNormal), normalize(sunG)));
+            reflectedLight.directDiffuse *= day; reflectedLight.directSpecular *= day;
+        }
+        // polar ice should not shine on the night side: it read as a grey wedge on the opening screen
+        reflectedLight.indirectDiffuse *= mix(1.0, 0.2, smoothstep(0.15, 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));`
     );
 }
 

@@ -41,8 +41,8 @@ export function StarField() {
         stars.forEach((s, i) => {
             raDecToScene(s.ra, s.dec).multiplyScalar(RADIUS).toArray(pos, i * 3);
             const m = Math.min(1, Math.pow(10, -0.4 * (s.mag - 1)) ** 0.5);     // 1 at magnitude 1, falling with faintness
-            size[i] = 1.2 + m * 4;
-            starTint(s.bv).forEach((c, k) => { tint[i * 3 + k] = c * (0.2 + m * 1.0); });
+            size[i] = 1.6 + m * 4.4;
+            starTint(s.bv).forEach((c, k) => { tint[i * 3 + k] = c * (0.36 + m * 1.0); });
         });
         g.setAttribute('position', new BufferAttribute(pos, 3));
         g.setAttribute('size', new BufferAttribute(size, 1));
