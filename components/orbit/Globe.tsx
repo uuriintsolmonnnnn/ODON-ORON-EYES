@@ -239,7 +239,7 @@ function Rig({ clock, selected, world, dive, enter, wide, minor, here }: Pick<Pr
         const mine = enter && flying.id === (world?.id ?? 'earth');          // not when the map is already on its way to another planet
         if (!began.current) {
             began.current = true;
-            s.home.copy(homeView(world?.id ?? 'earth', w, narrow)); cam.position.copy(enter ? toClose(viewFrom, v) : s.home); s.off.copy(cam.position); s.goal.copy(s.home);
+            s.home.copy(homeView(world?.id ?? 'earth', w, narrow)); cam.position.copy(enter ? toClose(viewFrom, v) : s.home); s.off.copy(cam.position); if (!selected) s.goal.copy(s.home);
         }
         if (!selected || !selected.at(w, s.last)) s.last.set(0, 0, 0);
         if (mine && flying.now && !selected) { toClose(viewFrom, cam.position); s.off.copy(cam.position); s.at.set(0, 0, 0); cam.lookAt(0, 0, 0); }
