@@ -12,8 +12,8 @@ import { useBoot } from '@/lib/boot';
 import { Catch3D } from '@/components/ui/Catch3D';
 import type { Mover } from '@/lib/satellites';
 
-const load = () => import('./Globe');
-const Globe = dynamic(load, { ssr: false });
+const fetchGlobe = () => import('./Globe');
+const Globe = dynamic(fetchGlobe, { ssr: false });
 const EMPTY: Mover[] = [];
 const DAY = 86_400_000;
 
@@ -38,7 +38,7 @@ export function Orbiters() {
 
     // Once the map stands still, get the close view and the positions ready in the background
     const map = useBoot(s => s.map), close = useBoot(s => s.close), [broken, setBroken] = useState(false), prefetch = useOrbit(s => s.prefetch), warm = map && !landing || close;
-    useEffect(() => { void load(); }, []);
+    useEffect(() => { void fetchGlobe(); }, []);
     useEffect(() => { if (!close) return; const h = setTimeout(() => void prefetch(), 3000); return () => clearTimeout(h); }, [close, prefetch]);
 
     // While the map rests, time still has to pass
