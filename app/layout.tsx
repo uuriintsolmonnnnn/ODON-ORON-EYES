@@ -18,7 +18,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-    title: "ODON ORON EYES | нарны аймаг бодит цагаар",
+    title: "ODON ORON EYES | Нарны аймаг бодит цагаар",
     description: "A real-time 3D Solar System in Mongolian and English, with sky events for Ulaanbaatar.",
 };
 
