@@ -10,10 +10,13 @@ export const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-vi
 const quiet = `text-[15px] text-white/75 hover:text-white transition-colors duration-300 ${focusRing}`;
 
 export const PAGES = [
-    { href: '/?explore', name: { mn: 'Гаригууд', en: 'Planets' }, line: { mn: 'Нарны аймгаар аялж, гариг, дагуул дээр буух', en: 'Fly through the Solar System, land on planets and moons' } },
+    { href: '/?explore', name: { mn: 'Гаригууд', en: 'Planets' }, line: { mn: 'Нарны аймгаар аялж, гариг, сар дээр буух', en: 'Fly through the Solar System, land on planets and moons' } },
     { href: '/research', name: { mn: 'Судалгаа', en: 'Research' }, line: { mn: 'Хуурамч хувьсах одны мөрөөр', en: 'On the trail of a false variable star' } },
     { href: '/about', name: { mn: 'Тухай', en: 'About' }, line: { mn: 'Хэн, яагаад бүтээв, холбоо барих', en: 'Who made this, why, and how to get in touch' } },
 ];
+
+/** The name of the site, the same on every screen */
+export const Brand = ({ small }: { small?: boolean }) => <><Mark /><span className={`brand leading-none whitespace-nowrap ${small ? 'text-[19px] md:text-[23px]' : 'text-[19px] min-[430px]:text-[21px] md:text-[27px]'}`}>Odon Oron Eyes</span></>;
 
 /** Links to the other pages: in a row where there is room, behind a menu button where there is not */
 export function MenuLinks({ lang, here }: { lang: Lang; here?: string }) {
@@ -61,8 +64,7 @@ export function SiteHeader({ lang, toggle, here, children }: { lang: Lang; toggl
     return (
         <header className="relative z-20 flex items-center justify-between gap-4 px-5 md:px-12 pt-4 md:pt-7 pointer-events-none">
             <a href="/?explore" className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focusRing}`}>
-                <Mark />
-                <span className="font-title text-[15px] font-medium leading-none hidden min-[430px]:inline">Odon Oron Eyes</span>
+                <Brand />
             </a>
             <div className="pointer-events-auto flex items-center gap-5 md:gap-8">
                 <MenuLinks lang={lang} here={here} />

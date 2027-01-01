@@ -248,12 +248,12 @@ function moonPhases(t0: number, t1: number): SkyEvent[] {
                 }
             }
             if (ph.deg === 0) {
-                ev.summary = { mn: 'Шинэ сар — сартай саадгүй, одод ажиглахад хамгийн тохиромжтой харанхуй шөнүүд.', en: 'New Moon — the darkest skies of the month, perfect for stargazing.' };
+                ev.summary = { mn: 'Шинэ сар гарах үед тэнгэр харанхуй байдаг тул од ажиглахад хамгийн тохиромжтой.', en: 'New Moon, the darkest skies of the month, perfect for stargazing.' };
                 if (Math.abs(latMoon) < 1.4) {
                     out.push({
                         id: `solar-eclipse-${iso(t).slice(0, 10)}`, type: 'eclipse', utc: iso(t), days: t, bodies: ['sun', 'moon'],
                         title: { mn: 'Нар хиртэлт (боломжит)', en: 'Solar eclipse (candidate)' },
-                        summary: { mn: 'Шинэ сар зангилааны ойролцоо — дэлхийн аль нэг хэсэгт нар хиртэх боломжтой.', en: 'New Moon near a node — a solar eclipse is possible somewhere on Earth.' },
+                        summary: { mn: 'Шинэ сар нарны яг өмнүүр өнгөрч магадгүй тул Дэлхийн аль нэг хэсэгт нар хиртэх боломжтой.', en: 'New Moon near a node, a solar eclipse is possible somewhere on Earth.' },
                         score: 9, data: { moonLatDeg: +latMoon.toFixed(2) }, verify: true,
                     });
                 }
@@ -275,7 +275,7 @@ function oppositions(t0: number, t1: number): SkyEvent[] {
                 id: `opp-${id}-${iso(t).slice(0, 10)}`, type: 'opposition', utc: iso(t), days: t, bodies: [id, 'earth', 'sun'],
                 title: { mn: `${n.mn} эсрэг байрлалд`, en: `${n.en} at opposition` },
                 summary: {
-                    mn: `${n.mn} Нарны яг эсрэг талд ирж, шөнөжин харагдана. Энэ жилдээ хамгийн гэрэлтэй, ойр (${au.toFixed(2)} AU) байх үе.`,
+                    mn: `${n.mn} нарны яг эсрэг талд ирж, шөнөжин харагдана. Энэ жилдээ хамгийн гэрэлтэй, ойр (${au.toFixed(2)} AU) байх үе.`,
                     en: `${n.en} sits directly opposite the Sun, up all night and at its brightest and closest for the year (${au.toFixed(2)} AU).`,
                 },
                 score: ['mars', 'jupiter', 'saturn'].includes(id) ? 10 : 6,
@@ -310,8 +310,8 @@ function elongations(t0: number, t1: number): SkyEvent[] {
                     ? { mn: `${n.mn} оройн тэнгэрт хамгийн өндөр`, en: `${n.en} at greatest eastern elongation` }
                     : { mn: `${n.mn} үүрийн тэнгэрт хамгийн өндөр`, en: `${n.en} at greatest western elongation` },
                 summary: east
-                    ? { mn: `${n.mn} Нараас ${e.toFixed(1)}° зайд — нар жаргасны дараа баруун тэнгэрт харах хамгийн сайн үе.`, en: `${n.en} is ${e.toFixed(1)}° from the Sun — the best time to catch it in the western sky after sunset.` }
-                    : { mn: `${n.mn} Нараас ${e.toFixed(1)}° зайд — нар мандахаас өмнө зүүн тэнгэрт харах хамгийн сайн үе.`, en: `${n.en} is ${e.toFixed(1)}° from the Sun — the best time to catch it in the eastern sky before sunrise.` },
+                    ? { mn: `${n.mn} нараас ${e.toFixed(1)}° зайд байна. Нар жаргасны дараа баруун тэнгэрт харах хамгийн сайн үе.`, en: `${n.en} is ${e.toFixed(1)}° from the Sun, the best time to catch it in the western sky after sunset.` }
+                    : { mn: `${n.mn} нараас ${e.toFixed(1)}° зайд байна. Нар мандахаас өмнө зүүн тэнгэрт харах хамгийн сайн үе.`, en: `${n.en} is ${e.toFixed(1)}° from the Sun, the best time to catch it in the eastern sky before sunrise.` },
                 score: id === 'venus' ? 7 : 6,
                 data: { elongationDeg: +e.toFixed(1), side: east ? 'evening' : 'morning', illumination: +illumination(id, m.t).toFixed(2) },
                 visibility: visibility(id, m.t),
@@ -366,10 +366,10 @@ function conjunctions(t0: number, t1: number): SkyEvent[] {
 function seasons(t0: number, t1: number): SkyEvent[] {
     const out: SkyEvent[] = [];
     const S: { deg: number; mn: string; en: string; smn: string; sen: string }[] = [
-        { deg: 0, mn: 'Хаврын тэгшин', en: 'March equinox', smn: 'Өдөр шөнө тэнцэнэ — Хойд хагас бөмбөрцөгт хавар эхэллээ.', sen: 'Day and night are nearly equal — spring begins in the Northern Hemisphere.' },
+        { deg: 0, mn: 'Хаврын тэгшин', en: 'March equinox', smn: 'Өдөр шөнө тэнцэж, хойд хагас бөмбөрцөгт хавар эхэлнэ.', sen: 'Day and night are nearly equal, spring begins in the Northern Hemisphere.' },
         { deg: 90, mn: 'Зуны туйл', en: 'June solstice', smn: 'Жилийн хамгийн урт өдөр.', sen: 'The longest day of the year in the Northern Hemisphere.' },
-        { deg: 180, mn: 'Намрын тэгшин', en: 'September equinox', smn: 'Өдөр шөнө тэнцэнэ — намар эхэллээ.', sen: 'Day and night are nearly equal — autumn begins in the Northern Hemisphere.' },
-        { deg: 270, mn: 'Өвлийн туйл', en: 'December solstice', smn: 'Жилийн хамгийн богино өдөр, хамгийн урт шөнө — одон орон ажиглах шилдэг үе.', sen: 'The shortest day and longest night of the year in the Northern Hemisphere.' },
+        { deg: 180, mn: 'Намрын тэгшин', en: 'September equinox', smn: 'Өдөр шөнө тэнцэж, намар эхэлнэ.', sen: 'Day and night are nearly equal, autumn begins in the Northern Hemisphere.' },
+        { deg: 270, mn: 'Өвлийн туйл', en: 'December solstice', smn: 'Жилийн хамгийн богино өдөр, хамгийн урт шөнө. Од ажиглахад хамгийн тохиромжтой үе.', sen: 'The shortest day and longest night of the year in the Northern Hemisphere.' },
     ];
     for (const s of S) {
         // equinoxes/solstices are defined against the equinox OF DATE → add precession since J2000
@@ -384,16 +384,16 @@ function seasons(t0: number, t1: number): SkyEvent[] {
     for (const m of minima((t) => distanceAU('sun', t), t0, t1, 2)) {
         out.push({
             id: `perihelion-${iso(m.t).slice(0, 10)}`, type: 'perihelion', utc: iso(m.t), days: m.t, bodies: ['earth', 'sun'],
-            title: { mn: 'Дэлхий Нарт хамгийн ойр', en: 'Earth at perihelion' },
-            summary: { mn: `Өвөл дунд байхад Дэлхий Нарт хамгийн ойр (${fmtKm(m.v)} км) ирдэг — улирал зайнаас бус, тэнхлэгийн хазайлтаас болдгийн баталгаа.`, en: `Earth is closest to the Sun (${fmtKm(m.v)} km) in the middle of northern winter — proof that seasons come from axial tilt, not distance.` },
+            title: { mn: 'Дэлхий нарт хамгийн ойр', en: 'Earth at perihelion' },
+            summary: { mn: `Өвөл дунд байхад Дэлхий нарт хамгийн ойр (${fmtKm(m.v)} км) ирдэг. Улирал нарнаас хэр хол байгаагаас биш, Дэлхийн тэнхлэг хазайсан байдгаас болж солигддогийг энэ харуулдаг.`, en: `Earth is closest to the Sun (${fmtKm(m.v)} km) in the middle of northern winter, proof that seasons come from axial tilt, not distance.` },
             score: 5, data: { distanceAU: +m.v.toFixed(5) },
         });
     }
     for (const m of minima((t) => -distanceAU('sun', t), t0, t1, 2)) {
         out.push({
             id: `aphelion-${iso(m.t).slice(0, 10)}`, type: 'aphelion', utc: iso(m.t), days: m.t, bodies: ['earth', 'sun'],
-            title: { mn: 'Дэлхий Нараас хамгийн хол', en: 'Earth at aphelion' },
-            summary: { mn: `Зуны дунд Дэлхий Нараас хамгийн хол (${fmtKm(-m.v)} км) байна.`, en: `Earth is farthest from the Sun (${fmtKm(-m.v)} km) in the middle of northern summer.` },
+            title: { mn: 'Дэлхий нараас хамгийн хол', en: 'Earth at aphelion' },
+            summary: { mn: `Зуны дунд Дэлхий нараас хамгийн хол (${fmtKm(-m.v)} км) байна.`, en: `Earth is farthest from the Sun (${fmtKm(-m.v)} km) in the middle of northern summer.` },
             score: 4, data: { distanceAU: +(-m.v).toFixed(5) },
         });
     }

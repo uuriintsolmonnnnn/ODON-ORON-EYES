@@ -52,7 +52,7 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
             uniforms: { sky: { value: tex }, rot: { value: new Matrix3() }, fade: milky }, side: BackSide, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false,
             vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
             fragmentShader: `uniform samplerCube sky; uniform mat3 rot; uniform float fade; varying vec3 d; void main(){ vec3 n = normalize(d), c = rot*n; vec3 k = textureCube(sky, vec3(-c.x, c.y, c.z)).rgb; float l = dot(k, vec3(0.3,0.59,0.11));
-                k = mix(vec3(l), k, 0.7)*vec3(1.0,0.98,1.06)*pow(l, 0.66)*3.4; gl_FragColor = vec4(k*fade*smoothstep(-0.02, 0.16, n.y), 1.0);
+                k = l*mix(vec3(0.88,0.95,1.1), vec3(1.1,1.0,0.88), smoothstep(0.05, 0.45, l))*pow(l, 0.66)*3.4; gl_FragColor = vec4(k*fade*smoothstep(-0.02, 0.16, n.y), 1.0);
                 #include <colorspace_fragment>
             }`,
         });
@@ -73,13 +73,13 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
     const { selected, lang, onPick, host } = s;
     const tags = useMemo(() => {
         const out: { text: string; cls: string; id?: string; dir: Vector3; fixed?: boolean }[] = [];
-        FIGURES.forEach(f => {
+        if (id === 'earth') FIGURES.forEach(f => {
             if (f.id !== selected) { const c = f.id === 'burkhan' ? equatorial(183, 58) : f.id === 'maral' ? equatorial(84.05, -1.2) : new Vector3(); if (!c.length()) { (f.centre ?? f.stars.map((_, i) => i)).forEach(i => c.add(equatorial(f.stars[i].ra, f.stars[i].dec))); c.normalize(); } out.push({ text: f.name[lang], cls: 'sky-figure', id: f.id, dir: c }); }
             else f.stars.forEach(x => { if (x.label) out.push({ text: x.label[lang], cls: 'sky-star', dir: equatorial(x.ra, x.dec) }); });
         });
         others.filter(x => x.mag < 4.5).forEach(x => out.push({ text: NAMES[x.id][lang], cls: 'sky-planet', dir: x.dir }));
         return out;
-    }, [selected, lang, others]);
+    }, [selected, lang, others, id]);
     const els = useRef<HTMLElement[]>([]), pick = useRef(onPick); pick.current = onPick;
     useEffect(() => {
         const h = host.current; if (!h || !clear) return;
@@ -96,7 +96,7 @@ export function NightSky({ id, night, s }: { id: string; night: { value: number 
         if (sky.current) { sky.current.matrixAutoUpdate = false; sky.current.matrix.copy(m); sky.current.matrixWorldNeedsUpdate = true; }
         const cam = camera as PerspectiveCamera;
         mat.uniforms.px.value = gl.getPixelRatio(); mat.uniforms.zoom.value = Math.min(1.8, Math.pow(62 / cam.fov, 0.35));
-        lines.forEach(({ id: f, dotted, q }) => { const want = (selected === f ? (dotted ? 0.75 : 0.95) : dotted ? 0 : selected ? 0.12 : 0.42) * n; q.opacity += (want - q.opacity) * (1 - Math.exp(-dt * 4)); });
+        lines.forEach(({ id: f, dotted, q }) => { const want = id !== 'earth' ? 0 : (selected === f ? (dotted ? 0.75 : 0.95) : dotted ? 0 : selected ? 0.12 : 0.42) * n; q.opacity += (want - q.opacity) * (1 - Math.exp(-dt * 4)); });
         const boxes: [number, number, number][] = [];
         M.copy(m);
         tags.forEach((t, i) => {

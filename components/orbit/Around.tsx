@@ -14,8 +14,8 @@ import { focusRing } from '@/components/ui/SiteNav';
 
 const T = {
     loading: { mn: 'Байршлыг нь авч байна…', en: 'Fetching their positions…' },
-    failed: { mn: 'Дагуулуудын байршил ирсэнгүй.', en: 'The positions did not arrive.' }, retry: { mn: 'Дахин оролдох', en: 'Try again' },
-    none: { mn: 'Саргүй, одоо тойрч байгаа хөлөг ч алга.', en: 'It has no moons, and no spacecraft circles it at the moment.' },
+    failed: { mn: 'Байршлын мэдээлэл ирсэнгүй.', en: 'The positions did not arrive.' }, retry: { mn: 'Дахин оролдох', en: 'Try again' },
+    none: { mn: 'Энэ гаригт сар байхгүй. Одоогоор тойрч байгаа хөлөг ч алга.', en: 'It has no moons, and no spacecraft circles it at the moment.' },
     moons: { mn: 'Сарны зам', en: 'Paths of moons' }, craft: { mn: 'Хөлгийн зам', en: 'Paths of spacecraft' },
     find: { mn: 'Нэрээр хайх', en: 'Find by name' }, nothing: { mn: 'Ийм нэртэй сар алга.', en: 'No moon by that name.' },
 };

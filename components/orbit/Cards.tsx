@@ -16,23 +16,23 @@ import type { Lang } from '@/lib/store';
 
 const T = {
     title: { mn: 'Хиймэл дагуул', en: 'Satellites' },
-    line: { mn: 'Эдгээр дагуул яг одоо энд нисэж байна. Нэгийг нь сонгоход Улаанбаатар дээгүүр хэзээ өнгөрөхийг тооцно.', en: 'These satellites are here right now. Choose one to find out when it passes over Ulaanbaatar.' },
+    line: { mn: 'Эдгээр хиймэл дагуул яг одоо энд нисэж байна. Нэгийг нь сонговол Улаанбаатар дээгүүр хэзээ өнгөрөхийг нь тооцож өгнө.', en: 'These satellites are here right now. Choose one to find out when it passes over Ulaanbaatar.' },
     loading: { mn: 'Тойрог замын мэдээллийг авч байна', en: 'Fetching the latest orbits' },
     failed: { mn: 'Тойрог замын мэдээлэл одоогоор ирсэнгүй. Хэдэн минутын дараа дахин оролдоорой.', en: 'The orbit data did not arrive. Please try again in a few minutes.' },
     retry: { mn: 'Дахин оролдох', en: 'Try again' },
     alt: { mn: 'Өндөр', en: 'Height' }, speed: { mn: 'Хурд', en: 'Speed' }, lap: { mn: 'Дэлхийг нэг тойрох', en: 'One lap of Earth' }, over: { mn: 'Доор нь', en: 'Above' },
     next: { mn: 'Улаанбаатар дээгүүр дараагийн удаа', en: 'Next passes over Ulaanbaatar' },
-    seen: { mn: 'Нүдээр харагдах боломжтой', en: 'You could see it by eye' }, unseen: { mn: 'Нүдээр харагдахгүй', en: 'Not visible by eye' },
-    none: { mn: 'Ойрын гурван хоногт Улаанбаатараас харагдах зайд ирэхгүй.', en: 'It does not rise over Ulaanbaatar in the next three days.' },
+    seen: { mn: 'Нүдээр харж болно', en: 'You could see it by eye' }, unseen: { mn: 'Нүдээр харагдахгүй', en: 'Not visible by eye' },
+    none: { mn: 'Ойрын гурван хоногт Улаанбаатарын тэнгэрт гарч ирэхгүй.', en: 'It does not rise over Ulaanbaatar in the next three days.' },
     here: { mn: 'Яг одоо Улаанбаатарын тэнгэрт байна', en: 'In the sky over Ulaanbaatar right now' },
-    all: { mn: 'Бүх дагуул', en: 'All satellites' }, source: { mn: 'Эх сурвалж: CelesTrak. Байршлыг SGP4 загвараар тооцсон.', en: 'Source: CelesTrak. Positions computed with the SGP4 model.' },
-    sourceJpl: { mn: 'Эх сурвалж: NASA/JPL Horizons. Сүүлийн мэдээллээс цааших хөдөлгөөнийг тооцоолж үзүүлнэ.', en: 'Source: NASA/JPL Horizons. Motion beyond the latest data is computed from it.' },
+    all: { mn: 'Бүх дагуул', en: 'All satellites' }, source: { mn: 'Байршлыг CelesTrak-ийн мэдээллээр, SGP4 загвар ашиглаж тооцсон.', en: 'Positions are computed from CelesTrak data with the SGP4 model.' },
+    sourceJpl: { mn: 'Байршлыг NASA/JPL Horizons-ийн мэдээллээс авсан. Сүүлийн мэдээллээс хойших хөдөлгөөнийг бид тооцоолж үзүүлдэг.', en: 'Positions come from NASA/JPL Horizons. Motion beyond the latest data is computed from it.' },
     away: { mn: 'Гадаргаас', en: 'Above the surface' }, size: { mn: 'Диаметр', en: 'Diameter' }, lapOf: { mn: 'Нэг тойрох хугацаа', en: 'One lap' }, signal: { mn: 'Дохио нь Дэлхийд ирэх', en: 'Its signal reaches Earth in' },
     worlds: { mn: 'Гариг сонгох', en: 'Choose a world' }, back: { mn: 'Бүгд', en: 'All' },
     land: { mn: 'Гадаргуу дээр нь буух', en: 'Land on it' },
     big: { mn: 'Хөлгийг харагдуулахын тулд маш их томруулсан.', en: 'The spacecraft is drawn far larger than life so that you can see it.' },
     generic: { mn: 'Энэ дагуулын яг хэлбэр биш, ийм төрлийн дагуулын ерөнхий дүрслэл.', en: 'This is a typical satellite of its kind, not an exact likeness.' },
-    model: { mn: '3D загвар: NASA.', en: '3D model: NASA.' },
+    model: { mn: '3D загварыг нь NASA хийсэн.', en: 'The 3D model was made by NASA.' },
     trueSize: { mn: 'Хэмжээ, байрлал, гаригтаа харсан тал нь бодит.', en: 'Its size, place and the side that faces the planet are true.' },
     blank: { mn: 'Толигор саарал хэсгийг нь хараахан нэг ч хөлөг зурагласангүй.', en: 'No spacecraft has photographed the smooth grey part yet.' },
     moons: { mn: 'Дагуулууд', en: 'Moons' }, crafts: { mn: 'Сансрын хөлгүүд', en: 'Spacecraft' }, step: { mn: 'Буух', en: 'Land' },
@@ -95,7 +95,7 @@ export function Card({ s, lang, clock, onBack }: { s: Sat; lang: Lang; clock: { 
             {list === null ? <p className="mt-2 text-white/65">…</p> : !list.length ? <p className="mt-2 text-[15px] leading-relaxed text-white/75">{T.none[lang]}</p> : (
                 <ul className="mt-2">{list.map(p => (
                     <li key={p.start.getTime()} className="py-3 border-b border-white/10">
-                        <p className="text-[15px] tabular-nums">{fmtLocalDate(p.start.toISOString(), lang)} · {hm(p.start)}–{hm(p.end)}</p>
+                        <p className="text-[15px] tabular-nums">{fmtLocalDate(p.start.toISOString(), lang)}, {hm(p.start)} {mn ? 'цагаас' : 'to'} {hm(p.end)}{mn ? ' хүртэл' : ''}</p>
                         <p className="text-[14px] text-white/70">{mn ? `${compass(p.fromAz).mn} зүгээс ${compass(p.toAz).mn} зүг рүү, хамгийн өндөр ${Math.round(p.maxAlt)}°` : `From ${compass(p.fromAz).en} to ${compass(p.toAz).en}, up to ${Math.round(p.maxAlt)}° high`}</p>
                         {(s.group === 'station' || s.group === 'bright' || s.id === '20580') && <p className={`text-[14px] ${p.visible ? 'text-[var(--accent)]' : 'text-white/55'}`}>{T[p.visible ? 'seen' : 'unseen'][lang]}</p>}
                     </li>))}</ul>)}
@@ -112,7 +112,7 @@ export function MinorCard({ s, world, lang, clock, onBack }: { s: Mover; world: 
     const lap = q.days < 2 ? `${(q.days * 24).toFixed(1)} ${mn ? 'цаг' : 'hours'}` : q.days < 800 ? `${q.days < 20 ? q.days.toFixed(1) : Math.round(q.days)} ${mn ? 'хоног' : 'days'}` : `${(q.days / 365.25).toFixed(1)} ${mn ? 'жил' : 'years'}`;
     const planet = NAMES[world.id][lang];
     const text = [
-        tag ? (mn ? `Одоогоор нэр өгөөгүй. ${s.name.mn} гэдэг нь ${tag[1]} оны зургаас олдсон ${OF[world.id] ?? planet} ${tag[2]} дугаартай сар гэсэн түр тэмдэглэгээ.` : `It has no name yet. ${s.name.en} is a temporary label: moon number ${tag[2]} of ${planet} found in images from ${tag[1]}.`) : '',
+        tag ? (mn ? `Одоогоор нэр өгөөгүй. ${s.name.mn} гэдэг нь ${tag[1]} оны зургаас олдсон ${OF[world.id] ?? planet} ${tag[2]} дугаартай сар гэсэн түр тэмдэглэгээ.` : `It has no name yet. ${s.name.en} is a temporary label. It was the number ${tag[2]} moon of ${planet} found in images from ${tag[1]}.`) : '',
         q.retro ? (mn ? 'Гаригийнхаа эргэлтийн эсрэг тойрдог. Ийм сарнууд ихэвчлэн өнгөрч явсан астероид байгаад таталцалд нь баригдсан гэж үздэг.' : 'It circles against the spin of its planet. Moons like this are thought to be passing asteroids that were captured by gravity.')
             : q.aKm / R > 60 ? (mn ? 'Гаригаасаа маш хол тойрдог. Ихэнх нь гаднаас баригдсан биетийн хэлтэрхий гэж үздэг.' : 'It keeps very far from its planet. Most such moons are thought to be pieces of a captured object.')
                 : (mn ? 'Гаригтаа ойрхон, экваторыг нь дагаж тойрдог.' : 'It stays close to its planet and circles above the equator.'),

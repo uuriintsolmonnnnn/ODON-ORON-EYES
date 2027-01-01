@@ -9,7 +9,7 @@ export const T = {
     from: { mn: 'Улаанбаатараас', en: 'From Ulaanbaatar' },
     look: { mn: 'Харах', en: 'Look' },
     noStories: { mn: 'Удахгүй нийтлэлүүд энд гарна.', en: 'Stories will appear here soon.' },
-    nothingTonight: { mn: 'Өнөө шөнө нүцгэн нүдээр харагдах гараг алга.', en: 'No bright planets up tonight.' },
+    nothingTonight: { mn: 'Өнөө шөнө нүдээр харагдах гариг алга.', en: 'No bright planets up tonight.' },
     watchVideos: { mn: 'Сансрын адал явдлыг видеогоор', en: 'Space adventures on video' },
     viewFromEarth: { mn: 'Дэлхийгээс харахад', en: 'As seen from Earth' },
     backLive: { mn: 'Одоо руу буцах', en: 'Back to now' },
@@ -52,30 +52,32 @@ export const T = {
     jyAgain: { mn: 'Эхнээс нь нисэх', en: 'Fly again from space' },
     day: { mn: 'Өдөр', en: 'Day' },
     night: { mn: 'Шөнө', en: 'Night' },
+    weather: { mn: 'Цаг агаар', en: 'Weather' },
     dayNight: { mn: 'Өдөр, шөнө', en: 'Day or night' },
     mnSky: { mn: 'Монгол тэнгэр', en: 'The Mongolian sky' },
     nightHour: { mn: 'Шөнийн цаг', en: 'Time of night' },
     dusk: { mn: 'Үдэш', en: 'Dusk' },
     dawn: { mn: 'Үүр', en: 'Dawn' },
-    onlyHere: { mn: 'Зөвхөн энд', en: 'Only here' },
-    sameStars: { mn: 'Одод маш хол тул эндээс ч яг адилхан харагдана', en: 'The stars are so far away that they look the same from here' },
+    onlyHere: { mn: 'Онцгой үзэгдлүүд', en: 'Special sights' },
+    sameStars: { mn: 'Одод маш хол байдаг тул эндээс ч яг адилхан харагддаг', en: 'The stars are so far away that they look the same from here' },
     sfTakeOff: { mn: 'Хөөрөх', en: 'Take off' },
     sfDescending: { mn: 'Бууж байна', en: 'Descending' },
     sfSinking: { mn: 'Үүл рүү доошилж байна', en: 'Dropping toward the clouds' },
     sfWalk: { mn: 'Урагш', en: 'Walk' },
     sfJump: { mn: 'Үсрэх', en: 'Jump' },
-    sfJumped: { mn: 'Чи үсэрсэн:', en: 'You jumped' },
-    sfHintRock: { mn: 'Чирж эргэн тойрноо хар · WASD алхах · Shift гүйх · Space үсрэх · Esc хөөрөх', en: 'Drag to look · WASD to walk · Shift to run · Space to jump · Esc to take off' },
-    sfHintCloud: { mn: 'Чирж эргэн тойрноо хар · Esc хөөрөх', en: 'Drag to look around · Esc to take off' },
-    sfModelRock: { mn: 'Тоонууд бодит. Газрын хэлбэрийг компьютерээр загварчилсан.', en: 'The numbers are real. The terrain is a computer model of the area.' },
-    sfModelCloud: { mn: 'Тоонууд бодит. Үүлсийг компьютерээр загварчилсан.', en: 'The numbers are real. The clouds are a computer model.' },
-    introLine: { mn: 'Нарны аймгийг яг одоо байгаагаар нь үзэж, гариг бүр дээр өөрөө бууж үзээрэй.', en: 'See the Solar System exactly as it is right now, and land on every planet yourself.' },
-    pageTitle: { mn: 'ODON ORON EYES — Нарны аймаг бодит цагаар', en: 'ODON ORON EYES — The Solar System in real time' },
+    sfJumped: { mn: 'Чиний үсэрсэн өндөр', en: 'You jumped' },
+    sfHintRock: { mn: 'Чирээд эргэн тойрноо хараарай. WASD товчоор алхаж, Shift дарж гүйж, Space дарж үсэрнэ. Esc дарвал хөөрнө.', en: 'Drag to look around. Walk with WASD, run with Shift, jump with Space and take off with Esc.' },
+    sfHintCloud: { mn: 'Чирээд эргэн тойрноо хараарай. Esc дарвал хөөрнө.', en: 'Drag to look around. Press Esc to take off.' },
+    sfModelRock: { mn: 'Тоонууд нь бодит. Харин газрын хэлбэрийг компьютерээр загварчилсан.', en: 'The numbers are real. The terrain is a computer model of the area.' },
+    sfModelCloud: { mn: 'Тоонууд нь бодит. Харин үүлийг компьютерээр загварчилсан.', en: 'The numbers are real. The clouds are a computer model.' },
+    introLine: { mn: 'Сансрыг монгол хэлээр өөрөө аялж судлах сайт. Нарны аймаг яг одоо ямар байгааг харж, гариг бүр дээр бууж, тэндхийн цаг агаар, тэнгэр, домогтой танилцаарай.', en: 'A place to explore space for yourself, in Mongolian and in English. See the Solar System as it is right now, land on its planets, and get to know their weather, their skies and the legends of the stars.' },
+    liveLine: { mn: 'Гариг, сар, хиймэл дагуул бүгд бодит цагаар хөдөлж байна', en: 'Planets, moons and satellites all move in real time' },
+    pageTitle: { mn: 'ODON ORON EYES | нарны аймаг бодит цагаар', en: 'ODON ORON EYES | The Solar System in real time' },
     introLineStill: { mn: 'Энэ төхөөрөмж 3D харуулах боломжгүй тул нарны аймгийг зургаар үзүүлж байна.', en: 'This device cannot show 3D, so here is the Solar System in still pictures.' },
-    overviewLineStill: { mn: 'Гаригаа сонгоод танилцаарай. 3D-гээр үзэх бол өөр төхөөрөмж эсвэл хөтчөөр нээгээрэй.', en: 'Choose a planet to learn about it. For the live 3D view, open this page on another device or browser.' },
+    overviewLineStill: { mn: 'Гаригаа сонгоод танилцаарай. 3D хэлбэрээр үзэхийн тулд өөр төхөөрөмж эсвэл хөтчөөр нээгээрэй.', en: 'Choose a planet to learn about it. For the live 3D view, open this page on another device or browser.' },
     surprise: { mn: 'Намайг гайхшруул', en: 'Surprise me' },
     begin: { mn: 'Аяллаа эхлэх', en: 'Begin the journey' },
-    overviewLine: { mn: 'Гаригууд яг одоо энд байна. Нэгийг нь сонгоод ойртож үзээрэй.', en: 'This is where the planets are right now. Choose one to fly closer.' },
+    overviewLine: { mn: 'Гаригууд яг одоо ингэж байрлаж байна. Дуртай гаригаа сонгоод дөхөж очоорой.', en: 'This is where the planets are right now. Choose one to fly closer.' },
     more: { mn: 'Дэлгэрэнгүй', en: 'Details' },
     less: { mn: 'Хураах', en: 'Hide details' },
     time: { mn: 'Цаг хугацаа', en: 'Time' },
@@ -95,9 +97,9 @@ export const T = {
     lightTime: { mn: 'Гэрэл нь бидэнд ирэх хугацаа', en: 'Its light reaches us in' },
     closeUp: { mn: 'Ойроос харах', en: 'Close-up' },
     close: { mn: 'Хаах', en: 'Close' },
-    orbiters: { mn: 'Дагуул, хөлгүүд яг одоо', en: 'Moons and spacecraft now' },
+    orbiters: { mn: 'Сар, хөлгүүд яг одоо', en: 'Moons and spacecraft now' },
     moreData: { mn: 'Илүү их өгөгдөл', en: 'More data' },
-    factSource: { mn: 'Эх сурвалж: NASA NSSDC-ийн гарагийн хүснэгт. Дагуулын тоо 2026 оны 12-р сарынх.', en: 'Source: NASA NSSDC Planetary Fact Sheets. Moon counts as of December 2026.' },
+    factSource: { mn: 'Тоонуудыг NASA NSSDC-ийн гаригийн хүснэгтээс авсан. Сарны тоо 2026 оны 12-р сарынх.', en: 'The figures come from the NASA NSSDC Planetary Fact Sheets. Moon counts are as of December 2026.' },
     distSun: { mn: 'Нараас', en: 'Distance to Sun' },
 } as const;
 
@@ -111,6 +113,6 @@ export function fmtLocalDate(iso: string, lang: Lang, withTime = false) {
     const d = new Date(Date.parse(iso) + OBSERVER.utcOffsetH * 3_600_000);
     const day = d.getUTCDate(), mon = d.getUTCMonth(), wd = d.getUTCDay();
     const hm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-    if (lang === 'mn') return `${mon + 1}-р сарын ${day}, ${WEEKDAYS.mn[wd]}${withTime ? ` · ${hm}` : ''}`;
-    return `${WEEKDAYS.en[wd]}, ${MONTHS_EN[mon]} ${day}${withTime ? ` · ${hm}` : ''}`;
+    if (lang === 'mn') return `${mon + 1}-р сарын ${day}, ${WEEKDAYS.mn[wd]}${withTime ? `, ${hm}` : ''}`;
+    return `${WEEKDAYS.en[wd]}, ${MONTHS_EN[mon]} ${day}${withTime ? `, ${hm}` : ''}`;
 }

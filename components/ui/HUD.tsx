@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, FastForward, Pause, Play, Rewind, X } from 'lucide-react';
-import { useAppStore, TIME_RATES } from '@/lib/store';
+import { ArrowRight, ChevronLeft, X } from 'lucide-react';
+import { useAppStore } from '@/lib/store';
 import { BODY_ORDER, SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
-import { AU_SCALE, dateToDays, daysToDate, KM_PER_AU } from '@/lib/kepler';
+import { AU_SCALE, KM_PER_AU } from '@/lib/kepler';
 import { NAMES } from '@/lib/events';
-import { BODIES, groupDigits, RATE_NAMES } from '@/lib/bodies';
+import { BODIES, groupDigits } from '@/lib/bodies';
 import { Around } from '@/components/orbit/Around';
 import { Card, FarCard, MinorCard } from '@/components/orbit/Cards';
 import { orbitClock, useOrbit } from '@/lib/orbit';
@@ -18,80 +18,13 @@ import { t } from '@/lib/i18n';
 import { rememberLang } from '@/lib/lang';
 import type { Lang } from '@/lib/store';
 import { SkyFeed } from './SkyFeed';
-import { Mark } from './Mark';
-import { MenuLinks } from './SiteNav';
+import { LiveClock } from './LiveClock';
+import { Brand, MenuLinks } from './SiteNav';
 import { FACTS, FACT_LABELS } from '@/lib/facts';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]';
 export const primaryBtn = `inline-flex items-center justify-center gap-3 h-14 px-7 rounded-full bg-[var(--accent)] text-[#0c0d10] text-[17px] font-semibold transition-[filter,transform,background-color] duration-300 hover:brightness-110 active:scale-[.98] ${focus}`;
 const quiet = `text-[15px] text-white/75 hover:text-white transition-colors duration-300 ${focus}`;
-
-/* ---------------- Time ---------------- */
-
-/** Simulation time for display: a few updates a second is plenty for a clock */
-function useDisplayTime() {
-    const [time, setTime] = useState<number | null>(null);
-    useEffect(() => {
-        const tick = () => setTime(useAppStore.getState().time);
-        tick();
-        const id = setInterval(tick, 200);
-        return () => clearInterval(id);
-    }, []);
-    return time;
-}
-
-function Clock({ lang, onOpen }: { lang: Lang; onOpen: () => void }) {
-    const time = useDisplayTime();
-    const rateIndex = useAppStore(s => s.rateIndex);
-    const isPlaying = useAppStore(s => s.isPlaying);
-    const actions = useAppStore(s => s.actions);
-    const [open, setOpen] = useState(false);
-    const box = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!open) return;
-        const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-        window.addEventListener('pointerdown', away); window.addEventListener('keydown', esc);
-        return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', esc); };
-    }, [open]);
-    if (time === null) return null;
-
-    const d = daysToDate(time), p2 = (n: number) => String(n).padStart(2, '0');
-    const live = isPlaying && rateIndex === 1 && Math.abs(time - dateToDays(Date.now())) < 60 / 86400;
-    const date = `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`;
-    const rate = RATE_NAMES[Math.abs(rateIndex) - 1][lang];
-    const round = `w-11 h-11 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors ${focus}`;
-
-    return (
-        <div ref={box} className="relative">
-            <button onClick={() => { if (!open) onOpen(); setOpen(!open); }} aria-expanded={open} aria-label={t('time', lang)} className={`h-11 flex items-center gap-2.5 tabular-nums ${quiet}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-[var(--accent)]' : 'bg-white/40'}`} />
-                <span className="hidden sm:inline">{date}</span>
-                <span>{p2(d.getHours())}:{p2(d.getMinutes())}</span>
-            </button>
-            {open && (
-                <div className="ui-in fixed inset-x-5 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[19rem] rounded-2xl bg-[#0c0e12] border border-white/10 p-5">
-                    <p className="font-title font-light text-3xl text-white tabular-nums">{date}</p>
-                    <p className="mt-1 text-[15px] text-white/65 tabular-nums">{p2(d.getHours())}:{p2(d.getMinutes())}:{p2(d.getSeconds())}</p>
-                    <div className="mt-5 flex items-center justify-center gap-3">
-                        <button className={round} onClick={actions.slower} aria-label={t('slower', lang)}><Rewind className="w-5 h-5" /></button>
-                        <button className={`w-14 h-14 rounded-full flex items-center justify-center bg-white/10 text-white hover:bg-white/20 transition-colors ${focus}`} onClick={actions.togglePlay} aria-label={t(isPlaying ? 'pause' : 'play', lang)}>
-                            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                        </button>
-                        <button className={round} onClick={actions.faster} aria-label={t('faster', lang)}><FastForward className="w-5 h-5" /></button>
-                    </div>
-                    <input
-                        type="range" min={-TIME_RATES.length} max={TIME_RATES.length} step={1} value={rateIndex} aria-label={t('rate', lang)}
-                        onChange={e => { const v = Number(e.target.value); actions.setRateIndex(v === 0 ? (rateIndex > 0 ? -1 : 1) : v); }}
-                        className="mt-5 w-full accent-[var(--accent)]"
-                    />
-                    <p className="mt-1 text-center text-[15px] text-white/80">{!isPlaying ? t('paused', lang) : `${rateIndex < 0 ? `${t('backwards', lang)} · ` : ''}${rate}`}</p>
-                    {!live && <button onClick={actions.goLive} className={`mt-4 w-full h-11 rounded-full border border-white/20 text-[15px] text-white hover:bg-white/10 transition-colors ${focus}`}>{t('backLive', lang)}</button>}
-                </div>
-            )}
-        </div>
-    );
-}
 
 /* ---------------- Planet picker: the worlds in order, on one line ---------------- */
 
@@ -220,14 +153,12 @@ export function HUD() {
             <div className={`md:hidden absolute inset-0 -z-10 bg-[#030407]/80 transition-opacity duration-500 ${more ? 'opacity-100' : 'opacity-0'}`} />
 
             <header className="relative z-10 flex items-center justify-between gap-4 px-5 md:px-12 pt-4 md:pt-7">
-                <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto flex items-center gap-3 text-white rounded ${focus}`}>
-                    <Mark />
-                    <span className="font-title text-[15px] font-medium leading-none hidden min-[430px]:inline">Odon Oron Eyes</span>
+                <button onClick={() => actions.selectObject(null)} className={`pointer-events-auto flex items-center gap-2 md:gap-3 text-white rounded ${focus}`}>
+                    <Brand />
                 </button>
                 <div className="pointer-events-auto flex items-center gap-4 min-[430px]:gap-5 md:gap-8">
                     <MenuLinks lang={lang} here="/?explore" />
-                    <Clock lang={lang} onOpen={() => setNews(false)} />
-                    <button onClick={() => setNews(!news)} aria-expanded={news} className={`h-11 ${quiet}`}>{t('skyNews', lang)}</button>
+                    <button onClick={() => setNews(!news)} aria-expanded={news} className={`h-11 whitespace-nowrap ${quiet}`}><span className="min-[480px]:hidden">{lang === 'mn' ? 'Мэдээ' : 'News'}</span><span className="hidden min-[480px]:inline">{t('skyNews', lang)}</span></button>
                     <button onClick={() => { actions.setLang(other); rememberLang(other); }} className={`h-11 ${quiet}`} aria-label={lang === 'mn' ? 'Switch to English' : 'Монгол хэл рүү шилжих'}>{lang === 'mn' ? 'EN' : 'MN'}</button>
                 </div>
             </header>
@@ -258,7 +189,10 @@ export function HUD() {
                 </section>}
             </div>
 
-            <footer className="pb-3 md:pb-6"><Picker lang={lang} /></footer>
+            <footer className="relative pb-3 md:pb-6">
+                <div className={`flex justify-end px-5 md:px-0 pb-1 md:pb-0 md:absolute md:right-12 md:bottom-[7.2rem] ${news ? 'hidden' : ''} ${more ? 'max-md:hidden' : ''}`}><LiveClock lang={lang} onOpen={() => setNews(false)} /></div>
+                <Picker lang={lang} />
+            </footer>
 
             {news && <SkyFeed onClose={() => setNews(false)} closeIcon={<X className="w-5 h-5" />} />}
         </div>

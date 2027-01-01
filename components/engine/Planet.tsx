@@ -4,8 +4,8 @@ import { Suspense, useMemo, useRef } from 'react';
 import { useFrame, useThree, ThreeEvent } from '@react-three/fiber';
 import { Html, useTexture } from '@react-three/drei';
 import {
-    AdditiveBlending, Camera, DoubleSide, Group, Matrix4, Mesh, PerspectiveCamera, Quaternion, RingGeometry, Sprite,
-    SRGBColorSpace, Texture, Vector2, Vector3,
+    AdditiveBlending, DoubleSide, Group, Matrix4, Mesh, PerspectiveCamera, RingGeometry, Sprite,
+    SRGBColorSpace, Texture, Vector3,
 } from 'three';
 import { useAppStore } from '@/lib/store';
 import { CelestialBodyData, RingData, SOLAR_SYSTEM_DATA } from '@/lib/data';
@@ -13,6 +13,7 @@ import { getPositions } from '@/lib/ephemeris';
 import { daysToDate, gmstDeg } from '@/lib/kepler';
 import { bodyMatrix, WORLDS } from '@/lib/worlds';
 import { NAMES } from '@/lib/events';
+import { airMaterial, earthMaterial, planetMaterial, ringMaterial } from '@/lib/globe';
 import { createAtmosphereHalo, createAtmosphereRim, getGlowTexture } from '@/lib/shaders';
 
 const D2R = Math.PI / 180;
@@ -46,7 +47,7 @@ export function pxPerUnit(camera: PerspectiveCamera, viewportH: number, dist: nu
     return viewportH / (2 * Math.max(dist, 1e-9) * Math.tan((camera.fov * D2R) / 2));
 }
 
-function useSRGB(tex: Texture | undefined, anisotropy: number) {
+function asSRGB(tex: Texture | undefined, anisotropy: number) {
     if (tex && tex.colorSpace !== SRGBColorSpace) {
         tex.colorSpace = SRGBColorSpace;
         tex.anisotropy = anisotropy;
@@ -60,33 +61,19 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     const posRef = useRef<Group>(null);
     const scaleRef = useRef<Group>(null);
     const spinRef = useRef<Group>(null);
-    const cloudsRef = useRef<Mesh>(null), poleRef = useRef<Group | null>(null);
+    const poleRef = useRef<Group>(null), turnT = useRef(0);
     const labelRef = useRef<HTMLDivElement>(null);
     const glowRef = useRef<Sprite>(null);
     const haloRef = useRef<Sprite>(null);
     const starGlowRef = useRef<Sprite>(null);
     const select = useAppStore(s => s.actions.selectObject);
-    const lang = useAppStore(s => s.lang);
+    const lang = useAppStore(s => s.lang), intro = useAppStore(s => s.intro);
 
     const isSun = body.id === 'sun';
     const flat = body.flattening ?? 1;
-    // Shared by the planet surface (ring shadow) and the ring (planet shadow)
-    const shadowUniforms = useMemo<ShadowUniforms | null>(() => body.ring ? {
-        planetCenterV: { value: new Vector3() },
-        planetRadius: { value: body.radius },
-        ringNormalV: { value: new Vector3(0, 1, 0) },
-        ringInner: { value: body.ring.innerRadius },
-        ringOuter: { value: body.ring.outerRadius },
-        ringMap: { value: null },
-        ringOuterAtTop: { value: body.ring.textureOuterAtTop ? 1 : 0 },
-        frame: null,
-        baseRadius: body.radius,
-        baseInner: body.ring.innerRadius,
-        baseOuter: body.ring.outerRadius,
-    } : null, [body]);
     const tiltRad = -(body.tilt ?? 0) * D2R;
 
-    useFrame((state) => {
+    useFrame((state, dt) => {
         const group = posRef.current;
         if (!group || !scaleRef.current) return;
         const { time, selectedObject } = useAppStore.getState();
@@ -119,11 +106,12 @@ export function Planet({ body }: { body: CelestialBodyData }) {
             let angle: number;
             if (body.id === 'earth') {
                 angle = gmstDeg(time) * D2R; // real orientation: day/night is correct for the date
+                // on the opening screen the globe keeps turning, fast enough to see
+                if (useAppStore.getState().intro) { turnT.current += Math.min(dt, 0.1); angle += turnT.current * 0.022; }
             } else {
                 angle = ((time * 24) / (body.rotationPeriodH ?? 24)) * TAU;
             }
             spinRef.current.rotation.y = angle % TAU;
-            if (cloudsRef.current) cloudsRef.current.rotation.y = (time * 0.35) % TAU;
         }
 
         // In the sky view, planets shine like bright stars: a soft glow sized by how bright they look
@@ -149,7 +137,6 @@ export function Planet({ body }: { body: CelestialBodyData }) {
 
         // Label fade
         const el = labelRef.current;
-        const intro = useAppStore.getState().intro;
         if (el) {
             const shownPx = realPx * s;
             let op = visible && !intro && selectedObject !== body.id ? 1 : 0;
@@ -184,24 +171,18 @@ export function Planet({ body }: { body: CelestialBodyData }) {
     return (
         <group ref={posRef}>
             <group ref={scaleRef}>
-                <group ref={(g) => { poleRef.current = g; if (shadowUniforms) shadowUniforms.frame = g; }} rotation={[tiltRad, 0, 0]}>
+                <group ref={poleRef} rotation={[tiltRad, 0, 0]}>
                     <group ref={spinRef} scale={[1, flat, 1]}>
                         <Suspense fallback={<FallbackSphere body={body} onClick={onClick} />}>
-                            <Surface body={body} onClick={onClick} shadow={shadowUniforms} />
+                            <Surface body={body} onClick={onClick} />
                         </Suspense>
                     </group>
 
-                    {body.cloudUrl && (
-                        <Suspense fallback={null}>
-                            <Clouds url={body.cloudUrl} radius={body.radius} meshRef={cloudsRef} />
-                        </Suspense>
-                    )}
-
-                    {body.atmosphere && <Atmosphere body={body} />}
+                    {body.id === 'earth' && (intro ? <Atmosphere body={body} /> : <Air radius={body.radius} />)}
 
                     {body.ring && (
                         <Suspense fallback={null}>
-                            <TexturedRing ring={body.ring} shadow={shadowUniforms!} />
+                            <TexturedRing ring={body.ring} body={body} />
                         </Suspense>
                     )}
                     {body.rings?.map((r, i) => <PlainRing key={i} ring={r} />)}
@@ -271,57 +252,27 @@ function FallbackSphere({ body, onClick }: { body: CelestialBodyData; onClick: C
     );
 }
 
-function Surface({ body, onClick, shadow }: { body: CelestialBodyData; onClick: ClickFn; shadow: ShadowUniforms | null }) {
-    const gl = useThree(s => s.gl);
-    const urls = useMemo(() => {
-        const u: Record<string, string> = { map: body.textureUrl! };
-        if (body.normalUrl) u.normal = body.normalUrl;
-        if (body.specularUrl) u.specular = body.specularUrl;
-        if (body.nightUrl) u.night = body.nightUrl;
-        return u;
-    }, [body]);
-    const tex = useTexture(urls) as Record<string, Texture>;
-    useSRGB(tex.map, gl.capabilities.getMaxAnisotropy());
-    useSRGB(tex.night, gl.capabilities.getMaxAnisotropy());
-    const normalScale = useMemo(() => new Vector2(0.85, -0.85), []);
-    const ringShadow = useMemo(() => shadow ? ringShadowOnPlanet(shadow) : undefined, [shadow]);
-
+/** Same materials as the close view, so the two look alike when one takes over from the other */
+function Surface({ body, onClick }: { body: CelestialBodyData; onClick: ClickFn }) {
+    const gl = useThree(s => s.gl), ref = useRef<Mesh>(null), earth = body.id === 'earth', sun = body.id === 'sun', ring = body.ring?.textureUrl;
+    const [a, b2, c] = useTexture(earth ? [body.textureUrl!, '/textures/earth_lights.png', '/textures/earth_clouds.png'] : [body.textureUrl!, ring ?? body.textureUrl!, body.textureUrl!]);
+    const mat = useMemo(() => {
+        [a, b2, c].forEach(t => asSRGB(t, gl.capabilities.getMaxAnisotropy()));
+        return sun ? null : earth ? earthMaterial(a, b2, c) : planetMaterial(a, body, body.radius, ring ? b2 : null);
+    }, [a, b2, c, gl, sun, earth, body, ring]);
+    useFrame(() => { if (mat) mat.uniforms.sun.value.copy(getPositions(useAppStore.getState().time)[body.id]).negate().normalize(); });
     return (
-        <mesh onClick={onClick} {...hover} name={`body-${body.id}`}
-            onBeforeRender={shadow ? (_r, _sc, camera) => updateShadowUniforms(shadow, camera) : undefined}>
+        <mesh ref={ref} onClick={onClick} {...hover} name={`body-${body.id}`} material={mat ?? undefined}>
             <sphereGeometry args={[body.radius, 128, 64]} />
-            {body.id === 'sun' ? (
-                <meshBasicMaterial map={tex.map} toneMapped={false} color="#fff2dd" />
-            ) : body.id === 'earth' ? (
-                <meshPhongMaterial
-                    map={tex.map}
-                    normalMap={tex.normal}
-                    normalScale={normalScale}
-                    specularMap={tex.specular}
-                    specular="#3a4656"
-                    shininess={70}
-                    emissiveMap={tex.night}
-                    emissive="#ffcf8a"
-                    emissiveIntensity={tex.night ? 1.6 : 0}
-                    onBeforeCompile={nightLightsOnly}
-                />
-            ) : (
-                <meshStandardMaterial map={tex.map} roughness={0.95} metalness={0} onBeforeCompile={ringShadow} />
-            )}
+            {sun && <meshBasicMaterial map={a} toneMapped={false} color="#fff2dd" />}
         </mesh>
     );
 }
 
-function Clouds({ url, radius, meshRef }: { url: string; radius: number; meshRef: React.RefObject<Mesh> }) {
-    const gl = useThree(s => s.gl);
-    const tex = useTexture(url);
-    useSRGB(tex, gl.capabilities.getMaxAnisotropy());
-    return (
-        <mesh ref={meshRef} scale={1.006}>
-            <sphereGeometry args={[radius, 128, 64]} />
-            <meshStandardMaterial map={tex} transparent depthWrite={false} roughness={1} metalness={0} />
-        </mesh>
-    );
+function Air({ radius }: { radius: number }) {
+    const mat = useMemo(airMaterial, []);
+    useFrame(() => { mat.uniforms.sun.value.copy(getPositions(useAppStore.getState().time).earth).negate().normalize(); });
+    return <mesh material={mat} renderOrder={1}><sphereGeometry args={[radius * 1.06, 64, 48]} /></mesh>;
 }
 
 function Atmosphere({ body }: { body: CelestialBodyData }) {
@@ -359,31 +310,12 @@ function useRingGeometry(inner: number, outer: number, outerAtTop = false) {
     }, [inner, outer, outerAtTop]);
 }
 
-function TexturedRing({ ring, shadow }: { ring: RingData; shadow: ShadowUniforms }) {
-    const gl = useThree(s => s.gl);
-    const geo = useRingGeometry(ring.innerRadius, ring.outerRadius, ring.textureOuterAtTop);
-    const tex = useTexture(ring.textureUrl!);
-    useSRGB(tex, gl.capabilities.getMaxAnisotropy());
-    shadow.ringMap.value = tex;
-    const onCompile = useMemo(() => planetShadowOnRing(shadow), [shadow]);
-    return (
-        <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}
-            onBeforeRender={(_r, _sc, camera) => updateShadowUniforms(shadow, camera)}>
-            <meshStandardMaterial
-                map={tex}
-                emissiveMap={tex}
-                emissive="#ffffff"
-                emissiveIntensity={0.12}
-                side={DoubleSide}
-                transparent
-                opacity={ring.opacity ?? 1}
-                depthWrite={false}
-                roughness={1}
-                metalness={0}
-                onBeforeCompile={onCompile}
-            />
-        </mesh>
-    );
+function TexturedRing({ ring, body }: { ring: RingData; body: CelestialBodyData }) {
+    const gl = useThree(s => s.gl), geo = useRingGeometry(ring.innerRadius, ring.outerRadius, ring.textureOuterAtTop), tex = useTexture(ring.textureUrl!);
+    asSRGB(tex, gl.capabilities.getMaxAnisotropy());
+    const mat = useMemo(() => ringMaterial(tex, ring.opacity ?? 1, body.radius), [tex, ring, body]);
+    useFrame(() => { mat.uniforms.sun.value.copy(getPositions(useAppStore.getState().time)[body.id]).negate().normalize(); });
+    return <mesh geometry={geo} material={mat} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} />;
 }
 
 function PlainRing({ ring }: { ring: RingData }) {
@@ -393,142 +325,4 @@ function PlainRing({ ring }: { ring: RingData }) {
             <meshBasicMaterial color={ring.color} side={DoubleSide} transparent opacity={ring.opacity ?? 0.2} depthWrite={false} />
         </mesh>
     );
-}
-
-/* ------------------------------------------------------------------ */
-/* Shader injections                                                   */
-/* ------------------------------------------------------------------ */
-
-type U<T> = { value: T };
-interface ShadowUniforms {
-    planetCenterV: U<Vector3>;
-    planetRadius: U<number>;
-    ringNormalV: U<Vector3>;
-    ringInner: U<number>;
-    ringOuter: U<number>;
-    ringMap: U<Texture | null>;
-    ringOuterAtTop: U<number>;
-    /** the planet's tilt group: gives centre, ring plane and on-screen scale */
-    frame: Group | null;
-    baseRadius: number;
-    baseInner: number;
-    baseOuter: number;
-}
-type Shader = { uniforms: Record<string, unknown>; fragmentShader: string };
-
-const _m = new Matrix4();
-const _q = new Quaternion();
-const _s = new Vector3();
-
-/** Refreshed right before the mesh is drawn, so it always matches this frame's camera. */
-function updateShadowUniforms(u: ShadowUniforms, camera: Camera) {
-    const tilt = u.frame;
-    if (!tilt) return;
-    tilt.updateWorldMatrix(true, false);
-    _m.multiplyMatrices(camera.matrixWorldInverse, tilt.matrixWorld);
-    _m.decompose(u.planetCenterV.value, _q, _s);       // centre + scale in view space
-    u.ringNormalV.value.set(0, 1, 0).applyQuaternion(_q).normalize();
-    const k = _s.x;
-    u.planetRadius.value = u.baseRadius * k * 0.97;   // slightly inside: Saturn is oblate
-    u.ringInner.value = u.baseInner * k;
-    u.ringOuter.value = u.baseOuter * k;
-}
-
-/** Earth: city lights only on the night side, fading through twilight. */
-function nightLightsOnly(shader: Shader) {
-    shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        {
-            vec3 sunV = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-            float ndl = dot(normalize(normal), normalize(sunV + vViewPosition));
-            // the photo also holds moonlit ice and sea: keep only the lamps
-            float lamp = dot(texture2D(emissiveMap, vEmissiveMapUv).rgb, vec3(0.3, 0.59, 0.11));
-            totalEmissiveRadiance *= smoothstep(0.12, -0.22, ndl) * smoothstep(0.022, 0.09, lamp);
-        }`
-    ).replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-        {
-            // relief must not catch sunlight where the Sun is already below the horizon
-            vec3 sunG = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vViewPosition;
-            float day = smoothstep(-0.01, 0.07, dot(normalize(vNormal), normalize(sunG)));
-            reflectedLight.directDiffuse *= day; reflectedLight.directSpecular *= day;
-        }
-        // polar ice should not shine on the night side: it read as a grey wedge on the opening screen
-        reflectedLight.indirectDiffuse *= mix(1.0, 0.2, smoothstep(0.15, 0.6, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));`
-    );
-}
-
-const SHADOW_DECL = /* glsl */`
-uniform vec3 planetCenterV;
-uniform float planetRadius;
-uniform vec3 ringNormalV;
-uniform float ringInner;
-uniform float ringOuter;
-uniform sampler2D ringMap;
-uniform float ringOuterAtTop;
-`;
-
-function bindShadow(shader: Shader, u: ShadowUniforms) {
-    shader.uniforms.planetCenterV = u.planetCenterV;
-    shader.uniforms.planetRadius = u.planetRadius;
-    shader.uniforms.ringNormalV = u.ringNormalV;
-    shader.uniforms.ringInner = u.ringInner;
-    shader.uniforms.ringOuter = u.ringOuter;
-    shader.uniforms.ringMap = u.ringMap;
-    shader.uniforms.ringOuterAtTop = u.ringOuterAtTop;
-    shader.fragmentShader = SHADOW_DECL + shader.fragmentShader;
-}
-
-/** Saturn: the rings cast their banded shadow onto the planet. */
-function ringShadowOnPlanet(u: ShadowUniforms) {
-    return (shader: Shader) => {
-        bindShadow(shader, u);
-        shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <lights_fragment_end>',
-            `#include <lights_fragment_end>
-            {
-                vec3 fp = -vViewPosition;
-                vec3 sunV = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-                vec3 Ld = normalize(sunV - fp);
-                float denom = dot(Ld, ringNormalV);
-                if (abs(denom) > 1e-5) {
-                    float t = dot(planetCenterV - fp, ringNormalV) / denom;
-                    if (t > 0.0) {
-                        float r = length(fp + Ld * t - planetCenterV);
-                        float k = (r - ringInner) / (ringOuter - ringInner);
-                        if (k > 0.0 && k < 1.0) {
-                            float v = ringOuterAtTop > 0.5 ? k : 1.0 - k;
-                            float a = texture2D(ringMap, vec2(0.5, v)).a;
-                            reflectedLight.directDiffuse *= 1.0 - 0.85 * a;
-                            reflectedLight.directSpecular *= 1.0 - a;
-                        }
-                    }
-                }
-            }`
-        );
-    };
-}
-
-/** Rings: the planet's shadow falls across them (ray toward the Sun hits the planet). */
-function planetShadowOnRing(u: ShadowUniforms) {
-    return (shader: Shader) => {
-        bindShadow(shader, u);
-        shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <lights_fragment_end>',
-            `#include <lights_fragment_end>
-            {
-                vec3 fp = -vViewPosition;
-                vec3 sunV = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-                vec3 Ld = normalize(sunV - fp);
-                vec3 oc = fp - planetCenterV;
-                float b = dot(oc, Ld);
-                float h = b * b - (dot(oc, oc) - planetRadius * planetRadius);
-                float sh = b < 0.0 ? smoothstep(0.0, planetRadius * planetRadius * 0.02, h) : 0.0;
-                reflectedLight.directDiffuse *= 1.0 - 0.94 * sh;
-                reflectedLight.directSpecular *= 1.0 - sh;
-            }`
-        );
-    };
 }

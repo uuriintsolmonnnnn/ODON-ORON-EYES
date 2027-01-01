@@ -115,13 +115,11 @@ body {
   background-image: radial-gradient(140% 180% at 112% 40%, #fff 0, color-mix(in srgb, var(--accent) 55%, #fff) 26%, #f2ece2 52%, #8f8d94 100%);
 }
 
-/* Opening screen: each sight fills the window in turn */
-.scene { transform: scale(1.001); }
-.scene-on { animation: drift 9s ease-out both; }
-@keyframes drift { from { transform: scale(1.07); } to { transform: scale(1); } }
-.tick-on { animation: tick var(--hold) linear both; transform-origin: 0 50%; }
-@keyframes tick { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .scene-on { animation: none; } .tick-on { animation: none; } }
+/* The name of the site beside its mark */
+.brand { font-family: 'Forum', 'Onest', serif; letter-spacing: .03em; color: #fff; }
+.live-dot { animation: live 2.4s ease-in-out infinite; }
+@keyframes live { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 
 /* Names over the Mongolian sky and beside the satellites */
 .sky-tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity .35s; text-shadow: 0 0 8px #000, 0 0 3px #000; }

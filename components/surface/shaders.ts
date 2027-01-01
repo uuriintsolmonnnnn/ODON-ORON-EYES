@@ -1,3 +1,6 @@
+/** how much snow lies on the ground, 0 to 1 */
+export const frost = { value: 0 };
+
 export const NOISE = /* glsl */`
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){
@@ -12,7 +15,7 @@ float fb(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(1.
 export const GROUND_DECL = /* glsl */`
 varying vec3 vW;
 uniform vec3 colA; uniform vec3 colB;
-uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples; uniform float lava; uniform float green; uniform float snowY; uniform float waterY;
+uniform float strata; uniform float slabs; uniform float pebbles; uniform float ripples; uniform float lava; uniform float green; uniform float snowY; uniform float waterY; uniform float frost;
 ${NOISE}
 float plates(vec2 p){
     vec2 i=floor(p), f=fract(p); float a=9.0,b=9.0;
@@ -79,6 +82,11 @@ export const GROUND_COLOR = /* glsl */`#include <color_fragment>
         float beach = smoothstep(waterY + 1.05, waterY + 0.35, vW.y + 0.35*vn(vW.xz*0.6));
         c = mix(c, mix(vec3(0.30,0.29,0.26), vec3(0.58,0.56,0.51), vn(vW.xz*9.0)*0.5 + vn(vW.xz*31.0)*0.5), beach);
     }
+    if (frost > 0.0) {
+        float flat2 = dot(normalize(vNormal), normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz)), n = fb(vW.xz*0.35)*0.6 + vn(vW.xz*2.1)*0.4;
+        float lie = smoothstep(1.0 - frost*1.15, 1.25 - frost*1.15, n + 0.25)*smoothstep(0.42, 0.72, flat2)*smoothstep(waterY + 0.1, waterY + 0.5, vW.y);
+        c = mix(c, vec3(0.80,0.84,0.90)*(0.92 + 0.08*n), lie*0.96*(1.0 - 0.45*step(0.001, gGravel.z)));
+    }
     diffuseColor.rgb = c;
 }`;
 /** Lava showing through cracks, only in patches and away from where you land */
@@ -113,7 +121,7 @@ uniform vec3 zenith; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 glo
 uniform float glowPower; uniform float sunRad; uniform float sunOn; uniform float cirrus; uniform float time;
 uniform float ringLat; uniform sampler2D ringMap;
 uniform float dim; uniform float cover; uniform float white; uniform vec3 under; uniform vec3 deep;
-uniform float night; uniform vec3 nightZ; uniform vec3 nightH; uniform float bolt; uniform float virga;
+uniform float night; uniform vec3 nightZ; uniform vec3 nightH; uniform float bolt; uniform float virga; uniform float over; uniform vec3 overCol; uniform float acid;
 ${NOISE}
 void main(){
     vec3 d = normalize(vD);
@@ -150,16 +158,25 @@ void main(){
         float n = fb(vec2(p.x*0.6 + time*0.004, p.y*2.2)) ;
         c = mix(c, vec3(1.0)*max(bright,0.5), (1.0 - night*0.95)*cirrus*smoothstep(0.52, 0.85, n)*smoothstep(0.02,0.3,d.y)*0.55);
     }
-    if (virga > 0.0 && d.y > 0.12) {
+    if (over > 0.0) {
+        // clouds or dust across the whole sky
+        float n = d.y > 0.0 ? fb(d.xz/(d.y+0.16)*0.8 + time*0.012) : 0.5, n2 = d.y > 0.0 ? fb(d.xz/(d.y+0.16)*2.6 - time*0.02) : 0.5;
+        vec3 o = overCol*(0.72 + 0.55*n + 0.18*n2)*mix(1.0, 0.86, smoothstep(0.0, 0.5, d.y)); o = mix(overCol, o, smoothstep(0.12, 0.62, d.y)); c = mix(c, o*mix(1.0, 0.04, night), over);
+    }
+    float wash = virga*(0.25 + 1.6*acid);
+    if (wash > 0.0 && d.y > 0.12) {
         // acid rain: grey veils that hang from the clouds and fade away before they reach you
         float az = atan(d.x, d.z), col = smoothstep(0.52, 0.8, vn(vec2(az*3.0, 4.0))), st = vn(vec2(az*130.0 + d.y*14.0, d.y*3.0 + time*0.8));
-        c = mix(c, c*0.62, virga*col*(0.35 + 0.65*st)*smoothstep(0.2, 0.75, d.y)*(1.0 - night));
+        c = mix(c, c*mix(0.62, 0.42, acid), min(1.0, wash)*col*(0.35 + 0.65*st)*smoothstep(0.2, 0.75, d.y)*(1.0 - night));
     }
     c += bolt*vec3(0.55,0.62,1.0)*exp(-abs(d.y)*5.0)*0.35;
-    c += (1.0 - night) * glow * glowPower * (0.55*exp(-ang*5.0) + 0.9*exp(-ang*22.0)) * (bright > 0.01 ? 1.0 : 0.25);
+    float open = 1.0 - over;
+    c += bolt*vec3(0.5,0.58,0.85)*over*(0.25 + 0.5*fb(d.xz/(abs(d.y)+0.2)*1.4));
+    c += open * (1.0 - night) * glow * glowPower * (0.55*exp(-ang*5.0) + 0.9*exp(-ang*22.0)) * (bright > 0.01 ? 1.0 : 0.25);
     if (sunOn > 0.5) {
-        c += glow * exp(-max(0.0, ang - sunRad)/(0.004 + sunRad*0.35)) * 1.6;
-        c = mix(c, vec3(14.0), smoothstep(sunRad*1.04 + 0.0004, sunRad*0.96, ang));
+        float clear = pow(open, 2.5);
+        c += clear * glow * exp(-max(0.0, ang - sunRad)/(0.004 + sunRad*0.35)) * 1.6;
+        c = mix(c, vec3(14.0), clear * smoothstep(sunRad*1.04 + 0.0004, sunRad*0.96, ang));
     }
     if (cover > 0.0) {
         // under a cloud deck: a soft, lumpy ceiling instead of sky and Sun
@@ -176,10 +193,10 @@ void main(){
 /** A slowly churning sea of clouds (units: km) */
 export const CLOUD_VERT = /* glsl */`
 varying vec3 vP; varying vec3 vN; varying float vH;
-uniform float time; uniform float relief; uniform float wind; uniform float deckY;
+uniform float time; uniform float relief; uniform float drift; uniform float deckY;
 ${NOISE}
 float puff(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*(1.0-abs(vn(p)*2.0-1.0)); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3+time*0.004*float(i); a*=0.5; } return s; }
-float H(vec2 p){ p.x += time*wind; float big = fb(p*0.025 + 4.0); return relief*(puff(p*0.16)*2.4 + big*7.0) - relief*5.0; }
+float H(vec2 p){ p.x += drift; float big = fb(p*0.025 + 4.0); return relief*(puff(p*0.16)*2.4 + big*7.0) - relief*5.0; }
 void main(){
     vec2 q = position.xz;
     float e = 0.12 + length(q)*0.014;
@@ -192,11 +209,11 @@ void main(){
 export const CLOUD_FRAG = /* glsl */`
 varying vec3 vP; varying vec3 vN; varying float vH;
 uniform vec3 low; uniform vec3 high; uniform vec3 deep; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol;
-uniform float time; uniform float wind; uniform float bands; uniform float vis; uniform float fill; uniform vec3 glow;
+uniform float time; uniform float drift; uniform float over; uniform vec3 overCol; uniform float bands; uniform float vis; uniform float fill; uniform vec3 glow;
 uniform float dim; uniform float cover; uniform float white; uniform vec3 under; uniform float night; uniform vec3 flash;
 ${NOISE}
 void main(){
-    vec2 q = vP.xz; q.x += time*wind;
+    vec2 q = vP.xz; q.x += drift;
     float d = length(vP - cameraPosition);
     float f = fb(q*0.9), f2 = fb(q*3.3 + f*2.0)*exp(-d/30.0);
     vec3 n = normalize(vN + 0.5*vec3(f-0.45, 0.0, fb(q*0.9+31.0)-0.45)*exp(-d/90.0));
@@ -209,8 +226,9 @@ void main(){
     float silver = pow(clamp(dot(-V, sunDir), 0.0, 1.0), 6.0) * (1.0 - abs(dot(n, V))) ;
     vec3 col = c*(sunCol*mix(wrap*0.62, 0.10 + 0.62*pow(clamp(n.y,0.0,1.0), 2.5)*mix(0.45,1.0,t), cover) + fill*0.34*mix(0.55, 1.0, t)) + glow*silver*0.6*(1.0-cover);
     col *= 0.9 + 0.22*f2;
+    col = mix(col, col*0.34 + overCol*0.10*(0.5 + t), over);
     vec3 rd = -V;
-    vec3 hz = mix(horizon + glow*0.4*exp(-acos(clamp(dot(rd, sunDir),-1.0,1.0))*4.0), mix(under*0.62, deep*0.55, smoothstep(0.05, -0.55, rd.y)), cover);
+    vec3 hz = mix(mix(horizon + glow*0.4*exp(-acos(clamp(dot(rd, sunDir),-1.0,1.0))*4.0), mix(under*0.62, deep*0.55, smoothstep(0.05, -0.55, rd.y)), cover), overCol*0.95, over*(1.0 - cover));
     col = mix(col, hz, 1.0 - exp(-pow(d/vis*2.2*(1.0+cover*0.5), 1.4)));
     col = mix(col, col*vec3(0.030, 0.036, 0.055), night);
     { vec2 w = vP.xz - flash.xy; float g = exp(-dot(w, w)/520.0) + 0.35*exp(-dot(w, w)/5200.0); col += flash.z*g*(0.35 + 1.1*f)*vec3(0.62,0.70,1.0)*mix(0.9, 1.6, night); }

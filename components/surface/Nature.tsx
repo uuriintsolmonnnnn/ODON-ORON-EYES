@@ -8,7 +8,8 @@ import {
     Object3D, ShaderMaterial, SRGBColorSpace, Vector3,
 } from 'three';
 import { rng, SurfaceSite } from '@/lib/surface';
-import { NOISE } from './shaders';
+import { frost, NOISE } from './shaders';
+import { AirU, fogK } from './Weather';
 
 type H = (x: number, z: number) => number;
 interface P { site: SurfaceSite; height: H; prop: [number, number, number] }
@@ -18,13 +19,13 @@ const D = Math.PI / 180;
 /** Sway in the wind; `k` is how far the tips move, `foot` the height that stays still */
 function windy(m: MeshLambertMaterial, k: number, time: { value: number }, extra = '') {
     m.onBeforeCompile = s => {
-        s.uniforms.windT = time;
+        s.uniforms.windT = time; s.uniforms.frost = frost;
         s.vertexShader = 'uniform float windT; varying float vTip;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
             vTip = position.y;
             { vec3 o = vec3(instanceMatrix[3]); float w = sin(windT*1.7 + o.x*0.35 + o.z*0.21) + 0.5*sin(windT*3.9 + o.x*1.3);
               transformed.x += w*${k.toFixed(3)}*position.y*position.y; transformed.z += w*${(k * 0.5).toFixed(3)}*position.y*position.y; }`);
         // leaves and blades are lit the same from both sides
-        s.fragmentShader = 'varying float vTip;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+        s.fragmentShader = 'varying float vTip; uniform float frost;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${extra}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80,0.84,0.90), frost*0.8);`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     };
     return m;
 }
@@ -178,7 +179,7 @@ function Larches({ site, height, prop, time }: P & { time: { value: number } }) 
 }
 
 /** Khuvsgul: clear turquoise by the shore, deep blue beyond, carrying the sky and the Sun's glitter */
-function Water({ site, height, sun, night, time, lamp }: { site: SurfaceSite; height: H; sun: Vector3; night: { value: number }; time: { value: number }; lamp: Vector3 }) {
+function Water({ site, height, sun, night, time, lamp, air }: { air: AirU; site: SurfaceSite; height: H; sun: Vector3; night: { value: number }; time: { value: number }; lamp: Vector3 }) {
     const lake = site.terrain!.lake!;
     const geo = useMemo(() => {
         const R = 130, S = 220, pos: number[] = [], dep: number[] = [], idx: number[] = [];
@@ -187,9 +188,9 @@ function Water({ site, height, sun, night, time, lamp }: { site: SurfaceSite; he
     }, [height, lake]);
     const mat = useMemo(() => new ShaderMaterial({
         transparent: true, depthWrite: false, side: DoubleSide,
-        uniforms: { time, night, sunDir: { value: sun }, lamp: { value: lamp }, zenith: { value: new Color(site.sky.zenith) }, horizon: { value: new Color(site.sky.horizon) } },
+        uniforms: { time, night, sunDir: { value: sun }, lamp: { value: lamp }, zenith: { value: new Color(site.sky.zenith) }, horizon: { value: new Color(site.sky.horizon) }, over: air.over, overCol: air.overCol, fogK },
         vertexShader: 'attribute float depth; varying float vD; varying vec3 vP; void main(){ vD = depth; vP = position; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.0); }',
-        fragmentShader: `varying float vD; varying vec3 vP; uniform float time, night; uniform vec3 sunDir, lamp, zenith, horizon; ${NOISE}
+        fragmentShader: `varying float vD; varying vec3 vP; uniform float time, night, over, fogK; uniform vec3 sunDir, lamp, zenith, horizon, overCol; ${NOISE}
             float wv(vec2 p){ return vn(p*0.55 + vec2(time*0.35, time*0.18))*0.55 + vn(p*1.5 - vec2(time*0.5, -time*0.3))*0.28 + vn(p*4.1 + time*0.9)*0.13; }
             void main(){
                 if (vD < 0.0) discard;
@@ -197,22 +198,22 @@ function Water({ site, height, sun, night, time, lamp }: { site: SurfaceSite; he
                 vec2 g = vec2(wv(q+vec2(e,0.0))-h, wv(q+vec2(0.0,e))-h)/e * 0.20 * exp(-d/900.0);
                 vec3 N = normalize(vec3(-g.x, 1.0, -g.y)), V = normalize(cameraPosition - vP), R = reflect(-V, N); R.y = abs(R.y);
                 float F = 0.02 + 0.98*pow(1.0 - max(dot(N, V), 0.0), 5.0);
-                vec3 day = mix(horizon, zenith, pow(R.y, 0.5));
+                vec3 day = mix(mix(horizon, zenith, pow(R.y, 0.5)), overCol*0.9, over);
                 vec3 dark = mix(vec3(0.012,0.02,0.038), vec3(0.003,0.005,0.012), pow(R.y, 0.5));
                 vec3 sky = mix(day, dark, night);
                 float deep = smoothstep(0.0, 9.0, vD + 1.5*(vn(q*0.03)-0.5));
-                vec3 body = mix(vec3(0.10,0.42,0.40), vec3(0.008,0.085,0.19), deep) * mix(1.0, 0.03, night);
+                vec3 body = mix(vec3(0.10,0.42,0.40), vec3(0.008,0.085,0.19), deep) * mix(vec3(1.0), vec3(0.42,0.34,0.30), over) * mix(1.0, 0.03, night);
                 vec3 c = mix(body, sky, clamp(F*0.85, 0.0, 1.0));
                 float gl = pow(max(dot(R, sunDir), 0.0), 420.0)*9.0*step(0.0, sunDir.y) + pow(max(dot(R, sunDir), 0.0), 40.0)*0.18*max(sunDir.y*3.0, 0.0);
-                c += vec3(1.0,0.93,0.78)*gl + vec3(0.6,0.7,0.9)*pow(max(dot(R, lamp), 0.0), 260.0)*0.9*night;
+                c += vec3(1.0,0.93,0.78)*gl*(1.0 - over) + vec3(0.6,0.7,0.9)*pow(max(dot(R, lamp), 0.0), 260.0)*0.9*night;
                 float foam = smoothstep(0.22, 0.0, vD - 0.09*sin(time*0.9 + q.x*0.25)) * vn(q*3.0 + time*0.2);
                 c += foam*0.5*mix(1.0, 0.06, night);
-                c = mix(c, mix(horizon, dark, night), 1.0 - exp(-pow(d/9000.0, 1.3)));
+                c = mix(c, mix(mix(horizon, overCol*0.95, over), dark, night), 1.0 - exp(-pow(d/9000.0*mix(1.0, fogK, over), 1.3)));
                 gl_FragColor = vec4(c, mix(smoothstep(0.0, 1.6, vD)*0.55 + 0.38, 1.0, max(F, smoothstep(0.5, 5.0, vD))));
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
             }`,
-    }), [site, sun, lamp, night, time]);
+    }), [site, sun, lamp, night, time, air]);
     useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
     return <mesh geometry={geo} material={mat} frustumCulled={false} renderOrder={1} />;
 }
@@ -232,7 +233,7 @@ function Birds({ site, night }: { site: SurfaceSite; night: { value: number } })
     return <group ref={ref}>{flock.map((f, i) => <group key={i} position={[f.s * f.r, 0, -f.r * 1.1]}><mesh geometry={wing}>{m}</mesh><mesh geometry={wing} scale={[-1, 1, 1]}>{m}</mesh><mesh rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.12, 1.5, 5]} />{m}</mesh></group>)}</group>;
 }
 
-export function Nature(p: P & { sun: Vector3; lamp: Vector3; night: { value: number } }) {
+export function Nature(p: P & { sun: Vector3; lamp: Vector3; night: { value: number }; air: AirU }) {
     const time = useMemo(() => ({ value: 0 }), []);
     useFrame((_, dt) => { time.value += Math.min(dt, 0.1); });
     return <><Water {...p} time={time} /><Grass {...p} time={time} /><Flowers {...p} time={time} /><Larches {...p} time={time} /><Birds site={p.site} night={p.night} /></>;

@@ -94,7 +94,7 @@ export function SkyFeed({ onClose, closeIcon }: { onClose: () => void; closeIcon
                                     <p className="text-[14px] text-white/70 leading-relaxed mt-1 line-clamp-3">{ev.summary[lang]}</p>
                                     {ev.visibility && (
                                         <p className="text-[14px] text-white/85 mt-1.5 tabular-nums">
-                                            {ev.visibility.localTime} · {ev.visibility.direction[lang]} · {ev.visibility.altitudeDeg}°
+                                            {ev.visibility.localTime}, {ev.visibility.direction[lang]}, {ev.visibility.altitudeDeg}°
                                         </p>
                                     )}
                                 </button>
@@ -135,7 +135,7 @@ export function SkyFeed({ onClose, closeIcon }: { onClose: () => void; closeIcon
                                 <Dot id={id} />
                                 <div className="flex-1">
                                     <p className="text-[16px] font-medium text-white">{NAMES[id][lang]}</p>
-                                    <p className="text-[14px] text-white/70">{vis.when[lang]} · {vis.direction[lang]}</p>
+                                    <p className="text-[14px] text-white/70">{vis.when[lang]}, {vis.direction[lang]}</p>
                                 </div>
                                 <div className="text-right tabular-nums">
                                     <p className="text-[15px] text-white">{vis.localTime}</p>

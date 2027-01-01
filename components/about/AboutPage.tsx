@@ -6,13 +6,13 @@ import { focusRing, SiteHeader, useLang } from '@/components/ui/SiteNav';
 import { CONTACT } from '@/lib/contact';
 
 const T = {
-    lead: { mn: 'Сансрыг монгол хэлээр, өөрийн биеэр мэдрэх газар.', en: 'A place to step into space, in Mongolian and in English.' },
-    why: { mn: 'Гаригуудыг яг одоо байгаа газарт нь үзэж, дээр нь бууж, тэнгэрээ монгол нэрээр нь таньж болно. Тоо баримтыг NASA, JPL болон нийтлэгдсэн судалгаанаас авсан. Эрдэмтэд эргэлздэг зүйлийг бид ч “магадгүй” гэж хэлдэг.', en: 'See the planets where they are right now, land on them, and learn the sky by its Mongolian names. The facts and figures come from NASA, JPL or published research. Where scientists are unsure, we say “maybe” too.' },
+    lead: { mn: 'Сансрыг монгол хэлээр, өөрөө мэдэрч судлах газар.', en: 'A place to step into space, in Mongolian and in English.' },
+    why: { mn: 'Энд гаригуудыг яг одоо байгаа байранд нь харж, дээр нь бууж, тэнгэрийн оддыг монгол нэрээр нь таньж болно. Тоо баримтыг NASA, JPL болон нийтлэгдсэн судалгаанаас авсан. Эрдэмтэд өөрсдөө эргэлздэг зүйл дээр бид ч бас “магадгүй” гэж бичдэг.', en: 'See the planets where they are right now, land on them, and learn the sky by its Mongolian names. The facts and figures come from NASA, JPL or published research. Where scientists are unsure, we say “maybe” too.' },
     made: { mn: 'Бүтээсэн', en: 'Made by' }, write: { mn: 'Бичих', en: 'Write' }, call: { mn: 'Залгах', en: 'Call' }, watch: { mn: 'Үзэх', en: 'Watch' },
     copy: { mn: 'Хуулах', en: 'Copy' }, copied: { mn: 'Хуулсан', en: 'Copied' },
     rights: { mn: 'Бүх эрх хуулиар хамгаалагдсан.', en: 'All rights reserved.' },
     scope: { mn: 'Сайтын загвар, код, эх бичвэр, LY Aurigae судалгаа', en: 'Site design, code, original text and the LY Aurigae research' },
-    credits: { mn: 'Гариг, дагуулын зураг, хөлгийн 3D загвар: NASA, JPL, USGS, ESA, CelestiaContent. Дагуулын байршил: CelesTrak, JPL Horizons. Одод: Hipparcos каталог. Эдгээр нь эзэмшигчдийнхээ өмч бөгөөд сайт ашиглаж байгаа нь тэдний дэмжлэгийг илэрхийлэхгүй.', en: 'Planet and moon maps and spacecraft models: NASA, JPL, USGS, ESA and CelestiaContent. Satellite positions: CelesTrak and JPL Horizons. Stars: the Hipparcos catalogue. These belong to their owners, and their use here does not imply endorsement.' },
+    credits: { mn: 'Гариг, сарны зураг болон хөлгийн 3D загварыг NASA, JPL, USGS, ESA, CelestiaContent-оос, хиймэл дагуулын байршлыг CelesTrak, JPL Horizons-оос, оддын мэдээллийг Hipparcos каталогоос авсан. Эдгээр нь эзэмшигчдийнхээ өмч бөгөөд энд ашигласан нь тэд манай сайтыг дэмжиж байна гэсэн үг биш.', en: 'Planet and moon maps and spacecraft models come from NASA, JPL, USGS, ESA and CelestiaContent, satellite positions from CelesTrak and JPL Horizons, and the stars from the Hipparcos catalogue. These belong to their owners, and their use here does not imply endorsement.' },
 } as const;
 
 export default function AboutPage() {

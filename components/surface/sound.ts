@@ -63,6 +63,20 @@ export class Soundscape {
         g.gain.setValueAtTime(0.9 * this.cfg.muffled * strength, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
         s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random() * 5, 0.2);
     }
+    private rain?: GainNode;
+    /** the sound of the chosen weather */
+    weather(kind: 'rain' | 'wind' | 'storm' | null) {
+        const c = this.ctx, t = c.currentTime;
+        if (!this.rain) { const f = c.createBiquadFilter(), g = this.rain = c.createGain(), s = c.createBufferSource(); f.type = 'highpass'; f.frequency.value = 1400; g.gain.value = 0; s.buffer = this.noise; s.loop = true; s.connect(f); f.connect(g); g.connect(this.out); s.start(); }
+        this.rain.gain.setTargetAtTime(kind === 'rain' ? 2.4 : kind === 'storm' ? 2.8 : 0, t, 0.8);
+        this.windLevel = Math.min(1, this.cfg.wind + (kind === 'wind' ? 0.45 : kind === 'storm' ? 0.35 : 0)); this.wind.gain.setTargetAtTime(this.windLevel, t, 0.8);
+    }
+    thunder() {
+        const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + 0.5 + Math.random() * 1.4;
+        s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(70, t + 3);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(2.6, t + 0.08); g.gain.exponentialRampToValueAtTime(0.5, t + 0.6); g.gain.exponentialRampToValueAtTime(1.1, t + 0.9); g.gain.exponentialRampToValueAtTime(0.001, t + 3.6);
+        s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random() * 2, 3.8);
+    }
     heartbeat(strength: number) { this.thud(58, 0.8 * strength, 0.16); this.timers.push(window.setTimeout(() => this.thud(50, 0.55 * strength, 0.16), 190)); }
     /** falling: the thicker the air, the deeper the roar */
     fall(density: number) {

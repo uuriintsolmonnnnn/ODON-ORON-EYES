@@ -3,13 +3,11 @@
 /** The close view of a planet with everything that circles it. It takes over from the map once the camera arrives. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Vector3 } from 'three';
 import { useAppStore } from '@/lib/store';
 import { hasOrbit, orbitClock, SAT_GROUPS, useOrbit } from '@/lib/orbit';
 import { WORLDS } from '@/lib/worlds';
 import { daysToDate } from '@/lib/kepler';
-import { toEqu } from '@/lib/localSky';
-import { viewFrom } from '@/components/engine/CameraRig';
+import { flying } from '@/components/engine/CameraRig';
 import { Catch3D } from '@/components/ui/Catch3D';
 import type { Mover } from '@/lib/satellites';
 
@@ -24,19 +22,15 @@ export function Orbiters() {
     const want = mode === 'FOCUS' && hasOrbit(id) ? id : null;
     useEffect(() => { load(want); }, [want, load]);
 
-    const live = !!want && arrived && !landing && at === want && !!movers;
-    const [shown, setShown] = useState<{ at: string; enter: Vector3; movers: Mover[] } | null>(null), [ready, setReady] = useState(false), [stale, setStale] = useState(false);
+    const here = !!want && !landing && at === want && !!movers, live = here && arrived;
+    const [shown, setShown] = useState<{ at: string; movers: Mover[] } | null>(null), [ready, setReady] = useState(false), [stale, setStale] = useState(false);
     useEffect(() => {
-        if (live) {
-            const v = toEqu(viewFrom.clone()), k = Math.tan(22.5 * Math.PI / 180) / Math.tan(21 * Math.PI / 180);      // the two lenses differ a little
-            setShown({ at: want!, movers: movers!, enter: new Vector3(v.x, v.z, -v.y).multiplyScalar(k) });
-            return;
-        }
+        if (here) { setShown({ at: want!, movers: movers! }); return; }        // made ready while the camera is still on its way
         setCovered(false); setReady(false);
         const h = setTimeout(() => setShown(null), 450);
         return () => clearTimeout(h);
-    }, [live, want, movers, setCovered]);
-    useEffect(() => { if (!ready || !live) return; const h = setTimeout(() => setCovered(true), 1000); return () => clearTimeout(h); }, [ready, live, setCovered]);
+    }, [here, want, movers, setCovered]);
+    useEffect(() => { if (!ready || !live) return; let n = 0; const h = setInterval(() => { if (flying.now) n = 0; else if (++n > 6) { clearInterval(h); setCovered(true); } }, 100); return () => clearInterval(h); }, [ready, live, setCovered]);
 
     // While the map rests, time still has to pass
     useEffect(() => {
@@ -60,8 +54,8 @@ export function Orbiters() {
     const onReady = useRef(() => setReady(true)).current;
     return <>
         {shown && (
-            <div className={`absolute inset-0 z-[6] transition-opacity ease-in-out ${ready && live ? 'opacity-100 duration-[900ms]' : 'opacity-0 duration-[400ms] pointer-events-none'}`}>
-                <Catch3D onFail={() => setShown(null)}><Globe key={shown.at} world={shown.at === 'earth' ? null : WORLDS[shown.at]} sats={list} clock={orbitClock} selected={sel} onPick={onPick} minor={crowd} wide={wide} lang={lang} ub={shown.at === 'earth' ? (lang === 'mn' ? 'Улаанбаатар' : 'Ulaanbaatar') : ''} hidden={hidden} dive={dive} enter={shown.enter} onReady={onReady} /></Catch3D>
+            <div className={`absolute inset-0 z-[6] transition-opacity ease-in-out ${ready && live ? 'opacity-100 duration-500' : 'opacity-0 duration-[400ms] pointer-events-none'}`}>
+                <Catch3D onFail={() => setShown(null)}><Globe key={shown.at} world={shown.at === 'earth' ? null : WORLDS[shown.at]} sats={list} clock={orbitClock} selected={sel} onPick={onPick} minor={crowd} wide={wide} lang={lang} ub={shown.at === 'earth' ? (lang === 'mn' ? 'Улаанбаатар' : 'Ulaanbaatar') : ''} hidden={hidden} dive={dive} enter onReady={onReady} /></Catch3D>
             </div>
         )}
         <div className={`absolute inset-0 z-[25] bg-black pointer-events-none transition-opacity ease-in ${dive ? 'opacity-100 duration-[1300ms]' : 'opacity-0 duration-500'}`} />

@@ -68,17 +68,17 @@ export function HammerFeather({ at, height, gravity, drop }: { at: [number, numb
 
 /** Balls of ammonia slush, tumbling past as you fall */
 export function Hail({ hold }: { hold: boolean }) {
-    const ref = useRef<InstancedMesh>(null), N = 90, B = 11;
+    const ref = useRef<InstancedMesh>(null), N = 340, B = 11;
     const geo = useMemo(() => { const g = new IcosahedronGeometry(1, 2), p = g.attributes.position as BufferAttribute, v = new Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(0.9 + 0.14 * Math.sin(v.x * 7) * Math.sin(v.y * 6 + 1) * Math.sin(v.z * 8)); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; }, []);
     const mat = useMemo(() => new MeshStandardMaterial({ color: '#eef2f2', roughness: 0.35, transparent: true, opacity: 0.94 }), []);
-    const st = useMemo(() => { const r = rng(61); return Array.from({ length: N }, () => ({ x: (r() - 0.5) * 2 * B, y: (r() - 0.5) * 2 * B, z: (r() - 0.5) * 2 * B, q: 0.03 + Math.pow(r(), 2) * 0.1, s: 3 + r() * 5, a: r() * 6 })); }, []);
+    const st = useMemo(() => { const r = rng(61); return Array.from({ length: N }, () => ({ x: (r() - 0.5) * 2 * B, y: (r() - 0.5) * 2 * B, z: (r() - 0.5) * 2 * B, q: 0.025 + Math.pow(r(), 3) * 0.1, s: 3 + r() * 5, a: r() * 6 })); }, []);
     const o = useMemo(() => new Object3D(), []);
     useFrame((_, raw) => {
         const m = ref.current; if (!m) return; const dt = Math.min(raw, 0.1);
         st.forEach((p, i) => { p.y -= p.s * dt * (hold ? 1.6 : 0.9); p.a += dt * 2; if (p.y < -B) p.y += 2 * B; if (Math.hypot(p.x, p.z) < 1.1) p.x += 1.6; o.position.set(p.x, p.y, p.z); o.rotation.set(p.a, p.a * 0.7, 0); o.scale.setScalar(p.q); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
         m.instanceMatrix.needsUpdate = true;
     });
-    return <><instancedMesh ref={ref} args={[geo, mat, N]} frustumCulled={false} /><hemisphereLight args={['#fff4e0', '#b98a60', 1.6]} /></>;
+    return <><instancedMesh ref={ref} args={[geo, mat, N]} frustumCulled={false} /><hemisphereLight args={['#fff4e0', '#d9b690', 2.6]} /></>;
 }
 
 /** Brilliant-cut glitter: each stone breaks the light into colours as it turns */

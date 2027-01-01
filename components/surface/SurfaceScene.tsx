@@ -14,6 +14,9 @@ import { jumpOf } from '@/lib/moonSites';
 import { azEl, JUMP_SPEED, makeHeight, rng, SurfaceSite } from '@/lib/surface';
 import { Nature } from './Nature';
 import { NightSky, NightState } from './NightSky';
+import type { Fx } from '@/lib/weather';
+import { HeatHaze, WeatherLayer } from './Weather';
+import { frost } from './shaders';
 import { DustDevils, Hail, HammerFeather } from './Phenomena';
 import { clarity } from '@/lib/localSky';
 import { CLOUD_FRAG, CLOUD_VERT, GROUND_COLOR, GROUND_DECL, GROUND_GLOW, GROUND_NORMAL, NOISE, SKY_FRAG, SKY_VERT } from './shaders';
@@ -101,7 +104,7 @@ function Ground({ site, height }: { site: SurfaceSite; height: (x: number, z: nu
                 colA: { value: new Color(t.colorA) }, colB: { value: new Color(t.colorB) },
                 strata: { value: t.strata ?? 0 }, slabs: { value: t.slabs ?? 0 },
                 pebbles: { value: t.pebbles }, ripples: { value: t.ripples ?? 0 }, lava: { value: t.lava ?? 0 },
-                green: { value: t.green ?? 0 }, snowY: { value: t.snow ?? 1e5 }, waterY: { value: t.lake?.level ?? -1e5 },
+                green: { value: t.green ?? 0 }, frost, snowY: { value: t.snow ?? 1e5 }, waterY: { value: t.lake?.level ?? -1e5 },
             });
             s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position;');
             s.fragmentShader = GROUND_DECL + s.fragmentShader
@@ -327,11 +330,12 @@ function nightLamp(site: SurfaceSite): { dir: Vector3; power: number; color: str
 }
 
 /** Shared by the sky and the clouds while falling */
-type FallU = Record<'dim' | 'cover' | 'white' | 'deckY' | 'night' | 'bolt', { value: number }> & { flash: { value: Vector3 } } & Record<'under' | 'deep', { value: Color }>;
+type FallU = Record<'dim' | 'cover' | 'white' | 'deckY' | 'night' | 'bolt' | 'over' | 'acid' | 'shade' | 'drift', { value: number }> & { overCol: { value: Color } } & { flash: { value: Vector3 } } & Record<'under' | 'deep', { value: Color }>;
 function makeFallU(site: SurfaceSite): FallU {
     const c = site.clouds;
     return {
         dim: { value: 1 }, cover: { value: 0 }, white: { value: 0 }, deckY: { value: -30 }, night: { value: 0 }, bolt: { value: 0 }, flash: { value: new Vector3() },
+        over: { value: 0 }, overCol: { value: new Color('#8a939c') }, acid: { value: 0 }, shade: { value: 0 }, drift: { value: 0 },
         under: { value: c ? new Color(c.low).lerp(new Color(c.high), 0.55) : new Color(site.sky.horizon) },
         deep: { value: new Color(c ? c.deep : site.sky.horizon) },
     };
@@ -462,7 +466,7 @@ function CloudSea({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: 
             ...fall,
             low: { value: new Color(c.low) }, high: { value: new Color(c.high) }, horizon: { value: new Color(site.sky.horizon) }, sunDir: { value: sun },
             sunCol: { value: new Color(site.sun.color).multiplyScalar(site.sun.intensity * 0.55) }, glow: { value: new Color(site.sun.glow) },
-            time: { value: 0 }, wind: { value: site.id === 'neptune' ? 0.55 : 0.16 }, relief: { value: c.relief },
+            time: { value: 0 }, relief: { value: c.relief },
             bands: { value: c.bands }, vis: { value: site.fogKm }, fill: { value: site.fill },
         },
     }), [site, c, sun, fall]);
@@ -472,7 +476,7 @@ function CloudSea({ site, sun, fall }: { site: SurfaceSite; sun: Vector3; fall: 
 }
 
 /** Falling with no ground: real pressure, temperature and speed, through each cloud deck and into the dark */
-function Faller({ site, ctl, fall, hold }: { site: SurfaceSite; ctl: SurfaceControls; fall: FallU; /** hover above the clouds to watch the sky */ hold: boolean }) {
+function Faller({ site, ctl, fall, hold, shake }: { site: SurfaceSite; ctl: SurfaceControls; fall: FallU; /** hover above the clouds to watch the sky or the weather */ hold: boolean; shake: number }) {
     const camera = useThree(s => s.camera);
     const path = useMemo(() => makeFall(site.id, site.gravity), [site]);
     const flakes = useRef<Points>(null);
@@ -483,7 +487,7 @@ function Faller({ site, ctl, fall, hold }: { site: SurfaceSite; ctl: SurfaceCont
         const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(a, 3)); return g;
     }, []);
     const s = useRef({
-        t: 0, dt: 1 / 60, frames: 0, report: 1, done: false, looked: false, ...newGaze(site),
+        t: 0, c: 0, dt: 1 / 60, frames: 0, report: 1, done: false, looked: false, ...newGaze(site),
     }).current;
     useEffect(() => { camera.rotation.order = 'YXZ'; }, [camera]);
     useFrame((_, rawDt) => {
@@ -509,9 +513,9 @@ function Faller({ site, ctl, fall, hold }: { site: SurfaceSite; ctl: SurfaceCont
         fall.cover.value = Math.min(1, past);
         fall.dim.value = Math.pow(0.62, past) * Math.exp(-Math.pow(Math.max(0, q.p - 1) / 8.5, 1.35)) * (hold ? 1 : MathUtils.clamp(s.t / 0.6, 0.2, 1));
 
-        const buffet = hold ? 0 : 0.004 + 0.009 * pass;
+        s.c += dt; const T = hold ? s.c : s.t, buffet = hold ? 0.0035 * shake : 0.004 + 0.009 * pass;
         camera.position.set(0, 0, 0);
-        camera.rotation.set(s.pitch + buffet * Math.sin(s.t * 3.1) + buffet * 0.5 * Math.sin(s.t * 7.3), s.yaw + buffet * Math.sin(s.t * 2.3 + 1), (hold ? 0 : 0.05) * Math.sin(s.t * 0.4) + buffet * Math.sin(s.t * 4.7));
+        camera.rotation.set(s.pitch + buffet * Math.sin(T * 3.1) + buffet * 0.5 * Math.sin(T * 7.3), s.yaw + buffet * Math.sin(T * 2.3 + 1), (hold ? 0 : 0.05) * Math.sin(s.t * 0.4) + buffet * Math.sin(T * 4.7));
 
         // Ice crystals and droplets streaming up past the visor
         const f = flakes.current;
@@ -638,11 +642,12 @@ function Walker({ site, height, ctl, instant }: {
 }
 
 /** Where the lander / ger stands, relative to the visitor */
+const NONE: Fx = {};
 let PROP: [number, number] = [0, 0];
 const PROP_R = 3.6;
 
-export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
-    site: SurfaceSite; ctl: SurfaceControls; instant: boolean; showCraft: boolean; night: boolean; sky: NightState;
+export function SurfaceScene({ site, ctl, instant, showCraft, night, sky, fx, onFlash }: {
+    site: SurfaceSite; ctl: SurfaceControls; instant: boolean; showCraft: boolean; night: boolean; sky: NightState; /** chosen weather; null above the clouds means falling */ fx: Fx | null; onFlash?: () => void;
 }) {
     const scene = useThree(s => s.scene);
     const light = useRef<DirectionalLight>(null), fillLight = useRef<HemisphereLight>(null);
@@ -683,15 +688,15 @@ export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
         if (l) {
             const up = sun.y > 0;
             l.userData.dir = up ? sun : lamp.dir;
-            l.intensity = up ? site.sun.intensity * (site.sun.visible ? MathUtils.smoothstep(sun.y, 0, 0.13) : 1 - n) : lamp.power * n * n;
+            l.userData.up = up; l.intensity = (up ? 1 - fall.shade.value : 1) * (up ? site.sun.intensity * (site.sun.visible ? MathUtils.smoothstep(sun.y, 0, 0.13) : 1 - n) : lamp.power * n * n);
             l.color.copy(up ? lamp.day : lamp.tint);
         }
-        if (h) { h.intensity = site.fill * MathUtils.lerp(1, lamp.fill, n); if (site.id === 'venus') h.color.set('#d4923c').lerp(HOT, n); }
+        if (h) { h.intensity = site.fill * MathUtils.lerp(1, lamp.fill, n) * (1 - 0.35 * fall.shade.value) + fall.bolt.value * 1.6; if (site.id === 'venus') h.color.set('#d4923c').lerp(HOT, n); }
         const fog = scene.fog as FogExp2 | null; if (fog) fog.color.copy(lamp.fogDay).lerp(lamp.fogNight, n);
         turn.redraw -= dt; if ((moving || showing) && turn.redraw <= 0) { turn.redraw = 0.12; shadowAt.current.warm = 5; }
 
         // Jupiter: a storm somewhere below flickers every few seconds
-        if (site.id === 'jupiter') {
+        if (site.id === 'jupiter' && !fx?.bolt) {
             turn.flash -= dt; turn.age += dt;
             if (turn.flash < 0) { turn.flash = 1.4 + Math.random() * 3.2; turn.age = 0; const a = MathUtils.degToRad(site.view.az) + (Math.random() - 0.5) * 2.2, d = 28 + Math.random() * 95; fall.flash.value.set(Math.sin(a) * d, -Math.cos(a) * d, 0); }
             const b = Math.exp(-turn.age * 5) * (0.55 + 0.45 * Math.sin(turn.age * 70)) * (1 - fall.cover.value); fall.flash.value.z = b * 2.6; fall.bolt.value = b * (0.25 + 0.75 * n);
@@ -721,8 +726,8 @@ export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
 
     return (
         <>
-            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} hold={night} />}
-            {night && clarity(site.id) > 0 && <NightSky id={site.id} night={fall.night} s={sky} />}
+            {rock ? <Walker site={site} height={height} ctl={ctl} instant={instant} /> : <Faller site={site} ctl={ctl} fall={fall} hold={night || !!fx} shake={fx?.shake ?? 0} />}
+            {night && !fx?.over && clarity(site.id) > 0 && <NightSky id={site.id} night={fall.night} s={sky} />}
             <Suspense fallback={null}>
                 {site.id === 'saturn' ? <RingedSky site={site} sun={sun} fall={fall} /> : <Sky site={site} sun={sun} fall={fall} />}
                 {site.id === 'moon' && <EarthInSky sun={sun} />}
@@ -740,8 +745,9 @@ export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
                     <hemisphereLight ref={fillLight} args={[site.fogKm ? site.sky.horizon : '#8a8a90', site.terrain!.colorB, site.fill]} />
                     <Ground site={site} height={height} />
                     <Rocks site={site} height={height} />
-                    {site.terrain!.lake && <Nature site={site} height={height} prop={prop} sun={sun} lamp={lamp.dir} night={fall.night} />}
-                    {site.id === 'mars' && <><Motes /><DustDevils height={height} night={fall.night} /></>}
+                    {site.terrain!.lake && <Nature site={site} height={height} prop={prop} sun={sun} lamp={lamp.dir} night={fall.night} air={fall} />}
+                    {site.id === 'mars' && <><Motes />{(!fx || !fx.over) && <DustDevils height={height} night={fall.night} />}</>}
+                    {site.id === 'venus' && <HeatHaze strength={night ? 0.7 : fx?.melt ? 1.25 : 0.7} />}
                     {site.id === 'moon' && showCraft && <HammerFeather at={feather} height={height} gravity={site.gravity} drop={ctl.drop} />}
                     {showCraft && site.terrain!.prints > 0 && <Footprints strength={site.terrain!.prints} height={height} />}
                     {showCraft && site.sun.visible && <MyShadow sun={sun} height={height} astronaut={site.id !== 'earth'} />}
@@ -749,7 +755,8 @@ export function SurfaceScene({ site, ctl, instant, showCraft, night, sky }: {
                         ? <Ger position={prop} rotation={face} />
                         : <Lander position={prop} rotation={face} />)}
                 </>
-            ) : <><CloudSea site={site} sun={sun} fall={fall} />{site.id === 'jupiter' && !night && <Hail hold={false} />}</>}
+            ) : <><CloudSea site={site} sun={sun} fall={fall} />{fx?.hail && <Hail hold />}</>}
+            <WeatherLayer site={site} fx={fx ?? NONE} air={fall} height={height} onFlash={onFlash} />
         </>
     );
 }

@@ -21,8 +21,8 @@ export interface Trip {
     texts: { below: number; text: Bi }[];                   // by altitude, km
 }
 
-const HOT = b('Хуяг улайсаж байна! Урд чинь шахагдсан агаар плазм болж шатна.', 'The heat shield glows! The air squeezed ahead of you turns into plasma.');
-const HATCH = b('Доор чинь хатуу газар алга. Хаалга нээгдлээ. Бэлэн үү?', 'There is no solid ground below. The hatch is open. Ready?');
+const HOT = b('Хуяг чинь улайсаж байна! Урд чинь шахагдсан агаар маш их халж, плазм болсон.', 'The heat shield glows! The air squeezed ahead of you turns into plasma.');
+const HATCH = b('Доор чинь хатуу газар байхгүй. Хаалга нээгдлээ. Үсрэхэд бэлэн үү?', 'There is no solid ground below. The hatch is open. Ready?');
 
 export const TRIPS: Record<string, Trip> = {
     mercury: {
@@ -30,70 +30,70 @@ export const TRIPS: Record<string, Trip> = {
         time: b('MESSENGER хөлөг тойрог замд нь ортол 6.6 жил ниссэн', 'MESSENGER needed 6.6 years to get into orbit'),
         cruise: b('Буд руу нисэж байна. Нар ойртох тусам кабин халж байна.', 'Flying to Mercury. The cabin warms up as the Sun gets closer.'),
         near: b('Нарны таталцал хөлгийг хурдасгадаг тул Буд дээр зогсох маш хэцүү.', 'The Sun’s pull keeps speeding you up, so stopping at Mercury is very hard.'),
-        texts: [{ below: 280, text: b('Агаар мандал бараг алга. Шүхэр ажиллахгүй, зөвхөн хөдөлгүүрээр тоормослоно.', 'There is almost no atmosphere. Parachutes are useless, only engines can brake.') }, { below: 40, text: b('Тогоонууд томорсоор. Буухад бэлд!', 'The craters keep growing. Get ready to land!') }],
+        texts: [{ below: 280, text: b('Энд агаар бараг байхгүй учраас шүхэр ажиллахгүй. Зөвхөн хөдөлгүүрээр тоормослоно.', 'There is almost no atmosphere. Parachutes are useless, only engines can brake.') }, { below: 40, text: b('Тогоонууд томорсоор байна. Буухад бэлдээрэй!', 'The craters keep growing. Get ready to land!') }],
     },
     venus: {
         R: 6051.8, v0: 10.7, top: 200, end: 30, tex: 'venus.jpg',
         air: { peak: 92, H: 6, g: 160, thick: 1.4, plasma: '#ffb070', layers: [{ top: 200, name: b('Дээд агаар мандал', 'Upper atmosphere') }, { top: 90, name: b('Манан', 'Haze') }, { top: 70, name: b('Хүхрийн хүчлийн үүл', 'Sulfuric acid clouds') }, { top: 48, name: b('Халуун, өтгөн агаар', 'Hot, dense air') }] },
         time: b('Венера-13 дөрвөн сар ниссэн', 'Venera 13 flew for four months'),
-        cruise: b('Сугар руу нисэж байна. Тэнгэрт бидний хардаг хамгийн тод гариг.', 'Flying to Venus, the brightest planet in our sky.'),
+        cruise: b('Сугар руу нисэж байна. Энэ бол манай тэнгэрт хамгийн тод харагддаг гариг.', 'Flying to Venus, the brightest planet in our sky.'),
         near: b('Зузаан цагаан үүл бүрхсэн тул гадаргуу нь огт харагдахгүй.', 'Thick pale clouds hide the surface completely.'),
-        texts: [{ below: 190, text: b('Агаар мандалд орлоо. Хөлөг чичирч эхэллээ.', 'You hit the atmosphere. The ship begins to shake.') }, { below: 115, text: HOT }, { below: 82, text: b('Хурд саарлаа. Доор нь үүлэн далай.', 'You have slowed down. A sea of clouds lies below.') }, { below: 70, text: b('Хүхрийн хүчлийн үүлэн дотор орлоо. Салхи цагт 360 км хурдтай.', 'You are inside clouds of sulfuric acid. The wind blows at 360 km/h.') }, { below: 47, text: b('Үүлнээс гарлаа. Одоо халуун, даралт хоёр хурдан нэмэгдэнэ.', 'You are below the clouds. Now heat and pressure rise fast.') }],
+        texts: [{ below: 190, text: b('Агаар мандалд орлоо. Хөлөг чичирч эхэллээ.', 'You hit the atmosphere. The ship begins to shake.') }, { below: 115, text: HOT }, { below: 82, text: b('Хурд чинь саарлаа. Доор үүлэн далай харагдаж байна.', 'You have slowed down. A sea of clouds lies below.') }, { below: 70, text: b('Чи хүхрийн хүчлийн үүлэн дотор орлоо. Салхи нь цагт 360 км хурдтай үлээж байна.', 'You are inside clouds of sulfuric acid. The wind blows at 360 km/h.') }, { below: 47, text: b('Чи үүлнээс гарлаа. Одооноос халуун, даралт хоёр хурдан нэмэгдэнэ.', 'You are below the clouds. Now heat and pressure rise fast.') }],
     },
     earth: {
         R: 6371, v0: 11, top: 600, end: 8, tex: 'earth.jpg',
         air: { peak: 60, H: 7, g: 6.5, thick: 0.75, plasma: '#ff9a5c', layers: [{ top: 600, name: b('Термосфер', 'Thermosphere') }, { top: 85, name: b('Мезосфер', 'Mesosphere') }, { top: 50, name: b('Стратосфер', 'Stratosphere') }, { top: 12, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Сарнаас буцахад ойролцоогоор гурван хоног', 'The trip home from the Moon takes about three days'),
-        cruise: b('Гэр лүүгээ нисэж байна. Тэр жижиг цэнхэр бөмбөлөг дээр бүх хүн амьдардаг.', 'Flying home. Everyone lives on that small blue ball.'),
-        near: b('Нимгэн цэнхэр хүрээ бол агаар мандал. Алимны хальс шиг нимгэн.', 'That thin blue line is the atmosphere. It is as thin as the skin of an apple.'),
-        texts: [{ below: 590, text: b('Термосфер. Сансрын станц энд, 400 км-ийн өндөрт нисдэг.', 'The thermosphere. The Space Station flies here, 400 km up.') }, { below: 95, text: HOT }, { below: 48, text: b('Стратосфер. Озоны давхарга энд биднийг нарны хортой туяанаас хамгаалдаг.', 'The stratosphere. The ozone layer here shields us from harmful sunlight.') }, { below: 14, text: b('Тропосфер. Үүл, бороо, цас бүгд энд үүсдэг.', 'The troposphere. All our clouds, rain and snow form here.') }],
+        cruise: b('Гэр лүүгээ нисэж байна. Тэр жижигхэн цэнхэр бөмбөлөг дээр бүх хүн амьдардаг.', 'Flying home. Everyone lives on that small blue ball.'),
+        near: b('Тэр нимгэн цэнхэр хүрээ бол агаар мандал. Дэлхийг алим гэвэл агаар нь хальс шиг л нимгэн.', 'That thin blue line is the atmosphere. It is as thin as the skin of an apple.'),
+        texts: [{ below: 590, text: b('Чи термосферт байна. Сансрын станц яг энд, 400 км-ийн өндөрт нисдэг.', 'The thermosphere. The Space Station flies here, 400 km up.') }, { below: 95, text: HOT }, { below: 48, text: b('Чи стратосферт байна. Энд байдаг озоны давхарга биднийг нарны хортой туяанаас хамгаалдаг.', 'The stratosphere. The ozone layer here shields us from harmful sunlight.') }, { below: 14, text: b('Чи тропосферт байна. Үүл, бороо, цас бүгд энд үүсдэг.', 'The troposphere. All our clouds, rain and snow form here.') }],
     },
     moon: {
         R: 1737.4, v0: 2.4, top: 200, end: 5, air: null, tex: 'moon.jpg',
         time: b('Аполло хөлгүүд гурван хоног орчим ниссэн', 'The Apollo ships took about three days'),
-        cruise: b('Сар руу нисэж байна. Хүн хөл тавьсан цорын ганц өөр ертөнц.', 'Flying to the Moon, the only other world where people have walked.'),
-        near: b('Хар толбууд нь эртний лааваар дүүрсэн тал газрууд.', 'The dark patches are plains filled with ancient lava.'),
-        texts: [{ below: 190, text: b('Агаар алга. Дуу чимээ, гал ч алга. Хөдөлгүүрээ асааж тоормослоно.', 'No air means no fire and no roar. You fire the engine to slow down.') }, { below: 30, text: b('Хад чулуу ялгарч эхэллээ. Буухад бэлд!', 'You can make out boulders. Get ready to land!') }],
+        cruise: b('Сар руу нисэж байна. Энэ бол Дэлхийгээс гадна хүн хөл тавьсан цорын ганц газар.', 'Flying to the Moon, the only other world where people have walked.'),
+        near: b('Эдгээр хар толбо бол эртний лаав дүүргэсэн тал газрууд.', 'The dark patches are plains filled with ancient lava.'),
+        texts: [{ below: 190, text: b('Энд агаар байхгүй учраас дуу чимээ ч, гал ч байхгүй. Хөдөлгүүрээ асааж тоормослоно.', 'No air means no fire and no roar. You fire the engine to slow down.') }, { below: 30, text: b('Хад чулуу ялгарч харагдаж эхэллээ. Буухад бэлдээрэй!', 'You can make out boulders. Get ready to land!') }],
     },
     mars: {
         R: 3389.5, v0: 5.4, top: 220, end: 7, tex: 'mars.jpg',
         air: { peak: 34, H: 9, g: 10, thick: 0.5, plasma: '#ff9c78', layers: [{ top: 220, name: b('Термосфер', 'Thermosphere') }, { top: 100, name: b('Мезосфер', 'Mesosphere') }, { top: 45, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Персеверанс долоон сар орчим ниссэн', 'Perseverance flew for about seven months'),
-        cruise: b('Ангараг руу нисэж байна. Нэг талдаа долоон сар.', 'Flying to Mars. It takes seven months one way.'),
-        near: b('Улаан өнгө нь зэв. Төмөртэй тоос бүх гаригийг бүрхсэн.', 'The red colour is rust. Iron-rich dust covers the whole planet.'),
-        texts: [{ below: 210, text: b('“Аймшгийн 7 минут” эхэллээ. Агаар мандлаас газар хүртэл ердөө 7 минут.', 'The “7 minutes of terror” begin. That is all the time from the top of the air to the ground.') }, { below: 62, text: HOT }, { below: 22, text: b('Персеверансын хуяг энд 1300 °C хүрсэн. Одоо асар том шүхэр дэлгэгдэнэ.', 'Perseverance’s shield reached 1,300 °C here. Now a giant parachute opens.') }, { below: 11, text: b('Агаар хэт сийрэг тул шүхэр дангаараа хүрэлцэхгүй. Хөдөлгүүр асаалаа.', 'The air is too thin for a parachute alone. Engines on.') }],
+        cruise: b('Ангараг руу нисэж байна. Нэг талдаа долоон сар нисдэг.', 'Flying to Mars. It takes seven months one way.'),
+        near: b('Энэ улаан өнгө бол зэв. Төмөртэй тоос бүх гаригийг бүрхсэн байдаг.', 'The red colour is rust. Iron-rich dust covers the whole planet.'),
+        texts: [{ below: 210, text: b('“Аймшгийн 7 минут” эхэллээ. Агаарт нэвтэрснээс газарт буух хүртэл ердөө 7 минут үргэлжилдэг.', 'The “7 minutes of terror” begin. That is all the time from the top of the air to the ground.') }, { below: 62, text: HOT }, { below: 22, text: b('Персеверанс роуверын хуяг энд 1300 хэм хүртэл халсан. Одоо асар том шүхэр дэлгэгдэнэ.', 'Perseverance’s shield reached 1,300 °C here. Now a giant parachute opens.') }, { below: 11, text: b('Агаар нь хэт сийрэг учраас шүхэр дангаараа хүрэлцэхгүй. Хөдөлгүүрээ асаалаа.', 'The air is too thin for a parachute alone. Engines on.') }],
     },
     jupiter: {
         R: 69911, v0: 47.4, top: 1000, end: 34, tex: 'jupiter.jpg',
         air: { peak: 120, H: 27, g: 228, thick: 1, plasma: '#ff8fb0', layers: [{ top: 1000, name: b('Термосфер', 'Thermosphere') }, { top: 320, name: b('Стратосфер', 'Stratosphere') }, { top: 50, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Юнона хөлөг таван жил ниссэн', 'Juno flew for five years'),
-        cruise: b('Бархасбадь руу нисэж байна. Нарны аймгийн хаан.', 'Flying to Jupiter, king of the planets.'),
-        near: b('Дотор нь 1300 Дэлхий багтана. Судлууд нь салхинд сунасан үүлс.', 'More than 1,300 Earths would fit inside. The stripes are clouds stretched by the wind.'),
-        texts: [{ below: 980, text: b('Таталцал чамайг секундэд 47 км хурдтай татаж байна. Сумнаас 50 дахин хурдан!', 'Gravity pulls you in at 47 km per second. That is about 50 times faster than a bullet!') }, { below: 230, text: HOT }, { below: 135, text: b('Галилео датчик энд 228 g ачаалал туулсан. Хүн тэсэхгүй тул манай хөлөг төсөөллийнх.', 'The Galileo probe endured 228 g here. No human could, so our ship is imaginary.') }, { below: 60, text: b('Хурд саарлаа. Доор аммиакийн үүлс харагдаж байна.', 'You have slowed down. Ammonia clouds spread out below.') }, { below: 36, text: HATCH }],
+        cruise: b('Бархасбадь руу нисэж байна. Энэ бол нарны аймгийн хамгийн том гариг.', 'Flying to Jupiter, king of the planets.'),
+        near: b('Бархасбадийн дотор 1300 гаруй Дэлхий багтана. Судал шиг харагдаж байгаа нь салхинд сунасан үүл.', 'More than 1,300 Earths would fit inside. The stripes are clouds stretched by the wind.'),
+        texts: [{ below: 980, text: b('Бархасбадийн таталцал чамайг секундэд 47 км хурдтай татаж байна. Энэ нь сумнаас 50 орчим дахин хурдан!', 'Gravity pulls you in at 47 km per second. That is about 50 times faster than a bullet!') }, { below: 230, text: HOT }, { below: 135, text: b('Галилео датчик энд жингээсээ 228 дахин их ачааллыг давсан. Хүн ийм ачааллыг тэсэхгүй тул манай хөлөг бол төсөөлөл.', 'The Galileo probe endured 228 g here. No human could, so our ship is imaginary.') }, { below: 60, text: b('Хурд чинь саарлаа. Доор аммиакийн үүл харагдаж байна.', 'You have slowed down. Ammonia clouds spread out below.') }, { below: 36, text: HATCH }],
     },
     saturn: {
         R: 58232, v0: 30, top: 1200, end: 50, tex: 'saturn.jpg',
         air: { peak: 210, H: 55, g: 35, thick: 1, plasma: '#ffa0a8', layers: [{ top: 1200, name: b('Термосфер', 'Thermosphere') }, { top: 450, name: b('Стратосфер', 'Stratosphere') }, { top: 80, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Кассини бараг долоон жил ниссэн', 'Cassini flew for almost seven years'),
-        cruise: b('Санчир руу нисэж байна. Цагираг нь алсаас харагдаж эхэллээ.', 'Flying to Saturn. You can already see the rings.'),
-        near: b('Цагираг нь тоосноос байшин шиг том хүртэлх мөсөн хэсгүүд.', 'The rings are pieces of ice, from dust grains to chunks as big as houses.'),
-        texts: [{ below: 1180, text: b('2017 онд Кассини хөлөг яг ингэж нисэн орж, шатаж дууссан.', 'In 2017 the Cassini spacecraft dived in just like this and burned up.') }, { below: 400, text: HOT }, { below: 110, text: b('Хурд саарлаа. Шаравтар манан, доор нь үүл.', 'You have slowed down. There is golden haze, with clouds underneath.') }, { below: 53, text: HATCH }],
+        cruise: b('Санчир руу нисэж байна. Цагираг нь холоос харагдаж эхэллээ.', 'Flying to Saturn. You can already see the rings.'),
+        near: b('Цагираг нь тоосны ширхгээс эхлээд байшингийн хэмжээтэй хүртэлх олон мөсөөс бүтдэг.', 'The rings are pieces of ice, from dust grains to chunks as big as houses.'),
+        texts: [{ below: 1180, text: b('2017 онд Кассини хөлөг яг ингэж нисэн орж, шатаж дууссан.', 'In 2017 the Cassini spacecraft dived in just like this and burned up.') }, { below: 400, text: HOT }, { below: 110, text: b('Хурд чинь саарлаа. Шаравтар манангийн доор үүл харагдаж байна.', 'You have slowed down. There is golden haze, with clouds underneath.') }, { below: 53, text: HATCH }],
     },
     uranus: {
         R: 25362, v0: 22, top: 1500, end: 30, tex: 'uranus.jpg',
         air: { peak: 130, H: 28, g: 50, thick: 1.1, plasma: '#c8a8ff', layers: [{ top: 1500, name: b('Дээд стратосфер', 'Upper stratosphere') }, { top: 500, name: b('Стратосфер', 'Stratosphere') }, { top: 50, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Вояжер-2 найм хагас жил ниссэн', 'Voyager 2 flew for eight and a half years'),
-        cruise: b('Тэнгэрийн ван руу нисэж байна. Нар аль хэдийн тод од шиг болжээ.', 'Flying to Uranus. The Sun already looks like a bright star.'),
+        cruise: b('Тэнгэрийн ван руу нисэж байна. Нар эндээс аль хэдийн тод од шиг харагдаж байна.', 'Flying to Uranus. The Sun already looks like a bright star.'),
         near: b('Энэ гариг хажуу тийшээ хэвтээд өнхрөх мэт эргэдэг.', 'This planet lies on its side and rolls around the Sun.'),
-        texts: [{ below: 1450, text: b('Энд хүний хийсэн ямар ч аппарат орж үзээгүй. Чи анхных нь.', 'No machine from Earth has ever entered here. You are the first.') }, { below: 260, text: HOT }, { below: 62, text: b('Нарны аймгийн хамгийн хүйтэн агаар мандал, −224 °C хүрдэг.', 'This is the coldest atmosphere in the Solar System, down to −224 °C.') }, { below: 32, text: HATCH }],
+        texts: [{ below: 1450, text: b('Хүний хийсэн ямар ч аппарат энд орж үзээгүй. Чи анхных нь.', 'No machine from Earth has ever entered here. You are the first.') }, { below: 260, text: HOT }, { below: 62, text: b('Энэ бол нарны аймгийн хамгийн хүйтэн агаар. Хасах 224 хэм хүртэл хүйтэрдэг.', 'This is the coldest atmosphere in the Solar System, down to −224 °C.') }, { below: 32, text: HATCH }],
     },
     neptune: {
         R: 24622, v0: 24, top: 1000, end: 28, tex: 'neptune.jpg',
         air: { peak: 105, H: 20, g: 75, thick: 1, plasma: '#b8a0ff', layers: [{ top: 1000, name: b('Термосфер', 'Thermosphere') }, { top: 600, name: b('Стратосфер', 'Stratosphere') }, { top: 50, name: b('Тропосфер', 'Troposphere') }] },
         time: b('Вояжер-2 арван хоёр жил ниссэн', 'Voyager 2 flew for twelve years'),
         cruise: b('Далай ван руу нисэж байна. Нарны гэрэл энд хүртэл 4 цаг явдаг.', 'Flying to Neptune. Sunlight needs four hours to get here.'),
-        near: b('Хамгийн алслагдсан гариг. Нарыг нэг тойроход 165 жил зарцуулна.', 'The most distant planet. One trip around the Sun takes 165 years.'),
-        texts: [{ below: 980, text: b('Энд хүний хийсэн ямар ч аппарат орж үзээгүй. Чи анхных нь.', 'No machine from Earth has ever entered here. You are the first.') }, { below: 200, text: HOT }, { below: 60, text: b('Хурд саарлаа. Харин салхи цагт 2000 км хурдтай үлээж байна.', 'You have slowed down, but the wind here blows at 2,000 km/h.') }, { below: 30, text: HATCH }],
+        near: b('Энэ бол хамгийн хол гариг. Нарыг нэг тойроход нь 165 жил болдог.', 'The most distant planet. One trip around the Sun takes 165 years.'),
+        texts: [{ below: 980, text: b('Хүний хийсэн ямар ч аппарат энд орж үзээгүй. Чи анхных нь.', 'No machine from Earth has ever entered here. You are the first.') }, { below: 200, text: HOT }, { below: 60, text: b('Хурд чинь саарлаа. Гэхдээ энд салхи цагт 2000 км хурдтай үлээж байна.', 'You have slowed down, but the wind here blows at 2,000 km/h.') }, { below: 30, text: HATCH }],
     },
 };
 
@@ -134,18 +134,18 @@ export interface Deep { points: DeepPoint[]; texts: { at: number; text: Bi }[]; 
 export const DEEP_S = 34;
 
 const gas = (r: 'j' | 's'): Deep['texts'] => [
-    { at: 0, text: b('Цааш нь ямар ч аппарат очоогүй. Одоо загвар, тооцоогоор л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
-    { at: 0.24, text: b('1000 км. Устөрөгч ингэж шахагдаад шингэн шиг болно. Гэхдээ ямар ч гадаргуу байхгүй.', '1,000 km down. The hydrogen is squeezed until it behaves like a liquid. There is no surface to splash into.') },
+    { at: 0, text: b('Үүнээс цааш ямар ч аппарат очиж үзээгүй. Одооноос эрдэмтдийн тооцоо, загвараар л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
+    { at: 0.24, text: b('Чи 1000 км гүнд ирлээ. Устөрөгч маш их шахагдаад шингэн шиг болсон. Гэхдээ энд ямар ч гадаргуу байхгүй.', '1,000 km down. The hydrogen is squeezed until it behaves like a liquid. There is no surface to splash into.') },
     { at: 0.44, text: b('Энд гели дусал болж, гүн рүү бороо шиг унадаг байж магадгүй.', 'Here helium may condense into drops and fall like rain.') },
-    { at: 0.6, text: b('Устөрөгч металл болж хувирлаа! Цахилгаан дамжуулж, гаригийн соронзон орныг үүсгэдэг.', 'The hydrogen has turned into metal! It conducts electricity and creates the planet’s magnetic field.') },
-    { at: 0.86, text: r === 'j' ? b('Цөмд ойртлоо. Хатуу бөмбөлөг биш, бүдгэрч тархсан байж магадгүйг Юнона илрүүлсэн.', 'You are near the core. Juno found that it may be fuzzy and spread out, not a solid ball.') : b('Цөмд ойртлоо. Чулуу, мөс, металл холилдсон, бүдэг хилтэй байж магадгүй.', 'You are near the core. It may be a blurry mix of rock, ice and metal.') },
+    { at: 0.6, text: b('Устөрөгч металл болж хувирлаа! Энэ металл цахилгаан дамжуулдаг бөгөөд гаригийн соронзон орныг үүсгэдэг.', 'The hydrogen has turned into metal! It conducts electricity and creates the planet’s magnetic field.') },
+    { at: 0.86, text: r === 'j' ? b('Чи цөмд нь ойртлоо. Цөм нь хатуу бөмбөлөг биш, бүдгэрч тархсан байж магадгүйг Юнона хөлөг илрүүлсэн.', 'You are near the core. Juno found that it may be fuzzy and spread out, not a solid ball.') : b('Чи цөмд нь ойртлоо. Энд чулуу, мөс, металл холилдсон байж магадгүй.', 'You are near the core. It may be a blurry mix of rock, ice and metal.') },
 ];
 const ice: Deep['texts'] = [
-    { at: 0, text: b('Цааш нь ямар ч аппарат очоогүй. Одоо загвар, тооцоогоор л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
-    { at: 0.24, text: b('Хий өтгөрсөөр, халуун өтгөн шингэн болж байна.', 'The gas thickens into a hot, dense fluid.') },
-    { at: 0.43, text: b('Ус, аммиак, метаны халуун далай. Энд алмаазан бороо ордог байж магадгүй!', 'A hot ocean of water, ammonia and methane. It may rain diamonds here!') },
-    { at: 0.64, text: b('Даралт метанаас нүүрстөрөгчийг салгаж, алмааз болгон шахна. Алмаазууд цөм рүү живсээр.', 'Pressure tears carbon out of methane and squeezes it into diamonds. They keep sinking toward the core.') },
-    { at: 0.86, text: b('Дэлхий шиг том чулуурхаг цөмд ойртлоо.', 'You are near a rocky core about the size of Earth.') },
+    { at: 0, text: b('Үүнээс цааш ямар ч аппарат очиж үзээгүй. Одооноос эрдэмтдийн тооцоо, загвараар л аялна.', 'No probe has gone deeper. From here we travel by calculation only.') },
+    { at: 0.24, text: b('Хий улам өтгөрсөөр, халуун өтгөн шингэн болж байна.', 'The gas thickens into a hot, dense fluid.') },
+    { at: 0.43, text: b('Чи ус, аммиак, метаны халуун далайд ирлээ. Энд алмаазан бороо ордог байж магадгүй!', 'A hot ocean of water, ammonia and methane. It may rain diamonds here!') },
+    { at: 0.64, text: b('Маш их даралт метанаас нүүрстөрөгчийг салгаж, алмааз болгож байна. Алмаазууд гаригийн төв рүү живсээр.', 'Pressure tears carbon out of methane and squeezes it into diamonds. They keep sinking toward the core.') },
+    { at: 0.86, text: b('Чи Дэлхийн хэмжээтэй чулуурхаг цөмд нь ойртлоо.', 'You are near a rocky core about the size of Earth.') },
 ];
 export const DEEP: Record<string, Deep> = {
     jupiter: { glow: ['#ff5a1e', '#fff1c8'], texts: gas('j'), points: [{ km: 140, bar: 22, c: 147 }, { km: 1000, bar: 5e3, c: 1700 }, { km: 14000, bar: 2e6, c: 6500 }, { km: 60000, bar: 4e7, c: 18000 }] },

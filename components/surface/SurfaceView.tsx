@@ -5,7 +5,7 @@ import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { frameBounds } from '@/lib/quality';
 import { ACESFilmicToneMapping, AgXToneMapping, PCFSoftShadowMap, SRGBColorSpace } from 'three';
-import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, FastForward, Moon, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Sun, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowBigDown, ArrowBigUp, ChevronDown, ChevronUp, Cloud, CloudFog, CloudHail, CloudLightning, CloudRain, Droplets, FastForward, Flame, Gem, Moon, MoveUp, Rocket, RotateCcw, ShieldCheck, ShieldOff, Snowflake, Sun, ThermometerSnowflake, Volume2, VolumeX, Wind, X } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { EXPERIENCE, fallMoment, FALL_END, makeFall } from '@/lib/experience';
 import { JUMP_SPEED, SURFACES } from '@/lib/surface';
@@ -23,7 +23,8 @@ import { clarity, figureAt, localSky, sunAlt } from '@/lib/localSky';
 import { FIGURES } from '@/lib/mongolSky';
 import { azEl } from '@/lib/surface';
 import { PANEL_H, PANEL_W, sheet, Story } from '@/components/sky/Story';
-import { focusRing } from '@/components/ui/SiteNav';
+import { Brand, focusRing } from '@/components/ui/SiteNav';
+import { firstWeather, Weather, WEATHER } from '@/lib/weather';
 import type { LandingStart } from '@/lib/store';
 
 const DAY_MS = 86_400_000, UB = 8 * 3_600_000, HOURS = 14;
@@ -38,6 +39,8 @@ const KEYS: Record<string, [('forward' | 'strafe'), number]> = {
     KeyW: ['forward', 1], ArrowUp: ['forward', 1], KeyS: ['forward', -1], ArrowDown: ['forward', -1],
     KeyA: ['strafe', -1], ArrowLeft: ['strafe', -1], KeyD: ['strafe', 1], ArrowRight: ['strafe', 1],
 };
+
+const ICON: Record<Weather['icon'], typeof Sun> = { sun: Sun, rain: CloudRain, snow: Snowflake, fog: CloudFog, bolt: CloudLightning, wind: Wind, hot: Flame, cold: ThermometerSnowflake, hail: CloudHail, gem: Gem, drop: Droplets, cloud: Cloud, fall: ArrowBigDown };
 
 /** Full-screen first-person view from the ground (or cloud tops) of a world */
 export default function SurfaceView({ id, withTrip, start }: { id: string; withTrip: boolean; /** a link can open at night, on a legend, or deep below the clouds */ start?: LandingStart }) {
@@ -65,6 +68,9 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
     // night, the hour of the night, and the legend being read
     const [eve] = useState(tonight), clear = clarity(id) > 0;
     const [night, setNight] = useState(!!start?.night), [hour, setHour] = useState(id === 'earth' ? eve.hour : 7), [figure, setFigure] = useState<string | null>(null), [only, setOnly] = useState(false);
+    // the weather, and whether its card is open
+    const kinds = WEATHER[id] ?? [], [wx, setWx] = useState<string | null>(() => firstWeather(id)), [info, setInfo] = useState(id === 'venus');
+    const sky0 = kinds.find(w => w.id === wx) ?? null, fx = (rock ? sky0?.fx ?? null : wx === 'fall' ? null : sky0?.fx ?? null);
     const labels = useRef<HTMLDivElement | null>(null), nightAt = useRef(0);
     const [hatch, setHatch] = useState(false);
     const cockpit = useRef<CockpitHandle>(null);
@@ -121,18 +127,31 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
     /* ---- Day and night ---- */
     const hereAim = { az: site.view.az, alt: site.view.pitch };
     const lookUp = (h: number) => {
-        if (!clear) { ctl.aim = { az: site.view.az, alt: 10 }; return; }
+        if (!clear) { ctl.aim = { az: site.view.az, alt: id === 'saturn' ? 22 : 10 }; return; }
+        if (id !== 'earth') { ctl.aim = { az: site.view.az, alt: 24, fov: 70 }; return; }
         const m = localSky(id, h, eve.evening), best = ['maral', 'burkhan', 'michid', 'gadas'].map(f => figureAt(f, m)).filter(p => p.alt > 14)[0];
         ctl.aim = best ? { az: best.az, alt: Math.min(36, Math.max(13, best.alt * 0.62)), fov: 70 } : { az: site.view.az, alt: 24, fov: 70 };
     };
     const turnTo = (v: boolean, aim?: { az: number; alt: number; fov?: number }) => {
         setFigure(null); setOnly(false); setBare(false);
         const then = () => { if (aim) ctl.aim = aim; else if (v) lookUp(hour); else ctl.aim = hereAim; };
+        if (v) { setInfo(false); if (WEATHER[id]?.some(w => w.fx)) setWx(firstWeather(id)); }
         if (v === night) { then(); return; }
         nightAt.current = clock.current;
         if (rock) { setNight(v); then(); return; }
         setBlack(true);                                        // above the clouds: start again, hovering or falling
         setTimeout(() => { setNight(v); setLanded(false); setOver(null); fallText.current = null; setRun(n => n + 1); then(); }, 480);
+    };
+    /** choose the weather */
+    const choose = (w: Weather) => {
+        setFigure(null); setOnly(false); setBare(false);
+        if (typeof w.go === 'object') { go('deep', w.go.deep); return; }
+        setInfo(w.id !== 'fall'); const was = wx; setWx(w.id); nightAt.current = clock.current;
+        if (w.go) { const v = w.go === 'night'; if (v !== night) setNight(v); ctl.aim = v ? { az: site.view.az, alt: 12 } : hereAim; return; }
+        const look = () => { if (w.aim) ctl.aim = w.aim; else if (rock && !ctl.forward) ctl.aim = { az: site.view.az, alt: 5 }; };
+        // between falling and hovering the scene starts again
+        if (!rock && (night || was === 'fall' || w.id === 'fall')) { setBlack(true); setTimeout(() => { setNight(false); setLanded(false); setOver(null); fallText.current = null; setRun(n => n + 1); look(); }, 480); return; }
+        setNight(false); look();
     };
     const pick = (f: string) => {
         const F = FIGURES.find(x => x.id === f)!, earth = id === 'earth', at = (h: number) => figureAt(f, localSky(id, h, eve.evening)).alt, dark = (h: number) => !earth || sunAlt(h, eve.evening) < -10;
@@ -179,6 +198,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         return () => { window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); sound.current?.close(); sound.current = null; };
     }, [exp]);
     useEffect(() => { sound.current?.setSuit(helmet); }, [helmet]);
+    useEffect(() => { if (landed && stage === 'place') sound.current?.weather(night ? null : fx?.sound ?? null); }, [landed, stage, night, fx]);
+    const onFlash = useCallback(() => sound.current?.thunder(), []);
 
     // One slow loop drives breathing, the messages and what your body goes through
     useEffect(() => {
@@ -192,7 +213,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
             const list = bare && exp.bare ? exp.bare.moments : exp.suit;
             let text = list[0].text[lang];
             for (const m of list) if (time >= m.t) text = m.text[lang];
-            if (night) text = time - nightAt.current < 15 ? nightText(id)[lang] : '';
+            if (infoRef.current) text = '';
+            else if (night) text = time - nightAt.current < 15 ? nightText(id)[lang] : '';
             else if (!bare && !rock && time > 14) text = fallText.current ?? '';
             setCaption(text);
             if (now > jumpUntil.current) setJumped(null);
@@ -219,6 +241,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         return () => cancelAnimationFrame(raf);
     }, [landed, bare, over, run, lang, exp, rock, night, id]);
 
+    const infoRef = useRef(info); infoRef.current = info;
     const again = () => {
         if (stage === 'deep') { go('place'); return; }
         setBlack(true);
@@ -272,6 +295,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
         [t('sfWeight', lang), 50 * g < 0.95 ? `${Math.round(50000 * g)} ${lang === 'mn' ? 'грамм мэт' : 'grams'}` : `${50 * g < 10 ? (50 * g).toFixed(1) : Math.round(50 * g)} ${lang === 'mn' ? 'кг мэт' : 'kg'}`],
         [t('sfSun', lang), !site.sun.visible ? t('sfHidden', lang) : site.au === 1 ? t('sfSame', lang) : `× ${num(sunSize)}`],
     ];
+    const card = info && sky0 && landed && stage === 'place' && !over && !bare && !figure && !only;
     const core = DEEP[id] && deepAt(DEEP[id], 1);
     const coreText = !core ? '' : lang === 'mn'
         ? `Энд ойролцоогоор ${Math.round(core.c / 1000)} мянган °C халуун, даралт нь Дэлхийн агаарынхаас ${Math.round(core.bar / 1e6)} сая дахин их. Чамаас юу ч үлдэхгүй ч чи хаана ч “газардаагүй”. Хий аажмаар шингэн, шингэн нь аажмаар цөм болдог.`
@@ -302,7 +326,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                     <PerformanceMonitor bounds={frameBounds} onDecline={() => setSharp(s => Math.max(0.8, s - 0.2))} />
                     {stage === 'trip' ? <Journey key={run} site={site} ctl={ctl} />
                         : stage === 'deep' ? <DeepDive key={run} site={site} ctl={ctl} from={deepFrom} />
-                        : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} night={night} sky={sky} />}
+                        : <SurfaceScene key={run} site={site} ctl={ctl} instant={instant} showCraft={landed} night={night} sky={sky} fx={night ? null : fx} onFlash={onFlash} />}
                 </Canvas>
             </div>
             <div ref={labels} className={`absolute inset-0 overflow-hidden pointer-events-none transition-opacity duration-700 ${night && landed ? '' : 'opacity-0'}`} />
@@ -333,7 +357,7 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                         <h2 className="font-title text-[34px] leading-tight font-light text-white text-balance">{over === 'bare' ? exp.bare!.title[lang] : t(over === 'core' ? 'jyCoreTitle' : 'sfFallTitle', lang)}</h2>
                         <p className="mt-4 text-base leading-relaxed text-white/85">
                             {over === 'bare' ? exp.bare!.end[lang] : over === 'core' ? coreText : lang === 'mn'
-                                ? `Чи ${FALL_END} барын даралтад хүрлээ. Энэ нь усанд ${(FALL_END - 1) * 10} метр шумбасантай адил. Бархасбадьд унасан Галилео датчик ч ойролцоогоор ийм даралтад чимээгүй болсон. Доор нь газар байхгүй, хий улам шахагдаж шингэн болно.`
+                                ? `Чи ${FALL_END} барын даралттай гүнд хүрлээ. Энэ нь усанд ${(FALL_END - 1) * 10} метр шумбасантай адил. Бархасбадьд унасан Галилео датчик ч ойролцоогоор ийм даралтад чимээгүй болсон. Доор нь газар байхгүй, хий улам шахагдаж шингэн болно.`
                                 : `You reached ${FALL_END} bar, like diving ${(FALL_END - 1) * 10} metres under water. The Galileo probe went silent in Jupiter at about this pressure. There is still no ground below. The gas is simply squeezed until it becomes a liquid.`}
                         </p>
                         <p className="mt-3 text-xs text-white/55">{t(over === 'core' ? 'jyModel' : 'sfSim', lang)}</p>
@@ -350,7 +374,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
             <div className={`absolute inset-0 z-20 bg-black pointer-events-none transition-opacity duration-500 ${black ? 'opacity-100' : 'opacity-0'}`} />
 
             <div className={`absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6 transition-[padding] duration-500 ${figure || only ? 'md:pr-[464px]' : ''}`}>
-                <div className="flex justify-between items-start gap-3">
+                <div className={`flex items-center gap-2.5 max-md:mb-3 md:absolute md:top-8 md:left-1/2 md:-translate-x-1/2 ${figure || only ? 'md:!left-[calc(50%-220px)]' : ''}`} style={{ textShadow: '0 0 14px rgba(0,0,0,.8)' }}><Brand small /></div>
+                <div className={`flex justify-between items-start gap-3 ${card ? '' : 'max-md:mb-auto'}`}>
                     <div className="min-w-0 max-w-[21rem] rounded-2xl bg-black/75 border border-white/10 p-4 pointer-events-auto">
                         <button className="w-full flex items-start justify-between gap-3 text-left" onClick={() => setOpen(o => !o)} aria-expanded={open}>
                             <span>
@@ -387,8 +412,8 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                                 <Rocket className="w-4 h-4" /> {t('sfTakeOff', lang)}
                             </button>
                         </div>
-                        {!rock && (landed || stage === 'deep') && !over && !night && (
-                            <dl className="absolute right-4 top-32 md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
+                        {!rock && (stage === 'deep' || (landed && wx === 'fall')) && !over && !night && (
+                            <dl className="absolute right-4 top-[12.5rem] md:right-6 md:top-[5.25rem] rounded-2xl bg-black/75 border border-white/10 px-4 py-3 text-[14px] space-y-1 w-52 tabular-nums">
                                 {([['sfDepth', dRef], ['sfSpeed', vRef], ['sfPressure', pRef], ['sfTemp', tRef]] as const).filter(([k]) => stage !== 'deep' || k !== 'sfSpeed').map(([k, r]) => (
                                     <div key={k} className="flex justify-between gap-3"><dt className="text-white/60">{t(k, lang)}</dt><dd ref={r} className="text-white " /></div>
                                 ))}
@@ -397,6 +422,18 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                         )}
                     </div>
                 </div>
+
+                {card && sky0 && (
+                    <section key={sky0.id} className={`ui-in pointer-events-auto md:absolute md:right-6 md:top-[5.25rem] md:w-[21rem] max-md:mt-3 max-md:mb-auto rounded-2xl bg-black/75 backdrop-blur-md border border-white/10 p-4 md:p-5`} aria-live="polite">
+                        <div className="flex items-start justify-between gap-3">
+                            <h2 className="font-title font-light text-[20px] md:text-[24px] leading-tight text-[var(--accent)]">{sky0.name[lang]}</h2>
+                            <button onClick={() => setInfo(false)} aria-label={t('close', lang)} className={`-mr-2 -mt-2 w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 ${focusRing}`}><X className="w-4 h-4" /></button>
+                        </div>
+                        {sky0.rows.length > 0 && <dl className="mt-2 md:mt-3 space-y-1 text-[14px]">{sky0.rows.map(([k, v]) => <div key={k.en} className="flex justify-between gap-4"><dt className="text-white/60">{k[lang]}</dt><dd className="text-white text-right tabular-nums">{v[lang]}</dd></div>)}</dl>}
+                        <p className="mt-3 text-[14px] md:text-[15px] leading-relaxed text-white/90">{sky0.text[lang]}</p>
+                        {sky0.source && <a href={sky0.url} target="_blank" rel="noreferrer" className={`mt-3 inline-block text-[13px] text-white/60 hover:text-white underline underline-offset-4 decoration-white/25 ${focusRing}`}>{sky0.source}</a>}
+                    </section>
+                )}
 
                 <div className={`flex flex-col items-center gap-3 ${figure || only ? 'max-md:hidden' : ''}`}>
                     {stage === 'trip' ? (
@@ -414,14 +451,14 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                         </p>
                     ) : (
                         <>
-                            {bare && !over && <p className="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold tabular-nums">{t('sfNoSuit', lang)} · <span ref={barRef}>0.0</span> {lang === 'mn' ? 'с' : 's'}</p>}
+                            {bare && !over && <p className="px-3 py-1 rounded-full bg-red-600 text-white text-xs font-bold tabular-nums">{t('sfNoSuit', lang)}, <span ref={barRef}>0.0</span> {lang === 'mn' ? 'с' : 's'}</p>}
                             <p role="status" className={`max-w-xl px-5 py-2.5 rounded-3xl bg-black/75 text-white text-[15px] leading-snug text-center ${caption || flying || jumped !== null ? '' : 'invisible'}`}>
                                 {flying ? (lang === 'mn' ? `Чи ${num(jumpOf(site).h)} метр хүртэл хөөрнө. ${spell(jumpOf(site).sec).mn} үргэлжлэх тул × ${flying} хурдасгаж үзүүлж байна.` : `You rise to ${num(jumpOf(site).h)} metres. It takes ${spell(jumpOf(site).sec).en}, so it is shown × ${flying} faster.`)
                                     : jumped !== null
-                                    ? `${t('sfJumped', lang)} ${jumped < 10 ? jumped.toFixed(2) : Math.round(jumped)} ${lang === 'mn' ? 'м' : 'm'} · ${NAMES.earth[lang]}: ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
+                                    ? `${t('sfJumped', lang)} ${jumped < 10 ? jumped.toFixed(2) : Math.round(jumped)} ${lang === 'mn' ? 'м. Дэлхий дээр бол' : 'm. On Earth it would be'} ${((JUMP_SPEED ** 2) / (2 * 9.81)).toFixed(2)} ${lang === 'mn' ? 'м' : 'm'}`
                                     : caption || '\u00a0'}
                             </p>
-                            {night && clear && !figure && (
+                            {night && id === 'earth' && !figure && (
                                 <div className="pointer-events-auto flex flex-col md:flex-row md:items-center gap-x-8 gap-y-1 max-w-full rounded-[1.75rem] bg-black/55 backdrop-blur-xl border border-white/10 px-6 py-2">
                                     <nav className="flex gap-5 overflow-x-auto no-bar" aria-label={t('mnSky', lang)}>{FIGURES.map(f => <button key={f.id} onClick={() => pick(f.id)} className={`h-10 shrink-0 text-[15px] text-[#ffe3b8] hover:text-white transition-colors ${focusRing}`}>{f.name[lang]}</button>)}</nav>
                                     <label className="flex items-center gap-3 h-9 text-[14px] text-white/75 tabular-nums">
@@ -429,6 +466,12 @@ export default function SurfaceView({ id, withTrip, start }: { id: string; withT
                                         <input type="range" min={id === 'earth' ? 0 : 1} max={id === 'earth' ? HOURS : 13} step={1 / 12} value={hour} onChange={e => setHour(Number(e.target.value))} aria-label={t('nightHour', lang)} className="flex-1 md:w-44 accent-[#f3c98a]" />
                                         {id !== 'earth' && t('dawn', lang)}
                                     </label>
+                                </div>
+                            )}
+                            {kinds.length > 0 && (
+                                <div role="group" aria-label={t('weather', lang)} className="pointer-events-auto max-w-full flex gap-1.5 overflow-x-auto no-bar p-1 rounded-full bg-black/65 border border-white/20">
+                                    {kinds.map(w => { const I = ICON[w.icon], on = w.go === 'night' ? night : w.go === 'day' ? !night : !night && wx === w.id; return (
+                                        <button key={w.id} aria-pressed={on} onClick={e => { choose(w); e.currentTarget.blur(); }} className={`h-10 shrink-0 px-4 rounded-full flex items-center gap-2 text-[15px] transition-colors duration-300 ${focusRing} ${on ? 'bg-white text-black' : 'text-white/85 hover:text-white hover:bg-white/10'}`}><I className="w-4 h-4" />{w.name[lang]}</button>); })}
                                 </div>
                             )}
                             <div className="flex flex-wrap justify-center gap-2">

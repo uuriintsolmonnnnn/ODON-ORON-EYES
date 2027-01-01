@@ -7,6 +7,7 @@ import {
     PerspectiveCamera, SRGBColorSpace, Vector3,
 } from 'three';
 import { createStarMaterial } from '@/lib/shaders';
+import { useAppStore } from '@/lib/store';
 import { starTint, useStars } from '@/lib/stars';
 
 const D2R = Math.PI / 180;
@@ -124,7 +125,8 @@ export function SkyBox() {
                     // crush the faint noise floor, keep the Milky Way band and bright stars
                     // (by luminance: raising each channel separately turned the haze a harsh blue)
                     float l = dot(col, vec3(0.3, 0.59, 0.11));
-                    col = mix(vec3(l), col, 0.42) * vec3(1.06, 1.0, 0.95) * pow(l, 0.95) * brightness * 0.95;
+                    // colour comes from brightness alone: the photo's own colour is stored in coarse blocks that showed up as green specks
+                    col = l * mix(vec3(0.86, 0.94, 1.1), vec3(1.1, 1.0, 0.88), smoothstep(0.05, 0.45, l)) * pow(l, 0.95) * brightness * 0.95;
                     gl_FragColor = vec4(col, 1.0);
                     #include <colorspace_fragment>
                 }
@@ -140,7 +142,7 @@ export function SkyBox() {
         // A zoomed-in (telescope-like) view magnifies the photo; fade it so it doesn't turn to mush
         const fov = (camera as PerspectiveCamera).fov;
         const k = Math.min(1, Math.max(0, (fov - 5) / 30));
-        material.uniforms.brightness.value = 0.5 * k * k * (3 - 2 * k); // smoothstep: off in telescope views
+        material.uniforms.brightness.value = (useAppStore.getState().intro ? 0.26 : 0.5) * k * k * (3 - 2 * k); // smoothstep: off in telescope views
     });
 
     return (

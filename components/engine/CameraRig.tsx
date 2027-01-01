@@ -8,15 +8,20 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '@/lib/store';
 import { SOLAR_SYSTEM_DATA } from '@/lib/data';
 import { getPositions } from '@/lib/ephemeris';
-import { WORLDS } from '@/lib/worlds';
-import { KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
+import { hasOrbit } from '@/lib/orbit';
+import { homeView, toMap } from '@/lib/globe';
+import { daysToDate, KM_TO_UNITS, gmstDeg } from '@/lib/kepler';
 
 /** Where the camera is, seen from the centre of the chosen body, in its radii */
 export const viewFrom = new Vector3(0, 0, 4);
+/** on the way to a body; `near`: it is in the middle of the picture and growing */
+export const flying = { now: false, near: false };
 const UP = new Vector3(0, 1, 0);
 export const DEFAULT_FOV = 45;
 export const OVERVIEW_DISTANCE = 420;      // scene units (~4.2 AU): inner solar system
 export const OVERVIEW_DIR = new Vector3(0, 0.55, 0.835).normalize();
+
+const WORLDSET = new Set(['earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']);
 
 interface Flight {
     id: string;
@@ -138,20 +143,21 @@ export function CameraRig() {
         } else {
             const rings = body.ring ? 2.05 : body.rings ? 1.7 : 1;
             const portrait = state0.width < state0.height ? 1.3 : 1;
-            // planets with moons: stop almost where the close view will stand, so the planet grows once and doesn't shrink again
-            const close = id !== 'moon' && WORLDS[id] ? WORLDS[id].view * 0.44 * 0.8 * (portrait > 1 ? 1.15 : 1) : 0;
-            d1 = body.radius * Math.max(4.2 * rings * portrait, close);
+            d1 = body.radius * 4.2 * rings * portrait;
             endDir = sceneOpts?.surface && id === 'earth'
                 ? earthSurfaceDirection(sceneOpts.surface.lat, sceneOpts.surface.lon, time)
                 : litDirection(target, 0.3);
+            // planets with moons: go straight to where the close view stands, so that it can take over unnoticed
+            if (!sceneOpts?.surface && hasOrbit(id) && id !== 'moon' && WORLDSET.has(id)) { const h = homeView(id, daysToDate(time), state0.width < 768); d1 = body.radius * h.length(); endDir = toMap(h).normalize(); }
         }
 
         const L0 = Math.log(d0), L1 = Math.log(d1);
         const travel = from.distanceTo(target);
         // Pull back mid-flight so both start and destination fit in view
         const bump = Math.max(0, Math.log(Math.max(travel * 0.9, 1e-9)) - Math.max(L0, L1));
-        const duration = instantCamera ? 1e-4 : Math.min(6.5, Math.max(2.4, 2.4 + 0.25 * Math.abs(L1 - L0) + 0.5 * bump));
+        const duration = instantCamera ? 1e-4 : Math.min(2.5, 1.7 + 0.04 * Math.abs(L1 - L0) + 0.12 * bump);
 
+        flying.now = true; flying.near = false;
         flight.current = { id, from, fromDir, endDir, L0, L1, bump, t: 0, duration };
         followId.current = id;
         ctl.enabled = false;
@@ -212,11 +218,11 @@ export function CameraRig() {
         }
 
         if (f) {
-            f.t += Math.min(delta, 0.1) / f.duration;
+            f.t += Math.min(delta, 0.05) / f.duration;         // a slow frame must not become a jump
             const k = Math.min(f.t, 1);
             if ((1 - k) * f.duration < 0.55) actions.fadeOut(); // only does something while landing
             // First turn and glide to the planet, so that it is in the middle of the picture; then come closer and closer
-            const far = f.bump > 0.01, e = easeInOut(k), go = far ? soft(k / 0.5) : arrive(k);
+            const far = f.bump > 0.01, e = easeInOut(k), go = soft(k / 0.46);
             const tp = f.from.clone().lerp(target, go);
             const top = Math.max(f.L0, f.L1) + f.bump, rise = soft(k / 0.42);
             const dist = Math.exp(far ? f.L0 + (top - f.L0) * rise + (f.L1 - top) * arrive((k - 0.26) / 0.74) : f.L0 + (f.L1 - f.L0) * arrive(k));
@@ -227,13 +233,14 @@ export function CameraRig() {
             ctl.target.copy(tp);
             camera.position.copy(tp).addScaledVector(dir, dist);
             camera.lookAt(tp);
+            viewFrom.copy(camera.position).sub(target).divideScalar(body.radius);
+            if (k > 0.46 && !flying.near) { flying.near = true; if (useAppStore.getState().selectedObject === id && useAppStore.getState().cameraMode === 'FOCUS') actions.arrive(); }
             if (k >= 1) {
+                flying.now = false;
                 flight.current = null;
                 ctl.enabled = true;
                 const phase = useAppStore.getState().landing?.phase;
                 if (phase && phase !== 'surface') actions.touchDown();
-                viewFrom.copy(camera.position).sub(target).divideScalar(body.radius);
-                if (useAppStore.getState().selectedObject === id && useAppStore.getState().cameraMode === 'FOCUS') actions.arrive();
             }
         } else {
             // Lock onto the target as it moves
@@ -248,6 +255,7 @@ export function CameraRig() {
                 camera.position.copy(target).addScaledVector(off.normalize(), d);
             }
         }
+        if (!f) viewFrom.copy(camera.position).sub(target).divideScalar(body.radius);
         lastTarget.current.copy(target);
         ctl.minDistance = body.radius * (id === 'sun' ? 1.6 : 1.04);
 

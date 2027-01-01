@@ -16,7 +16,7 @@ export const HOME = { lat: 50.6, lon: 100.3 };
 /** where the visitor stands on each world */
 const LAT: Record<string, number> = { mercury: 31, moon: 13, mars: 18, jupiter: 7, saturn: 24, uranus: 24, neptune: 30 };
 /** how clearly the stars show: thick clouds and haze hide them completely */
-export const CLARITY: Record<string, number> = { venus: 0, titan: 0, mars: 0.9, earth: 0.95, jupiter: 0.85, saturn: 0.85, uranus: 0.8, neptune: 0.85 };
+export const CLARITY: Record<string, number> = { venus: 0, titan: 0, mars: 0.9, earth: 0.95, jupiter: 0, saturn: 0, uranus: 0, neptune: 0 };
 export const clarity = (id: string) => CLARITY[id] ?? 1;
 
 /** scene (ecliptic) → equatorial */

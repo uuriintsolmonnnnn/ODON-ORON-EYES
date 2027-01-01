@@ -61,7 +61,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Өдөр 430 °C, шөнө −180 °C', en: '430 °C by day, −180 °C at night' },
         air: { mn: 'Бараг байхгүй', en: 'Almost none' },
         fact: {
-            mn: 'Агаар бараг байхгүй учраас өдөр ч тэнгэр нь хар. Нар эндээс Дэлхийгээс харагддагаас дунджаар 2.6 дахин өргөн харагдана.',
+            mn: 'Агаар бараг байхгүй учраас өдөр ч тэнгэр нь хар байдаг. Эндээс нар Дэлхийгээс харагддагаас дунджаар 2.6 дахин өргөн харагдана.',
             en: 'With almost no air, the sky is black even at noon. The Sun looks about 2.6 times wider than it does from Earth.',
         },
         look: { mn: 'Том нарыг хараарай', en: 'Look at the huge Sun' },
@@ -75,7 +75,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Ойролцоогоор 465 °C', en: 'About 465 °C' },
         air: { mn: 'Дэлхийнхээс 92 дахин их даралттай', en: '92 times Earth’s pressure' },
         fact: {
-            mn: 'Хар тугалга хайлмаар халуун. 1982 онд Венера-13 аппарат энд бууж, 127 минут ажиллаад зогссон.',
+            mn: 'Энд хар тугалга хайлмаар халуун. 1982 онд Венера-13 аппарат энд бууж, 127 минут ажиллаад зогссон.',
             en: 'Hot enough to melt lead. The Venera 13 probe landed here in 1982 and survived for 127 minutes.',
         },
         look: { mn: 'Зузаан үүлний цаана нар харагдахгүй', en: 'The Sun is lost behind thick clouds' },
@@ -89,7 +89,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Дэлхийн дундаж 15 °C', en: '15 °C on average worldwide' },
         air: { mn: 'Амьсгалж болох ганц гариг', en: 'The only air you can breathe' },
         fact: {
-            mn: 'Буцаад гэртээ! Хөвсгөл бол Монголын хамгийн гүн нуур, ундны усны хамгийн том нөөц. Эргээр нь сибирийн тайгын шинэсэн ой эхэлдэг.',
+            mn: 'Чи гэртээ буцаад ирлээ! Хөвсгөл бол Монголын хамгийн гүн нуур бөгөөд ундны усны хамгийн том нөөц. Эргээс нь сибирийн тайгын шинэсэн ой эхэлдэг.',
             en: 'Home again! Khuvsgul is Mongolia’s deepest lake and its largest store of drinking water. The larch forest of the Siberian taiga begins on its shores.',
         },
         look: { mn: 'Ой, нуур, монгол гэр', en: 'Forest, lake and a Mongolian ger' },
@@ -103,7 +103,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Өдөр 120 °C, шөнө −130 °C', en: '120 °C by day, −130 °C at night' },
         air: { mn: 'Байхгүй', en: 'None' },
         fact: {
-            mn: 'Энд нэг үсрээд Дэлхийнхээс 6 дахин өндөрт хүрнэ. 1976 онд Луна-24 эндээс хөрсний дээж авчирсан.',
+            mn: 'Энд үсрэхэд Дэлхий дээрхээс 6 дахин өндөрт хүрнэ. 1976 онд Луна-24 аппарат эндээс хөрсний дээж авчирсан.',
             en: 'One jump here takes you 6 times higher than on Earth. Luna 24 brought soil home from here in 1976.',
         },
         look: { mn: 'Тэнгэрт Дэлхий харагдана', en: 'Earth is up in the sky' },
@@ -117,7 +117,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Дунджаар −65 °C', en: '−65 °C on average' },
         air: { mn: 'Маш сийрэг, нүүрсхүчлийн хий', en: 'Very thin carbon dioxide' },
         fact: {
-            mn: 'Эрт цагт энд нуур байсан. 2021 онд Персеверанс роувер бууж, эртний амьдралын ул мөр хайж байна. Нар орчмын тэнгэр цэнхэртдэг.',
+            mn: 'Эрт цагт энд нуур байсан. Персеверанс роувер 2021 онд энд бууж, эртний амьдралын ул мөр хайж байгаа. Нарны ойролцоох тэнгэр нь цэнхэртэж харагддаг.',
             en: 'There was once a lake here. The Perseverance rover landed in 2021 to look for signs of ancient life. The sky turns blue around the low Sun.',
         },
         look: { mn: 'Нарны эргэн тойрны цэнхэр туяаг хараарай', en: 'See the blue glow around the Sun' },
@@ -141,11 +141,11 @@ export const SURFACES: Record<string, SurfaceSite> = {
     },
     saturn: {
         id: 'saturn', kind: 'clouds', au: 9.537, gravity: 10.44,
-        place: { mn: 'Цагирганы доорх үүлс', en: 'Cloud tops under the rings' },
+        place: { mn: 'Цагиргийн доорх үүлс', en: 'Cloud tops under the rings' },
         temp: { mn: 'Ойролцоогоор −139 °C', en: 'About −139 °C' },
         air: { mn: 'Устөрөгч ба гели', en: 'Hydrogen and helium' },
         fact: {
-            mn: 'Хатуу гадаргуу байхгүй. Цагираг нь ихэвчлэн мөснөөс тогтдог бөгөөд эндээс тэнгэрийг хөндөлсөн нуман гүүр шиг харагдана.',
+            mn: 'Санчирт хатуу газар байхгүй. Цагираг нь ихэвчлэн мөсөөс бүтсэн бөгөөд эндээс тэнгэрийг хөндөлсөн гүүр шиг харагдана.',
             en: 'There is no solid surface. The rings are mostly ice, and from here they arch across the sky like a bridge.',
         },
         look: { mn: 'Цагиргийг дээшээ хараарай', en: 'Look up at the rings' },
@@ -159,7 +159,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Ойролцоогоор −197 °C', en: 'About −197 °C' },
         air: { mn: 'Устөрөгч, гели, метан', en: 'Hydrogen, helium and methane' },
         fact: {
-            mn: 'Хатуу гадаргуу байхгүй. Метан улаан гэрлийг шингээдэг учраас ногоовтор цэнхэр харагдана. 1986 онд Вояжер-2 л ганц удаа дэргэдүүр нь өнгөрсөн.',
+            mn: 'Тэнгэрийн ванд хатуу газар байхгүй. Метан хий улаан гэрлийг шингээдэг учраас ногоовтор цэнхэр харагддаг. Энэ гаригийн дэргэдүүр зөвхөн Вояжер-2 хөлөг 1986 онд нэг удаа өнгөрсөн.',
             en: 'There is no solid surface. Methane absorbs red light, which makes everything blue-green. Only Voyager 2 has flown past, in 1986.',
         },
         look: { mn: 'Нар эндээс жижигхэн цэг шиг', en: 'The Sun is just a tiny point' },
@@ -173,7 +173,7 @@ export const SURFACES: Record<string, SurfaceSite> = {
         temp: { mn: 'Ойролцоогоор −201 °C', en: 'About −201 °C' },
         air: { mn: 'Устөрөгч, гели, метан', en: 'Hydrogen, helium and methane' },
         fact: {
-            mn: 'Нарны аймгийн хамгийн хүчтэй салхи энд үлээдэг, цагт 2000 км-ээс ч хурдан. Хатуу гадаргуу байхгүй.',
+            mn: 'Нарны аймгийн хамгийн хүчтэй салхи энд үлээдэг. Хурд нь цагт 2000 километрээс ч давдаг. Далай ванд хатуу газар байхгүй.',
             en: 'The fastest winds in the Solar System blow here, over 2,000 km/h. There is no solid surface.',
         },
         look: { mn: 'Цагаан үүлс хурдан урсаж байна', en: 'White clouds race past' },
