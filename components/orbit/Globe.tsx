@@ -121,6 +121,21 @@ function orbitPoint(x: Mover, t0: number, dt: number) {
     return x.from!(st[i], t0 + dt);
 }
 
+/** A closed path with more points where the orbit bends close to its planet, so that long thin orbits stay smooth */
+function smoothLap(at: (dt: number) => Vector3 | null, lap: number, base: number, fine: number) {
+    const pts: Vector3[] = [];
+    const add = (a: number, p: Vector3, b: number, q: Vector3, depth: number) => {
+        if (depth && p.distanceTo(q) > fine * Math.min(p.length(), q.length())) {
+            const m = (a + b) / 2, r = at(m)?.clone();
+            if (r) { add(a, p, m, r, depth - 1); add(m, r, b, q, depth - 1); return; }
+        }
+        pts.push(q);
+    };
+    let last = at(0)?.clone() ?? null; if (last) pts.push(last);
+    for (let i = 1; i <= base; i++) { const q = at(lap * i / base)?.clone(); if (!q) continue; if (last) add(lap * (i - 1) / base, last, lap * i / base, q, 8); else pts.push(q); last = q; }
+    return pts;
+}
+
 function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }: Props & { host: MutableRefObject<HTMLDivElement | null> }) {
     const { camera, gl, size } = useThree();
     const mat = useMemo(dotMaterial, []);
@@ -143,9 +158,9 @@ function Swarm({ sats, world, clock, selected, onPick, lang, ub, hidden, host }:
 
     // one lap of the chosen satellite; around other planets, of everything
     const orbits = useMemo(() => sats.filter(x => x === selected || x.label).map(x => {
-        const pts: Vector3[] = [], t0 = clock.current, lap = Number.isFinite(x.periodMin) ? x.periodMin * 60_000 : 0;
+        const t0 = clock.current, lap = Number.isFinite(x.periodMin) ? x.periodMin * 60_000 : 0;
         // from one state, so the loop closes
-        for (let i = 0; i <= 360 && lap; i++) { const p = x.states ? orbitPoint(x, t0, lap * i / 360) : x.at(new Date(t0 + lap * i / 360)); if (p) pts.push(p.clone()); }
+        const pts = lap ? smoothLap(dt => x.states ? orbitPoint(x, t0, dt) : x.at(new Date(t0 + dt)), lap, 360, 0.04) : [];
         const l = new Line(new BufferGeometry().setFromPoints(pts), new LineBasicMaterial({ color: PATH[x.group === 'moon' ? 'moon' : 'craft'], transparent: true, opacity: 0 }));
         l.userData.full = x === selected ? (x.group === 'moon' ? 0.08 : 0.9) : selected ? 0.16 : x.group === 'moon' ? 0.5 : 0.62;
         l.frustumCulled = false;
@@ -347,8 +362,8 @@ function Crowd({ minor, world, clock, selected, lang, onPick, host }: Props & { 
 /** Around Earth: the faint cage of paths of everything up there */
 function Lanes({ sats, hidden, selected, clock }: Pick<Props, 'sats' | 'hidden' | 'selected' | 'clock'>) {
     const obj = useMemo(() => {
-        const list = sats.filter(s => !hidden.has(s.group)), S = 96, pos: number[] = [], col: number[] = [], c = new Color(PATH.craft), v = new Vector3(), q = new Vector3(), t = clock.current;
-        list.forEach(s => { const lap = s.periodMin * 60_000, k = list.length < 40 ? 0.42 : s.group === 'station' || s.group === 'telescope' ? 0.3 : 0.05; for (let i = 0; i < S; i++) { if (!s.at(new Date(t + lap * i / S), v) || !s.at(new Date(t + lap * (i + 1) / S), q)) continue; pos.push(v.x, v.y, v.z, q.x, q.y, q.z); for (let n = 0; n < 2; n++) col.push(c.r * k, c.g * k, c.b * k); } });
+        const list = sats.filter(s => !hidden.has(s.group)), S = 96, pos: number[] = [], col: number[] = [], c = new Color(PATH.craft), t = clock.current;
+        list.forEach(s => { const lap = s.periodMin * 60_000, k = list.length < 40 ? 0.42 : s.group === 'station' || s.group === 'telescope' ? 0.3 : 0.05; const p = smoothLap(dt => s.at(new Date(t + dt)), lap, S, 0.1); for (let i = 0; i + 1 < p.length; i++) { pos.push(p[i].x, p[i].y, p[i].z, p[i + 1].x, p[i + 1].y, p[i + 1].z); for (let n = 0; n < 2; n++) col.push(c.r * k, c.g * k, c.b * k); } });
         const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3));
         const l = new LineSegments(g, new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })); l.frustumCulled = false; return l;
     }, [sats, hidden, clock]);
